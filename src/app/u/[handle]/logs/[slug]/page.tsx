@@ -34,6 +34,8 @@
  *               移动端与桌面右栏随各自 EvidencePanel 同位挂载，复用 assembleVerifyInput 拼接单源
  *               与 CANONICAL_RULES_TEXT；版本号沿用证据层口径（?v=N 用修订行版本、当前版取
  *               listPublishedVersions 版本号末位），零新增 Prisma 查询
+ * - 2026-11-23: 质量加固 Phase 前台复测：main 容器补 tabIndex={-1}（与后台 a11y 二期 L4 同口径），
+ *               供「跳到正文」跳转链接激活后程序化交还焦点
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -274,7 +276,7 @@ export default async function LogDetailPage({
     : null;
 
   return (
-    <main id="main" className="mx-auto max-w-[1080px] px-6 py-16 max-md:py-8">
+    <main id="main" tabIndex={-1} className="mx-auto max-w-[1080px] px-6 py-16 max-md:py-8">
       <script
         type="application/ld+json"
         // 结构化数据只能是字符串正文；< 已在序列化时转义，作者内容无法闭合标签

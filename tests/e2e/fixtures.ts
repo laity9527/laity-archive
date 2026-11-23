@@ -138,6 +138,10 @@ export async function cleanupE2E() {
   await prisma.previewToken.deleteMany({
     where: { log: { slug: { startsWith: "e2e-" } } },
   });
+  // TraceRevision 外键 onDelete: Restrict：先删版本行再删轨迹，否则删 trace 撞 Revision_logId_fkey
+  await prisma.traceRevision.deleteMany({
+    where: { trace: { slug: { startsWith: "e2e-" } } },
+  });
   await prisma.trace.deleteMany({ where: { slug: { startsWith: "e2e-" } } });
   await prisma.series.deleteMany({ where: { name: { startsWith: "E2E " } } });
   await prisma.lead.deleteMany({ where: { name: { startsWith: "E2E 线索" } } });
@@ -157,7 +161,7 @@ export type SeedLeadInput = {
 export async function seedLead(input: SeedLeadInput) {
   return prisma.lead.create({
     data: {
-      name: input.name,
+      name: `${input.name}-${randomUUID().slice(0, 6)}`,
       email: input.email,
       reqType: input.reqType,
       message: input.message,
@@ -177,7 +181,7 @@ export type SeedFaqInput = {
 export async function seedFaq(input: SeedFaqInput) {
   return prisma.faq.create({
     data: {
-      question: input.question,
+      question: `${input.question}-${randomUUID().slice(0, 6)}`,
       answer: input.answer,
       sort: input.sort ?? 0,
       enabled: input.enabled ?? false,

@@ -125,6 +125,8 @@
  * - 2026-11-12: F26 标签聚合 Commit 4：登记 src/app/tags/[tag]/page.tsx 进 ④ 段（访客可见界面，与大厅/详情同类）；
  *               大厅与详情页标签链接接线属 ④ 段内行数增长，出件看护栏
  * - 2026-11-19: V5 Phase 5 子任务2：BANDS 登记路径同步——组件目录归组，全部 src/components 登记路径改指分组子目录（组件本体未改）
+ * - 2026-11-23: 质量加固 Phase 前台复测：③ 段内 stats-core.ts 与 stats-admin.ts 换序——
+ *               两文件互换后后窗口切口从 stats-admin 分隔行移到 stats-core 正文行，满足切口行合法性判据
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -574,8 +576,10 @@ const BANDS = [
       "src/app/api/media/complete/route.ts",
       // V5 Phase 3（2026-11-19）：统计底座数据层与只读接口、后台统计占位页——
       // 全部只读口径（count/groupBy + 内存计数），无业务写入；聚合形状纯函数在 stats-core
-      "src/lib/stats-core.ts",
+      // stats-admin 提到 stats-core 之前（2026-11-23 窗口配平）：两文件换序后，
+      // 后窗口切口从 stats-admin 的分隔行移到 stats-core 正文行，满足切口行合法性判据
       "src/lib/stats-admin.ts",
+      "src/lib/stats-core.ts",
       "src/app/api/stats/overview/route.ts",
       "src/app/admin/stats/page.tsx",
     ],

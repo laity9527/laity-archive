@@ -24,6 +24,8 @@
  * - 2026-11-19: V5 Phase 2 任务 2.4：发布事务内把该轨迹 isEvidence 媒体的哈希清单
  *               （JSON 数组文本）冻结进版本行 mediaHashes 字段——正文哈希口径独立不变，
  *               媒体哈希仅作附属证据清单，不进 Git 正文存证
+ * - 2026-11-23: 质量加固 Phase 前台复测：saveLog 的 verdict 空串兜底由 ?? 改 ||——
+ *               表单未带该字段时 readField 返回 ""，?? 挡不住空串会让 Prisma 枚举拒收
  */
 import { Prisma } from "@prisma/client";
 import { computeContentHashV2 } from "@/lib/canonical-hash";
@@ -120,7 +122,8 @@ export async function saveLog(
     lessonLearned: input.lessonLearned || null,
     isAiAssisted: input.isAiAssisted === true,
     // V5 Phase 1：五要素与裁决随内容一起保存（表单采集；裁决门在发布时校验）
-    verdict: input.verdict ?? "PENDING",
+    // 空串兜底：表单未带 verdict 字段时 readField 返回 ""，?? 挡不住空串会让 Prisma 枚举拒收
+    verdict: input.verdict || "PENDING",
     verdictNote: input.verdictNote || null,
     scopeMd: input.scopeMd || null,
     riskMd: input.riskMd || null,

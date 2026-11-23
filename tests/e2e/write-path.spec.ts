@@ -42,7 +42,9 @@ test("发布回执 → 二次发布产生修订 → 保存退回草稿 404", asy
   await expect(page.getByRole("status").filter({ hasText: "PUBLISH RECEIPT" })).toContainText("PUBLISH RECEIPT");
 
   await page.goto(`/admin/logs/${id}/history`);
-  await expect(page.getByText("修订历史 · 共 1 版")).toBeVisible();
+  await expect(page.getByText("修订历史 · 共 2 版")).toBeVisible();
+  // 版本列表按版本降序，默认选中 v2；点 v1 行切换选中版本，其标题才出现在详情区
+  await page.getByRole("link", { name: /v1 ·/ }).click();
   await expect(page.getByText(/E2E 写路径 v1/)).toBeVisible();
 
   await page.goto(`/admin/logs/${id}/edit`);

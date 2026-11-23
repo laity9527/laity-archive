@@ -39,8 +39,9 @@ test("日志详情页：main 地标存在且可聚焦（跳到正文）", async 
   await page.goto(`/u/zhanglei/logs/${log.slug}`);
 
   await expect(page.locator("#main")).toBeVisible();
-  // 键盘用户可经跳转链接聚焦主区域
+  // 键盘用户可经跳转链接聚焦主区域：聚焦后按 Enter 激活锚点（纯 .focus() 不触发跳转）
   await page.locator('a[href="#main"]').first().focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator("#main")).toBeFocused();
 });
 
@@ -49,19 +50,19 @@ test("日志详情页：相邻日志 nav 带地标标签", async ({ page }) => {
     title: "E2E 相邻上篇",
     before: "上篇正文。",
     published: true,
-    beforeDate: new Date("2026-11-01T00:00:00.000Z"),
+    beforeDate: new Date("2099-01-01T00:00:00.000Z"),
   });
   const current = await seedLog({
     title: "E2E 相邻当前",
     before: "当前正文。",
     published: true,
-    beforeDate: new Date("2026-11-02T00:00:00.000Z"),
+    beforeDate: new Date("2099-01-02T00:00:00.000Z"),
   });
   const newer = await seedLog({
     title: "E2E 相邻下篇",
     before: "下篇正文。",
     published: true,
-    beforeDate: new Date("2026-11-03T00:00:00.000Z"),
+    beforeDate: new Date("2099-01-03T00:00:00.000Z"),
   });
 
   await page.goto(`/u/zhanglei/logs/${current.slug}`);
@@ -96,25 +97,32 @@ test("代码块：横滚容器键盘可达（tabIndex + role=region + aria-label
 test("日志详情页：主要交互元素可经键盘 Tab 依次到达", async ({ page }) => {
   const log = await seedLog({
     title: "E2E 键盘导航",
-    before: "键盘导航用例正文，含一个代码块与相邻日志。",
+    before: "键盘导航用例正文。\n\n```\nconst x = 1;\n```\n\n结尾。",
     published: true,
   });
 
   await page.goto(`/u/zhanglei/logs/${log.slug}`);
 
   // 从页面起点按 Tab 遍历，代码块横滚容器与相邻日志链接都应进入焦点序列
+  // 直接读 document.activeElement：dev 模式的 Next.js Dev Tools 也占焦点，
+  // :focus 定位器会命中多个元素触发严格模式冲突
   const visited = new Set<string>();
   for (let i = 0; i < 40; i += 1) {
     await page.keyboard.press("Tab");
-    const focused = page.locator(":focus");
-    const tag = await focused.evaluate((el) => el.tagName.toLowerCase());
-    const role = await focused.evaluate((el) => el.getAttribute("role") ?? "");
-    const label = await focused.evaluate((el) => el.getAttribute("aria-label") ?? "");
-    visited.add(`${tag}:${role}:${label}`);
-    if (tag === "body" && i > 0) break;
+    const focus = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el) return { tag: "body", role: "", label: "" };
+      return {
+        tag: el.tagName.toLowerCase(),
+        role: el.getAttribute("role") ?? "",
+        label: el.getAttribute("aria-label") ?? "",
+      };
+    });
+    visited.add(`${focus.tag}:${focus.role}:${focus.label}`);
+    if (focus.tag === "body" && i > 0) break;
   }
 
-  // 代码块 region 与相邻日志链接至少各出现一次（若本页无相邻日志，则只校验代码块）
-  const hasCodeRegion = [...visited].some((entry) => entry.startsWith("div:region:"));
+  // 代码块 region（默认模式是 <pre role="region">，行号模式是 div）与相邻日志链接至少各出现一次
+  const hasCodeRegion = [...visited].some((entry) => entry.includes(":region:"));
   expect(hasCodeRegion).toBe(true);
 });
