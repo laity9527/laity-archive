@@ -13,6 +13,9 @@
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/admin/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-11-20: a11y 二期 L5：两步确认 armed 状态增加读屏播报（sr-only aria-live 活区，
  *               armed 时播报提示，按钮文案变化本身读屏不一定能捕捉）
+ * - 2026-11-23: a11y二期 F-1：移除 confirmLabel 两步分支下的 armed 读屏播报死代码
+ *               （sr-only aria-live 活区块）；全站调用方均未传 confirmLabel，无业务入口，
+ *               confirmMessage 弹窗逻辑与其余交互、样式、传参类型未动
  */
 "use client";
 
@@ -84,12 +87,6 @@ export function SubmitButton({
             ? confirmLabel
             : label}
       </button>
-      {/* 读屏播报：armed 状态变化走活区，按钮自身文案切换读屏不一定能捕捉 */}
-      {twoStep && (
-        <span aria-live="polite" className="sr-only">
-          {armed ? "已进入两步确认，再次点击以确认提交" : ""}
-        </span>
-      )}
     </>
   );
 }
