@@ -481,6 +481,8 @@ AI 不得用"看起来没问题"替代任何一条的实际输出：
   - `/logs` 首屏查询数 — **≤ 2**（`getLogFacets` 1 次 + `getLogList`/`searchLogsLimited` 1 次）— 核对：
     dev 里给 Prisma Client 挂 `$on("query")` 计数（或取 `pg_stat_statements` 请求前后差值），
     并 grep 响应 HTML 确认不含 `beforeContent`/`afterContent`。
+    备注：`/logs` 搜索模式（带搜索词时）暂无独立预算口径，本轮实测 **4 次 Prisma 调用**，
+    按现有「任一前台页 ≤3」规则判定为**超预算**；本轮只如实记录，未新增预算规则。
   - 任一前台页面的 Prisma 查询数 — **≤ 3**（不含 `src/proxy.ts` 的前置判定）— 核对：同上计数中间件，
     逐页刷新一次记数。
   - `/sitemap.xml` 查询数 — **≤ 3**（与用户数无关；O5 后固定三条批量查询）— 核对：同上计数；
@@ -497,10 +499,11 @@ AI 不得用"看起来没问题"替代任何一条的实际输出：
     实测方法（dev 上起 `ALTER SYSTEM SET log_statement='all'`，请求后读 `docker logs`）：
     **Prisma 语句记在 `execute <名>: SELECT ...` 行里，不在 `statement:` 行里**——
     只筛 `statement:` 会得到“零查询”的假结论（本轮先踩过一次，已在此记下）。
-    实测基线（2026-11-13，Prisma 调用 / SQL 语句含 Proxy）：`/` 3 / 7、`/logs` 2 / 5、
-    `/projects` 1 / 3、`/u/[handle]` 3 / 7、`/u/[handle]/logs/[slug]` 2 / 4（Proxy 1 + 页面 3）、
-    `/u/[handle]/projects/[slug]` 3 / 6（Proxy 1 + 页面 5）、`/sitemap.xml` 3 / 5。
-    按调用数判定：上述全部达标。SQL 语句数随 `include` 数量线性增长、不随行数增长，
+    实测基线（2026-11-13 初测，2026-11-23 复测更新，Prisma 调用 / SQL 语句含 Proxy）：
+    `/` 2 / 7、`/logs` 2 / 5、`/projects` 1 / 3、`/u/[handle]` 3 / 7、
+    `/u/[handle]/logs/[slug]` **6** / 待复测（含 Proxy，**超预算，待后续裁定优化**）、
+    `/u/[handle]/projects/[slug]` 3 / 6（**分解标注过期，总调用数一致**）、`/sitemap.xml` 3 / 5。
+    按调用数判定：日志详情页 6 次**超预算（待后续裁定优化）**，其余各页达标。SQL 语句数随 `include` 数量线性增长、不随行数增长，
     仅作改动前对照；若某次改动让某页调用数 +1，先查是不是又加了一条
     “先查 handle 换 userId”式的多余往返（2026-11-13 已从日志详情、项目详情与 Proxy 各删掉一条）。
 
