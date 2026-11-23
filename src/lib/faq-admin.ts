@@ -6,6 +6,8 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 4）。字段口径 question/answer/sort/enabled/deletedAt；
  *               listEnabledFaqs 供前台 /faq 只渲染启用项（SQL 层过滤）
+ * - 2026-11-23: 质量加固 Phase：SaveFaqResult 联合类型移除死成员 FAQ_001
+ *               （saveFaq 仅产 FAQ_002/FAQ_004，FAQ_001 无产生路径，类型收窄到实际实现）
  */
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -91,7 +93,7 @@ export async function listEnabledFaqs(): Promise<AdminFaq[]> {
 
 export type SaveFaqResult =
   | { ok: true; id: string }
-  | { ok: false; code: "FAQ_001" | "FAQ_002" | "FAQ_004" };
+  | { ok: false; code: "FAQ_002" | "FAQ_004" };
 
 export async function saveFaq(
   input: { id?: string; question: string; answer: string; sort: number },
