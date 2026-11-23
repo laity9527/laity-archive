@@ -6,6 +6,9 @@
  * 修改记录：
  * - 2026-11-16: 初始创建
  * - 2026-11-18: V5 Phase 1 模型改名：prisma.log→prisma.trace（Schema Log→Trace @@map，表名不变）
+ * - 2026-11-23: 质量加固 Phase：补 seedLead / seedFaq / seedService / seedLogWithHistory
+ *               （后台 a11y 用例需要线索/问答/服务行与带修订历史、发布快照的已发布日志）；
+ *               cleanupE2E 同步清理这三类行，保持串行用例可重复执行
  */
 import "dotenv/config";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -137,5 +140,139 @@ export async function cleanupE2E() {
   });
   await prisma.trace.deleteMany({ where: { slug: { startsWith: "e2e-" } } });
   await prisma.series.deleteMany({ where: { name: { startsWith: "E2E " } } });
+  await prisma.lead.deleteMany({ where: { name: { startsWith: "E2E 线索" } } });
+  await prisma.faq.deleteMany({ where: { question: { startsWith: "E2E 问答" } } });
+  await prisma.service.deleteMany({ where: { title: { startsWith: "E2E 服务" } } });
   await prisma.$disconnect();
+}
+
+export type SeedLeadInput = {
+  name: string;
+  email: string;
+  reqType: string;
+  message: string;
+  status?: "NEW" | "REPLIED" | "ARCHIVED" | "SPAM";
+};
+
+export async function seedLead(input: SeedLeadInput) {
+  return prisma.lead.create({
+    data: {
+      name: input.name,
+      email: input.email,
+      reqType: input.reqType,
+      message: input.message,
+      status: input.status ?? "NEW",
+    },
+    select: { id: true, name: true, status: true },
+  });
+}
+
+export type SeedFaqInput = {
+  question: string;
+  answer: string;
+  sort?: number;
+  enabled?: boolean;
+};
+
+export async function seedFaq(input: SeedFaqInput) {
+  return prisma.faq.create({
+    data: {
+      question: input.question,
+      answer: input.answer,
+      sort: input.sort ?? 0,
+      enabled: input.enabled ?? false,
+    },
+    select: { id: true, question: true, enabled: true },
+  });
+}
+
+export type SeedServiceInput = {
+  title: string;
+  summary: string;
+  body: string;
+  sort?: number;
+  enabled?: boolean;
+};
+
+export async function seedService(input: SeedServiceInput) {
+  return prisma.service.create({
+    data: {
+      title: input.title,
+      summary: input.summary,
+      body: input.body,
+      sort: input.sort ?? 0,
+      enabled: input.enabled ?? false,
+    },
+    select: { id: true, title: true, enabled: true },
+  });
+}
+
+export type SeedLogWithHistoryInput = {
+  title: string;
+  before: string;
+  after?: string | null;
+  tags?: string[];
+};
+
+/**
+ * 生成一条带修订历史与发布快照的已发布日志：
+ * 供 history / snapshot 页的正常分支用例（页级唯一 h1、文章标题 h2）使用。
+ * 快照 JSON 的字段与 src/lib/published-snapshot.ts 的 PublishedSnapshot 对齐。
+ */
+export async function seedLogWithHistory(input: SeedLogWithHistoryInput) {
+  const base = await loadBaseIds();
+  const slug = `e2e-${randomUUID().slice(0, 8)}`;
+  const after = input.after ?? null;
+  const tags = input.tags ?? [];
+  const hash = createHash("sha256")
+    .update(`${input.title}\n${input.before}\n${after ?? ""}`)
+    .digest("hex");
+  const publishedAt = new Date("2026-11-01T00:00:00.000Z");
+
+  const trace = await prisma.trace.create({
+    data: {
+      userId: base.userId,
+      projectId: base.projectId,
+      slug,
+      title: input.title,
+      beforeContent: input.before,
+      afterContent: after,
+      beforeDate: new Date("2026-10-01T00:00:00.000Z"),
+      afterDate: after ? new Date("2026-11-01T00:00:00.000Z") : null,
+      lessonLearned: "E2E 种子日志",
+      tags,
+      isPublished: true,
+      publishedAt,
+      contentHash: hash,
+      hashVersion: 1,
+      lastPublishedSnapshot: {
+        title: input.title,
+        beforeContent: input.before,
+        afterContent: after,
+        lessonLearned: "E2E 种子日志",
+        tags,
+        series: null,
+        contentHash: hash,
+        publishedAt: publishedAt.toISOString(),
+      },
+    },
+    select: { id: true, slug: true, title: true, contentHash: true },
+  });
+
+  await prisma.traceRevision.create({
+    data: {
+      traceId: trace.id,
+      title: input.title,
+      beforeContent: input.before,
+      afterContent: after,
+      tags,
+      contentHash: hash,
+      publishedAt,
+      version: 1,
+      hashVersion: 1,
+      verdictAtPublish: "PENDING",
+    },
+  });
+
+  return { ...trace, before: input.before, after, hash };
 }
