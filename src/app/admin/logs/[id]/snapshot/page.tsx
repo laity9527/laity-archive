@@ -7,6 +7,7 @@
  * - 2026-11-16: 初始创建（V3.1 G8）。快照是“上次对外长什么样”的证据，不随编辑变化；
  *               本页不写库、不发布、不出登录态。快照缺失或损坏时给面板，不猜内容
  * - 2026-11-20: a11y 二期 L6：主分支文章标题 h1 降级为 h2（源码中第二个 h1），视觉 className 不变
+ * - 2026-11-20: a11y 二期回归 F-2：正常分支页级标签 p 改 h1（补齐页面唯一 h1，className 不变、视觉零变化）
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -84,13 +85,13 @@ export default async function SnapshotPage({ params }: SnapshotPageProps) {
   return (
     <>
       <div className="mb-10 flex flex-wrap items-baseline justify-between gap-3 border border-ink px-4 py-3">
-        <p className="font-sans text-[11px] text-ink">
+        <h1 className="font-sans text-[11px] text-ink">
           上次发布快照 ·{" "}
           <span className="font-mono text-ink-soft">{published} UTC</span> ·{" "}
           <span className="font-mono text-ink-soft">
             {snapshot.contentHash.slice(0, 12)}…
           </span>
-        </p>
+        </h1>
         <span className="flex items-baseline gap-4 font-sans text-[11px]">
           <Link
             href={`/admin/logs/${log.id}/edit`}

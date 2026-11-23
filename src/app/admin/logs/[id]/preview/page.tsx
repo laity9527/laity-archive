@@ -9,6 +9,7 @@
  *               SectionHead，不复制详情页的印章与 SEO 输出——草稿没有哈希与发布时间。
  *               与 G7（公开预览链接）的区别：本页不产生 token、不出登录态，属后台自查工具。
  * - 2026-11-20: a11y 二期 L6：主分支文章标题 h1 降级为 h2（源码中第二个 h1），视觉 className 不变
+ * - 2026-11-20: a11y 二期回归 F-2：正常分支页级标签 p 改 h1（补齐页面唯一 h1，className 不变、视觉零变化）
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -89,12 +90,12 @@ export default async function PreviewLogPage({ params }: PreviewLogPageProps) {
   return (
     <>
       <div className="mb-10 flex flex-wrap items-baseline justify-between gap-3 border border-ink px-4 py-3">
-        <p className="font-sans text-[11px] text-ink">
+        <h1 className="font-sans text-[11px] text-ink">
           预览 ·{" "}
           <span className="text-ink-soft">
             这是库中当前内容，发布前只有登录可见；发布后才会生成内容摘要与发布时间
           </span>
-        </p>
+        </h1>
         <span className="flex items-baseline gap-4 font-sans text-[11px]">
           <Link
             href={`/admin/logs/${log.id}/edit`}
