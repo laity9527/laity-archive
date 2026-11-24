@@ -40,12 +40,13 @@
  *               搜索框并入顶栏并限宽 320px；结果行改“共 N 条 / 本页 N 条”；列表行距 40→32px、
  *               元信息 11→12px（中文在 11px 下发糊）。筛选与搜索逻辑一字未动
  * - 2026-11-18: V5 Phase 0 常量单源：metadata.description 改引 src/lib/evidence-constants.ts，措辞逐字未动
+ * - 2026-11-24: P2 PPR 骨架修复：新增 logs 专属结构 fallback，匹配搜索区/侧栏/结果头/200px 时间轴与 py-8 行；
+ *               移动端按 lg 断点折叠筛选，搜索区与结果头按真实盒模型占位；路由根节点限定 scrollbar-gutter: stable，消除桌面滚动条出现导致的 7px 横向位移
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { LoadingRows } from "@/components/ui/LoadingRows";
 import { PageHeader } from "@/components/site/SectionHead";
 import { Timeline } from "@/components/trace/Timeline";
 import { db } from "@/lib/db";
@@ -651,12 +652,105 @@ async function LogBoard({ searchParams }: LogsPageProps) {
   );
 }
 
+function LogsFallback() {
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">加载中…</span>
+      <div aria-hidden className="mb-6 flex items-baseline gap-3">
+        <div className="h-[29px] w-[420px] max-w-full flex-1 border-b border-hairline" />
+        <div className="h-[21px] w-14 border-b border-ink" />
+      </div>
+      <div
+        aria-hidden
+        className="grid gap-10 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12"
+      >
+        <aside>
+          <div className="border-y border-hairline py-3 lg:hidden">
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="h-4 w-12 bg-hairline" />
+              <div className="h-4 w-8 bg-hairline" />
+            </div>
+          </div>
+          <div className="hidden space-y-7 lg:block">
+            <div className="space-y-1.5">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex min-h-[36px] items-center justify-between gap-3 py-1"
+                >
+                  <div className="h-px w-24 bg-hairline" />
+                  <div className="h-px w-6 bg-hairline" />
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-hairline pt-4">
+              <div className="mb-3 h-px w-16 bg-hairline" />
+              <div className="space-y-1.5">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex min-h-[36px] items-center justify-between gap-3 py-1"
+                  >
+                    <div className="h-px w-20 bg-hairline" />
+                    <div className="h-px w-6 bg-hairline" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="border-t border-hairline pt-4">
+              <div className="h-px w-16 bg-hairline" />
+              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className="h-px w-16 bg-hairline" />
+                ))}
+              </div>
+            </div>
+          </div>
+        </aside>
+        <div className="min-w-0">
+          <div className="mb-5 flex h-[45px] items-baseline gap-4 border-b border-hairline pb-3">
+            <div className="h-px w-20 bg-hairline" />
+            <div className="ml-auto h-px w-32 bg-hairline" />
+          </div>
+          <div className="@container border-t border-ink">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex flex-col gap-6 border-b border-hairline py-8 md:flex-row md:gap-10"
+              >
+                <div className="w-full shrink-0 space-y-6 @[36rem]:w-[200px]">
+                  <div className="space-y-2">
+                    <div className="h-px w-16 bg-hairline" />
+                    <div className="h-px w-28 bg-hairline" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-px w-16 bg-hairline" />
+                    <div className="h-px w-28 bg-hairline" />
+                  </div>
+                </div>
+                <div className="flex-1 space-y-3">
+                  <div className="h-px w-24 bg-hairline" />
+                  <div className="h-px w-3/4 bg-hairline" />
+                  <div className="h-px w-full bg-hairline" />
+                  <div className="h-px w-2/3 bg-hairline" />
+                  <div className="h-px w-40 bg-hairline" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function LogsPage({ searchParams }: LogsPageProps) {
   return (
-    <main id="main" className="mx-auto max-w-[1200px] px-6 py-16 max-md:py-10">
+    <main id="main" className="logs-route mx-auto max-w-[1200px] px-6 py-16 max-md:py-10">
+      <style>{`html:has(.logs-route){scrollbar-gutter:stable;}`}</style>
       <PageHeader className="mb-10" title="开发日志"
         action={<Link href="/archive" className="border-b border-transparent text-xs text-ink-soft hover:border-ink hover:text-ink">按年月归档 →</Link>} />
-      <Suspense fallback={<LoadingRows rows={4} />}>
+      <Suspense fallback={<LogsFallback />}>
         <LogBoard searchParams={searchParams} />
       </Suspense>
     </main>
