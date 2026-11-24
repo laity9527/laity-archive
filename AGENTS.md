@@ -221,6 +221,15 @@ prisma 模型注释由 `Project / Log` 改为 `User / Project / Log / PreviewTok
 ② 本条留痕本身。**未改**：技术选型、版本事实、视觉铁律、数据与存证约定、合规红线、性能预算、环境变量总表、
 软著材料铁律与其余各节；**未改任何 `.ts` / `.tsx` / `.css` / `prisma` 文件，未跑门禁、未重出软著材料。**
 
+修订留痕续三十二：2026-11-24 由我点名“P5：文档同步（代码修复完成后）：更新 AGENTS.md、现状说明书.md、
+V5 方案文档里的权限描述、权限矩阵；修正租户隔离描述、API 权限说明；标记规划路由与实际路由差异”——
+**按点名授权修改本文件**：① 登录与会话判定改为 GitHub OAuth + `STUDIO_GITHUB_ALLOWLIST` 白名单单管理员，
+`hasAdminAccess()` 为 Proxy 与 `requireAdminSession()` 共用的纯函数准入源；② 新增匿名 / 白名单管理员 /
+非白名单登录用户三类权限矩阵，区分共享实体与保留 `userId` 隔离的作者资源；③ 环境变量总表补
+`STUDIO_GITHUB_ALLOWLIST`（生产必填、空白名单默认拒绝）；④ 数据归属补 Media 全链路 `userId` 与
+`logs/media/<userId>/...` 对象键。**未改**：技术选型与版本事实、视觉铁律、缓存铁律、数据与存证摘要口径、
+合规红线、性能预算、软著材料铁律与其余各节；历史留痕块不改写。同轮只改文档，未重出软著材料。
+
 ---
 
 ## 技术栈锁定（不可替换，不建议升级）
@@ -241,16 +250,39 @@ prisma 模型注释由 `Project / Log` 改为 `User / Project / Log / PreviewTok
   （`DEV_LOGIN_USER` 可覆盖），密码只从环境变量读取、源码不写死，登录解析到真实 `zhanglei` 用户的 `userId`。
   生产构建不注册；GitHub OAuth 恢复稳定后须删除该 provider、`src/lib/dev-login.ts`、`src/components/DevLoginForm.tsx`
   与两个环境变量，并重出软著材料。**该临时入口不是 `ADMIN_PASSWORD` 的复活**，上面的废弃结论不变。
-  会话判定共三处且**共用同一个入口** `requireAdminSession()`（定义在 `src/auth.ts`）：`src/proxy.ts` 前置守卫
-  （matcher 覆盖 `/admin/:path*`，判 `token.userId` 为非空字符串）、`src/app/admin/layout.tsx`、各 Server Action
-  （不依赖前端隐藏按钮）。布局与动作判的是 `session` 回调带出的 `userId`——"存在会话"本身不构成放行理由；
-  数据读写另在 DAL 层强制 `userId` 复合条件（0 行即资源不存在）。`isAdmin` 字段保留在库但不再参与任何判定。
-  `src/proxy.ts` 不得 import `src/auth.ts`：会话判定要保持轻量，不该把整个鉴权栈拉进前置守卫
+  **后台准入为白名单单管理员，不是任意登录用户**：`STUDIO_GITHUB_ALLOWLIST` 为逗号分隔的 GitHub handle，
+  匹配忽略大小写与首尾空白；空配置默认拒绝所有账号，生产 preflight 硬卡非空。JWT/session 带出
+  `userId` 与 `githubHandle`（GitHub 取 `profile.login`，dev-admin 取真实 `User.handle`），两者缺一不可。
+  统一准入纯函数是 `src/lib/admin-access.ts` 的 `hasAdminAccess()`：`src/proxy.ts` 与
+  `requireAdminSession()` 共用它，禁止各写一套白名单解析。
+  `src/proxy.ts` 不得 import `src/auth.ts`：会话判定要保持轻量，不该把整个鉴权栈拉进前置守卫。
+  匿名访问 `/admin/:path*` 仍 307 到 `/login?callbackUrl=<pathname>`；已登录但不在白名单时额外带
+  `error=AUTH_001&denied=1`，登录页明示无权限。后台布局、每个 Server Action 与受保护 API 统一调用
+  `requireAdminSession()`；所有 Server Action 第一行必须是该判定，参数读取放在判定之后，不依赖前端隐藏按钮。
+  JSON API 拒绝统一返回 401 + `AUTH_001`；`/admin/export` 文件下载路由保留既有 401 `Unauthorized` 响应。
+  `isAdmin` 字段保留在库但不再参与任何判定。
+  数据层保留 `userId` 隔离：Project / Trace / Series / PreviewToken / Media 只能操作当前管理员自己的行；
+  Lead / Topic / Faq / Service / AuditEvent / Stats 是全站共享资源，后台仅白名单管理员可读写查看，不按 userId 分租户；
+  Service / Faq 前台只读 `enabled` 内容，主题按公开标签口径展示。
+  Media 创建、列表、traceId 筛选、详情、绑定、解绑、证据标记、删除与证据哈希清单都强制 `userId`；
+  绑定同时校验媒体与目标 trace 归属。媒体对象键必须是 `logs/media/<userId>/<YYYY-MM>/...`，
+  complete 只接受当前会话命名空间，旧共享前缀不接受
 - 登录限速：生产 `deploy/nginx.conf` 对 **`/api/auth/callback/github`** 的 `limit_req`
   （rate=5r/m、burst=5，超限由代理直接 429、请求不进应用）。应用层的 admin-password 进程内节流
   随 D33 退役，**不要再造一套应用层失败计数**；来源地址由 nginx 在边缘**用 `$remote_addr` 覆写**
   `X-Forwarded-For`（不是 append），客户端伪造的第一跳不会被采信
 - 包管理：npm（禁止 pnpm/yarn/bun）
+
+### 权限矩阵（2026-11-24 起）
+
+| 身份 | 公开页面与公开 API | `/admin/:path*` | 受保护后台 API | 数据范围 |
+|---|---|---|---|---|
+| 匿名 | 可读；`/api/lead` 可提交，`/api/search`、`/api/verify/[hash]`、`/api/health` 保持公开 | 307 到登录页，只带 callbackUrl | 401（JSON API 为 `AUTH_001`；下载路由保留既有文本） | 仅公开已发布内容 |
+| 已登录但不在白名单 | 与匿名相同 | 307 到登录页，带 callbackUrl + `error=AUTH_001&denied=1` | 401（JSON API 为 `AUTH_001`；下载路由保留既有文本） | 无后台数据；Server Action 同样拒绝 |
+| 白名单管理员 | 与匿名相同 | 200，进入后台 | 200；写入仍逐动作校验 | Project / Trace / Series / PreviewToken / Media 限本人；Lead / Topic / Faq / Service / Audit / Stats 为全站共享 |
+
+`STUDIO_GITHUB_ALLOWLIST` 只决定后台准入，不改变公开接口与公开已发布内容。权限判定不得回退到
+“有 session 就放行”或 `User.isAdmin`。
 
 ### 版本事实（最高优先级）
 
@@ -624,6 +656,7 @@ docs/02-测试记录/ 的自测表与人工联调，不能用测试全绿代替�
 | `NEXTAUTH_SECRET` | JWT 会话签名密钥（≥32 位） | 必须 | `src/auth.ts` | 同上 |
 | `GITHUB_ID` | GitHub OAuth App 的 Client ID（D33） | 必须 | `src/auth.ts` | 同上 |
 | `GITHUB_SECRET` | GitHub OAuth App 的 Client Secret | 必须 | `src/auth.ts` | 同上 |
+| `STUDIO_GITHUB_ALLOWLIST` | 后台准入的 GitHub handle 白名单（逗号分隔、忽略大小写）；只影响后台，不改变公开接口 | 生产必须（preflight 硬卡非空）；本地留空即默认拒绝所有后台账号 | `src/lib/admin-access.ts`（Proxy 与 `requireAdminSession()` 共用） | 同上 |
 | `ENCRYPTION_KEY` | GitHub access_token 落库加密密钥（64 位 hex，AES-256-GCM，Step 5） | 登录即必须（缺失时认领链路抛错） | `src/lib/token-crypto.ts` | 同上 |
 | `AI_API_KEY` | 国内合规大模型 API Key（OpenAI 兼容协议）；AI 辅助生成草稿正文的凭据 | AI 生成必须（preflight 硬卡；缺了部署阶段就失败） | `src/lib/ai-client.ts` | 同上 |
 | `AI_API_BASE_URL` | OpenAI 兼容接口基址；不填回落默认值 `https://dashscope.aliyuncs.com/compatible-mode/v1` | 可选（缺省回落默认值） | `src/lib/ai-client.ts` | 同上 |
