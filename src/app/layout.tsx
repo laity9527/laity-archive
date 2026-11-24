@@ -36,7 +36,7 @@ const inter = Inter({
 
 const notoSerifSC = Noto_Serif_SC({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "variable",
   variable: "--font-noto-serif-sc",
   display: "swap",
   preload: false,
