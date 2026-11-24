@@ -5,6 +5,7 @@
  * 创建日期：2026-11-19
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 3.2）。保存动作复用 saveService（DAL 内写审计）
+ * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
  */
 "use server";
 
@@ -12,13 +13,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { saveService, setServiceEnabled, softDeleteService } from "@/lib/service-admin";
+import { safeCallbackUrl } from "@/lib/forms";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
 
 function back(formData: FormData) {
-  return text(formData, "backTo") || "/admin/services";
+  return safeCallbackUrl(text(formData, "backTo") || "/admin/services");
 }
 
 export async function saveServiceAction(formData: FormData) {

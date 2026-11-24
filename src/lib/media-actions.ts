@@ -6,6 +6,7 @@
  * 创建日期：2026-11-19
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 2.3）。四个动作复用 media-admin（DAL 内写审计）
+ * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
  */
 "use server";
 
@@ -13,13 +14,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { bindMedia, setMediaEvidence, softDeleteMedia, unbindMedia } from "@/lib/media-admin";
+import { safeCallbackUrl } from "@/lib/forms";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
 
 function back(formData: FormData) {
-  return text(formData, "backTo") || "/admin/media";
+  return safeCallbackUrl(text(formData, "backTo") || "/admin/media");
 }
 
 export async function bindMediaAction(formData: FormData) {

@@ -9,12 +9,13 @@
  *               logs/* 一致，不新增云侧策略变更）；签名仅对服务端生成的键，不信任上传文件名
  * - 2026-11-19: 类型/大小预检前置到会话判定之前——拒绝非法类型不泄露信息，合法类型仍须管理员会话才发签名
  * - 2026-11-19: 收尾自检：OSS 客户端构造包 try/catch 转 500 信封（此前裸抛）；签发动作记 media.sign 审计
+ * - 2026-11-24: 权限收口 P4：对象键改为 logs/media/<userId>/...，绑定签发会话所有权
  */
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { errorTextOf } from "@/lib/error-text";
-import { isObjectKeySafe } from "@/lib/object-key";
+import { buildMediaObjectKey, isObjectKeySafe } from "@/lib/object-key";
 import { MEDIA_MAX_BYTES, isAllowedMediaFile } from "@/lib/media-whitelist";
 import { createOssClient } from "@/lib/oss";
 import { recordAudit } from "@/lib/audit";
@@ -57,10 +58,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const now = new Date();
-  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const key = `logs/media/${now.getUTCFullYear()}-${month}/${stamp}-${randomBytes(6).toString("hex")}.${extOf(fileName)}`;
+  const key = buildMediaObjectKey(
+    new Date(),
+    session.userId,
+    extOf(fileName),
+    randomBytes(6).toString("hex"),
+  );
 
   if (!isObjectKeySafe(key)) {
     return fail("MEDIA_003", 500);

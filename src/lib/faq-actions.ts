@@ -5,6 +5,7 @@
  * 创建日期：2026-11-19
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 4.2）。保存动作复用 saveFaq（DAL 内写审计）
+ * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
  */
 "use server";
 
@@ -12,13 +13,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { saveFaq, setFaqEnabled, softDeleteFaq } from "@/lib/faq-admin";
+import { safeCallbackUrl } from "@/lib/forms";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
 
 function back(formData: FormData) {
-  return text(formData, "backTo") || "/admin/faqs";
+  return safeCallbackUrl(text(formData, "backTo") || "/admin/faqs");
 }
 
 export async function saveFaqAction(formData: FormData) {

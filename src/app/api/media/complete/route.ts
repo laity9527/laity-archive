@@ -9,13 +9,14 @@
  *               以内容签名为准（与日志插图链路同口径）
  * - 2026-11-19: 收尾自检：OSS 客户端构造包 try/catch 转 500 信封；两条拒收路径（超限/内容不符）
  *               记 media.reject 审计；登记失败时清理 OSS 对象，不留无登记的孤儿文件
+ * - 2026-11-24: 权限收口 P4：complete 只接受 logs/media/<当前 userId>/... 对象键
  */
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { createMedia } from "@/lib/media-admin";
 import { errorTextOf } from "@/lib/error-text";
-import { isObjectKeySafe } from "@/lib/object-key";
+import { isMediaObjectKeyOwnedBy } from "@/lib/object-key";
 import {
   MEDIA_MAX_BYTES,
   mediaContentMatchesExtension,
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     | null;
   const ossKey = String(body?.ossKey ?? "").trim();
 
-  if (!ossKey || !isObjectKeySafe(ossKey) || !ossKey.startsWith("logs/media/")) {
+  if (!ossKey || !isMediaObjectKeyOwnedBy(ossKey, session.userId)) {
     return fail("MEDIA_003", 400);
   }
 

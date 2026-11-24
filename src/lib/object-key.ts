@@ -8,20 +8,31 @@
  *               必然带大写 T 与 Z，自己生成的每个键都被判死；断言与生成器分居两处，没人发现
  * - 2026-11-09: V2.0 Step 4-B：键加租户段，logs/<userId>/<YYYY-MM>/…；userId 来自服务端会话
  *               （cuid），逐段断言不变——恶意值拼出 .. 段照样被拒，RAM 策略 logs/* 仍覆盖
+ * - 2026-11-24: 权限收口 P4：新增媒体对象键 logs/media/<userId>/... 与当前会话归属断言
  */
 
 // 允许大写是必要的：ISO 时间戳里的 T 与 Z 就是大写
 const SAFE_CHARS = /^[a-zA-Z0-9./-]+$/;
 
-export function buildObjectKey(now: Date, userId: string, ext: string, rand: string) {
-  const year = now.getUTCFullYear();
-  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const stamp = now
+function objectStamp(now: Date) {
+  return now
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}Z$/, "Z");
+}
 
-  return `logs/${userId}/${year}-${month}/${stamp}-${rand}.${ext}`;
+export function buildObjectKey(now: Date, userId: string, ext: string, rand: string) {
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+
+  return `logs/${userId}/${year}-${month}/${objectStamp(now)}-${rand}.${ext}`;
+}
+
+export function buildMediaObjectKey(now: Date, userId: string, ext: string, rand: string) {
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+
+  return `logs/media/${userId}/${year}-${month}/${objectStamp(now)}-${rand}.${ext}`;
 }
 
 // 单看字符集挡不住穿越：`.` 与 `/` 都在白名单里，`logs/../etc/passwd` 照样通过
@@ -33,4 +44,8 @@ export function isObjectKeySafe(key: string) {
   }
 
   return key.split("/").every((segment) => segment !== "" && segment !== "." && segment !== "..");
+}
+
+export function isMediaObjectKeyOwnedBy(key: string, userId: string) {
+  return isObjectKeySafe(key) && key.startsWith(`logs/media/${userId}/`);
 }

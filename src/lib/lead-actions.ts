@@ -7,6 +7,7 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1）。三个动作分别复用 replyLead / closeLead /
  *               softDeleteLead（DAL 内写审计），失败码 LEAD_003/LEAD_004 经 URL 回传
+ * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
  */
 "use server";
 
@@ -14,6 +15,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { closeLead, replyLead, softDeleteLead } from "@/lib/lead-admin";
+import { safeCallbackUrl } from "@/lib/forms";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -23,7 +25,7 @@ export async function replyLeadAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fleads");
 
-  const backTo = `/admin/leads/${text(formData, "id")}`;
+  const backTo = safeCallbackUrl(`/admin/leads/${text(formData, "id")}`);
   const result = await replyLead(text(formData, "id"), text(formData, "replyNote"), session.userId);
 
   if (!result.ok) redirect(`${backTo}?error=${result.code}`);
@@ -36,7 +38,7 @@ export async function closeLeadAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fleads");
 
-  const backTo = text(formData, "backTo") || "/admin/leads";
+  const backTo = safeCallbackUrl(text(formData, "backTo") || "/admin/leads");
   const result = await closeLead(text(formData, "id"), session.userId);
 
   if (!result.ok) redirect(`${backTo}?error=${result.code}`);
@@ -49,7 +51,7 @@ export async function deleteLeadAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fleads");
 
-  const backTo = text(formData, "backTo") || "/admin/leads";
+  const backTo = safeCallbackUrl(text(formData, "backTo") || "/admin/leads");
   if (text(formData, "confirmDelete") !== "on") {
     redirect(`${backTo}?error=LEAD_004`);
   }

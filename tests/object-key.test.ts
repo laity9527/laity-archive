@@ -10,10 +10,16 @@
  *               `logs/../etc/passwd` 完全通过，所谓"防目录穿越"是纸面的——现在逐段判
  * - 2026-11-09: V2.0 Step 4-B：键加租户段 logs/<userId>/，两条生成用例改新签名；
  *               新增一条：userId 段被注入 ../ 时生成器产物必须被断言拒掉
+ * - 2026-11-24: 权限收口 P4：补媒体对象键 logs/media/<userId>/ 生成与归属断言
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildObjectKey, isObjectKeySafe } from "../src/lib/object-key.ts";
+import {
+  buildMediaObjectKey,
+  buildObjectKey,
+  isMediaObjectKeyOwnedBy,
+  isObjectKeySafe,
+} from "../src/lib/object-key.ts";
 
 test("服务端生成的键一定通过自身断言（大写 T/Z 是 ISO 时间戳固有的）", () => {
   const key = buildObjectKey(
@@ -52,6 +58,29 @@ test("userId 段带穿越或非法字符时，生成器产物被断言拒掉", (
       `userId=${JSON.stringify(badUserId)} 生成的键不该通过断言：${key}`,
     );
   }
+});
+
+test("媒体对象键绑定签发会话的 userId", () => {
+  const key = buildMediaObjectKey(
+    new Date("2026-11-24T01:02:03.004Z"),
+    "admin-1",
+    "png",
+    "ab12",
+  );
+
+  assert.equal(
+    key,
+    "logs/media/admin-1/2026-11/20261124T010203Z-ab12.png",
+  );
+  assert.ok(isObjectKeySafe(key));
+  assert.equal(isMediaObjectKeyOwnedBy(key, "admin-1"), true);
+  assert.equal(isMediaObjectKeyOwnedBy(key, "admin-2"), false);
+});
+
+test("媒体归属断言拒绝旧共享前缀与穿越键", () => {
+  assert.equal(isMediaObjectKeyOwnedBy("logs/media/2026-11/a.png", "admin-1"), false);
+  assert.equal(isMediaObjectKeyOwnedBy("logs/media/admin-1/../a.png", "admin-1"), false);
+  assert.equal(isMediaObjectKeyOwnedBy("logs/media/admin-2/a.png", "admin-1"), false);
 });
 
 test("穿越、控制字符、空格、反斜杠与查询串都进不了断言", () => {

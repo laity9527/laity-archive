@@ -23,6 +23,7 @@
  *               中文标签从 Mono 改回 Inter（视觉铁律 2026-11-06 口径），鉴权逻辑与 callbackUrl 校验一字未动
  * - 2026-11-13: 临时本地调试登录：仅当服务端启用 dev-admin（非 production + DEV_LOGIN_PASSWORD）时
  *               在右栏渲染账号密码表单；生产不出现
+ * - 2026-11-24: 权限收口 P4：文案改为白名单准入，Proxy 的 denied=1 显示无权限提示
  */
 import Link from "next/link";
 import { connection } from "next/server";
@@ -46,6 +47,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const callbackUrl = safeCallbackUrl(pickParam(params.callbackUrl));
   const errorCode = pickParam(params.error);
+  const denied = pickParam(params.denied) === "1";
 
   const session = await requireAdminSession();
 
@@ -86,7 +88,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             LAITY ARCHIVE
           </p>
           <p className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">
-            仅站主一个账号 · GitHub OAuth
+            后台仅向白名单内的 GitHub 账号开放
             <br />
             登录信息不进入前台页面
           </p>
@@ -95,21 +97,28 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <section className="flex flex-col justify-center border-t border-hairline p-8 md:border-l md:border-t-0">
           <p className="font-sans text-xs text-ink-soft">后台登录</p>
 
-          {errorCode && (
+          {denied ? (
+            <p
+              role="alert"
+              className="mt-4 border border-ink px-4 py-3 font-sans text-xs leading-relaxed text-ink"
+            >
+              当前 GitHub 账号不在后台白名单中，无法进入后台。如需管理档案，请联系站主调整白名单。
+            </p>
+          ) : errorCode ? (
             <p
               role="alert"
               className="mt-4 border border-ink px-4 py-3 font-sans text-xs leading-relaxed text-ink"
             >
               {ERROR_TEXT[errorCode] ?? ERROR_TEXT.Default}
             </p>
-          )}
+          ) : null}
 
           <div className="mt-5">
             <SignInButton callbackUrl={callbackUrl} />
           </div>
 
           <p className="mt-3 font-sans text-xs leading-relaxed text-ink-soft">
-            为什么用 GitHub：本站不存密码，登录只用于确认站主身份。
+            为什么用 GitHub：本站不存密码，登录只用于确认白名单身份。
           </p>
 
           <p className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">
