@@ -7,6 +7,7 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（Phase 3 任务 2）。loadStats 为纯读口径（七条 count/groupBy +
  *               内存计数快照），响应 no-store
+ * - 2026-11-24: BT-09 为 401 鉴权分支补 Cache-Control: no-store，200 分支保持原样
  */
 import { NextResponse } from "next/server";
 import { connection } from "next/server";
@@ -23,7 +24,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json(
       { ok: false, error: { code: "AUTH_001", message: errorTextOf("AUTH_001") } },
-      { status: 401 },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }
 

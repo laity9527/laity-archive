@@ -7,6 +7,7 @@
  * - 2026-11-16: 初始创建（重构方案 V3 / B4）。与 RSS 并列：同一 FEED_LIMIT、同一条 getLatestLogs
  *               （publishedAt not null），摘要复用 rss.ts 的 toPlainText；不写 connection()/dynamic，
  *               与 feed.xml 同构（cacheComponents 下 GET 默认请求期运行，查库即终止预渲染）
+ * - 2026-11-24: BT-07 为 200 响应补 Cache-Control: no-store
  */
 import { getLatestLogs } from "@/lib/logs";
 import { toPlainText } from "@/lib/rss";
@@ -50,6 +51,7 @@ export async function GET() {
   return new Response(JSON.stringify(feed, null, 2), {
     headers: {
       "Content-Type": "application/feed+json; charset=utf-8",
+      "Cache-Control": "no-store",
     },
   });
 }

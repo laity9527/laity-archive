@@ -7,6 +7,7 @@
  * - 2026-11-16: 初始创建。RSS 版已有，JSON 版补齐"同一标签两种订阅格式"；
  *               标签非法或无已发布日志回 404（与 XML 版一致，不产出永远为空的源）；
  *               解码/归一化复用 forms.ts，取数与摘要复用 getTagFeedItems / toPlainText
+ * - 2026-11-24: BT-07 为 200/404 响应补 Cache-Control: no-store
  */
 import { decodeTagParam, normalizeTag } from "@/lib/forms";
 import { getTagFeedItems, hasPublishedTag } from "@/lib/logs";
@@ -21,7 +22,10 @@ export async function GET(
   const tag = normalizeTag(decodeTagParam(raw));
 
   if (!tag || !(await hasPublishedTag(tag))) {
-    return new Response("Not Found", { status: 404 });
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   const base = siteUrl();
@@ -53,6 +57,7 @@ export async function GET(
   return new Response(JSON.stringify(feed, null, 2), {
     headers: {
       "Content-Type": "application/feed+json; charset=utf-8",
+      "Cache-Control": "no-store",
     },
   });
 }

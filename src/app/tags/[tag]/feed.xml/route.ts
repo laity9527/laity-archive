@@ -7,6 +7,7 @@
  * - 2026-11-16: 初始创建（重构方案 V3 / B4）。标签页已有聚合视图，缺"订阅"这一半：
  *               本路由让每个标签都能单独订阅。标签非法或没有已发布日志时回 404（不返回空 feed，
  *               避免阅读器里出现一个永远空的源）；解码与归一化复用 forms.ts，与 proxy 的前置判定同口径
+ * - 2026-11-24: BT-07 为 200/404 响应补 Cache-Control: no-store
  */
 import { decodeTagParam, normalizeTag } from "@/lib/forms";
 import { getTagFeedItems, hasPublishedTag } from "@/lib/logs";
@@ -21,7 +22,10 @@ export async function GET(
   const tag = normalizeTag(decodeTagParam(raw));
 
   if (!tag || !(await hasPublishedTag(tag))) {
-    return new Response("Not Found", { status: 404 });
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   const base = siteUrl();
@@ -47,6 +51,7 @@ export async function GET(
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": "no-store",
     },
   });
 }
