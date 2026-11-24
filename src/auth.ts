@@ -29,12 +29,15 @@
  *               读 commits 接口全部 404）；用户需重新登录一次以获得新 scope
  * - 2026-11-13: 临时本地调试登录：仅在非 production 且 DEV_LOGIN_PASSWORD 存在时注册 Credentials
  *               provider（用户名默认 admin，可 DEV_LOGIN_USER 覆盖）；不在源码里写死口令，生产不注册
+ * - 2026-11-24: 权限收口 P1：JWT/session 携带 githubHandle，requireAdminSession 统一按
+ *               STUDIO_GITHUB_ALLOWLIST 校验；白名单外登录用户不再进入后台
  */
 import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
 import type { Session } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GitHubProvider from "next-auth/providers/github";
+import { hasAdminAccess } from "@/lib/admin-access";
 import { db } from "@/lib/db";
 import { isDevLoginEnabled, verifyDevCredentials } from "@/lib/dev-login";
 import { encryptToken } from "@/lib/token-crypto";
@@ -135,7 +138,12 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user, account, profile }) {
       if (user && account?.provider === "dev-admin") {
         // 调试登录已在 authorize 里解析到真实账号；直接复用其 id 作为数据归属
+        const identity = await db.user.findUnique({
+          where: { id: user.id },
+          select: { handle: true },
+        });
         token.userId = user.id;
+        token.githubHandle = identity?.handle ?? "";
         return token;
       }
 
@@ -189,6 +197,7 @@ export const authOptions: NextAuthOptions = {
             }
 
             token.userId = row.id;
+            token.githubHandle = gh.login;
           } catch (error) {
             // 落日志后原样上抛：让 NextAuth 走 error=Callback，而不是静默发一个没有 userId 的会话
             console.error("[auth] GitHub 认领/建号失败：", error);
@@ -201,18 +210,21 @@ export const authOptions: NextAuthOptions = {
 
       return token;
     },
-    // 把同一个 userId 带到会话对象上，Server Action 才不必再造第二套口径
+    // 把同一个 userId 与 GitHub handle 带到会话对象上，后台准入才能统一按白名单判定
     session({ session, token }) {
-      Object.assign(session, { userId: token.userId });
+      Object.assign(session, {
+        userId: token.userId,
+        githubHandle: token.githubHandle,
+      });
 
       return session;
     },
   },
 };
 
-// 写动作与后台布局唯一该用的会话判定：4-B 起 /admin 是个人控制台，
-// 判据从管理员标记改为 userId 存在性——完成 GitHub 登录的账号进自己的后台
-export type ConsoleSession = Session & { userId: string };
+// 写动作与后台布局唯一该用的会话判定：V5 白名单单管理员模型，
+// userId 证明已登录，githubHandle 必须命中 STUDIO_GITHUB_ALLOWLIST 才放行
+export type ConsoleSession = Session & { userId: string; githubHandle: string };
 
 export async function requireAdminSession(): Promise<ConsoleSession | null> {
   const session = await getServerSession(authOptions);
@@ -221,11 +233,14 @@ export async function requireAdminSession(): Promise<ConsoleSession | null> {
     return null;
   }
 
-  const userId = (session as { userId?: unknown }).userId;
+  const identity = session as Session & {
+    userId?: unknown;
+    githubHandle?: unknown;
+  };
 
-  if (typeof userId !== "string" || userId.length === 0) {
+  if (!hasAdminAccess(identity)) {
     return null;
   }
 
-  return session as ConsoleSession;
+  return identity as ConsoleSession;
 }

@@ -127,6 +127,8 @@
  * - 2026-11-19: V5 Phase 5 子任务2：BANDS 登记路径同步——组件目录归组，全部 src/components 登记路径改指分组子目录（组件本体未改）
  * - 2026-11-23: 质量加固 Phase 前台复测：③ 段内 stats-core.ts 与 stats-admin.ts 换序——
  *               两文件互换后后窗口切口从 stats-admin 分隔行移到 stats-core 正文行，满足切口行合法性判据
+ * - 2026-11-24: 权限收口 P1：新增 src/lib/admin-access.ts（白名单准入纯函数）登记进 ③，
+ *               与 dev-login/auth.ts 同属鉴权辅助层
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -217,6 +219,9 @@ const BANDS = [
       // dev-login 是本地开发临时账号密码校验（纯函数：非 production 且 DEV_LOGIN_PASSWORD 存在才启用），
       // 与 token-crypto 同属鉴权辅助层；授权方仍是 auth.ts（②），登记 ③ 不动 ①+② 防线
       "src/lib/dev-login.ts",
+      // admin-access 是 V5 白名单准入纯函数，requireAdminSession 与 Proxy 共用；
+      // 与 dev-login 同属鉴权辅助层，登记 ③ 不动 ①+② 防线
+      "src/lib/admin-access.ts",
       // V5 Phase 1（2026-11-18）：git-evidence 是取数+解密后委托 git-anchor 的胶水壳（② 整份可见）；
       // topic-admin 是后台主题 DAL、topic-actions 与 topics 页是后台管理层，与 series 同类
       "src/lib/git-evidence.ts",

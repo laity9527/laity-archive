@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-16: 初始创建（V3.1 G7）。生成后把明文 token 放回跳参数，编辑页展示一次；
  *               库里只有哈希。撤销按日志一次性清空，避免逐条管理的复杂度
+ * - 2026-11-24: 权限收口 P1：两个动作改为第一行 requireAdminSession，id 读取移到鉴权之后
  */
 "use server";
 
@@ -23,12 +24,13 @@ function backTo(id: string) {
 }
 
 export async function createPreviewLinkAction(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(backTo(id))}`);
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
   }
+
+  const id = String(formData.get("id") ?? "");
 
   if (!ID_PATTERN.test(id)) {
     redirect("/admin/logs");
@@ -57,12 +59,13 @@ export async function createPreviewLinkAction(formData: FormData) {
 }
 
 export async function revokePreviewLinksAction(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(backTo(id))}`);
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
   }
+
+  const id = String(formData.get("id") ?? "");
 
   if (!ID_PATTERN.test(id)) {
     redirect("/admin/logs");

@@ -33,10 +33,13 @@
  *               已发布日志；空系列回与日志/项目/标签同一张 404（不泄露缺的是哪一层）
  * - 2026-11-16: V3.1 G2 补：matcher 增 /u/:handle/series（系列索引），至少一个已发布系列才放行
  * - 2026-11-16: G7：matcher 增 /preview/:token；哈希命中且未过期才放行，无效/过期/撤销回预览专用 404
+ * - 2026-11-24: 权限收口 P1：/admin 前置守卫改用 hasAdminAccess，userId + githubHandle
+ *               同时命中 STUDIO_GITHUB_ALLOWLIST 才放行；匿名跳转保持原样
  */
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { hasAdminAccess } from "@/lib/admin-access";
 import { decodeTagParam, normalizeTag } from "@/lib/forms";
 import { hasAnyPublishedSeries, hasPublishedSeries, hasPublishedTag, isPublishedLogSlug } from "@/lib/logs";
 import { isActivePreviewToken } from "@/lib/preview";
@@ -210,11 +213,13 @@ function readTagSegment(pathname: string) {
 async function guardAdmin(request: NextRequest) {
   const token = await getToken({ req: request });
 
-  // 判据与 requireAdminSession 同源：会话里带非空 userId 才放行（isAdmin 已退役）
-  if (typeof token?.userId !== "string" || token.userId.length === 0) {
-    // 直接去自建登录页；再走 /api/auth/signin 会因为 pages.signIn 多一次 307
+  if (!hasAdminAccess(token ?? {})) {
     const callbackUrl = encodeURIComponent(request.nextUrl.pathname);
-    return NextResponse.redirect(new URL(`/login?callbackUrl=${callbackUrl}`, request.url));
+    const hasSession = typeof token?.userId === "string" && token.userId.length > 0;
+    const denied = hasSession ? "&error=AUTH_001&denied=1" : "";
+    return NextResponse.redirect(
+      new URL(`/login?callbackUrl=${callbackUrl}${denied}`, request.url),
+    );
   }
 
   return NextResponse.next();

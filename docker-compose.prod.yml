@@ -35,6 +35,8 @@
 #               preflight 的 OSS+restart 上），app 环境从未拿到三组键——生产容器会静默缺配置。
 #               本轮把 EVIDENCE_REPO / GIT_EVIDENCE_ENABLED / LEADS_IP_SALT 补进 app 环境，撤下 preflight
 #               误插的两键；LEADS_IP_SALT 经负责人确认升 :? 硬卡并加 preflight 非空判定，缺盐部署即失败
+# - 2026-11-24: 权限收口 P1：preflight 硬卡 STUDIO_GITHUB_ALLOWLIST 非空，app 显式透传；
+#               白名单缺失时拒绝部署，运行时同样默认拒绝所有后台账号
 #
 # 用前必读：
 #   1. cp .env.production.example .env.production，填真实值：数据库口令不要与开发环境复用，
@@ -77,6 +79,7 @@ services:
         [ "$${#NEXTAUTH_SECRET}" -lt 32 ] && fail "NEXTAUTH_SECRET 短于 32 位"
         [ -z "$${GITHUB_ID:-}" ] && fail "GITHUB_ID 为空，GitHub 登录不可用"
         [ -z "$${GITHUB_SECRET:-}" ] && fail "GITHUB_SECRET 为空，GitHub 登录不可用"
+        [ -z "$${STUDIO_GITHUB_ALLOWLIST:-}" ] && fail "STUDIO_GITHUB_ALLOWLIST 为空，后台将拒绝所有账号"
         echo "$${ENCRYPTION_KEY:-}" | grep -Eq '^[0-9a-fA-F]{64}$$' || fail "ENCRYPTION_KEY 必须是 64 位 hex（32 字节），生成命令见 .env.production.example"
         [ -z "$${AI_API_KEY:-}" ] && fail "AI_API_KEY 为空，AI 辅助生成功能不可用（生成说明见 .env.production.example）"
         [ -z "$${OSS_REGION:-}" ] && fail "OSS_REGION 为空，正文插图无法上传"
@@ -84,7 +87,7 @@ services:
         [ -z "$${OSS_ACCESS_KEY_ID:-}" ] && fail "OSS_ACCESS_KEY_ID 为空，正文插图无法上传"
         [ -z "$${OSS_ACCESS_KEY_SECRET:-}" ] && fail "OSS_ACCESS_KEY_SECRET 为空，正文插图无法上传"
         [ -z "$${LEADS_IP_SALT:-}" ] && fail "LEADS_IP_SALT 为空，线索 ipHash 无盐（生成说明见 .env.production.example）"
-        echo "上线门禁通过：数据库用户 $${POSTGRES_USER}、口令长度 $${#POSTGRES_PASSWORD}、GitHub 两键非空、ENCRYPTION_KEY 形态合格、$${NEXTAUTH_URL}、OSS $${OSS_REGION}/$${OSS_BUCKET}（前缀 logs/）、AI_API_KEY 就绪"
+        echo "上线门禁通过：数据库用户 $${POSTGRES_USER}、口令长度 $${#POSTGRES_PASSWORD}、GitHub 两键非空、后台白名单非空、ENCRYPTION_KEY 形态合格、$${NEXTAUTH_URL}、OSS $${OSS_REGION}/$${OSS_BUCKET}（前缀 logs/）、AI_API_KEY 就绪"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?必须在 .env.production 里指定非 root 用户}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?必须在 .env.production 里指定强口令}
@@ -92,6 +95,7 @@ services:
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?生产密钥，不得与开发环境复用}
       GITHUB_ID: ${GITHUB_ID:?GitHub OAuth App Client ID，登录入口必需}
       GITHUB_SECRET: ${GITHUB_SECRET:?GitHub OAuth App Client Secret，登录入口必需}
+      STUDIO_GITHUB_ALLOWLIST: ${STUDIO_GITHUB_ALLOWLIST:?后台白名单，逗号分隔 GitHub handle，留空拒绝所有账号}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?GitHub token 落库加密密钥，64 位 hex，生成命令见 .env.production.example}
       # Step 6：AI 辅助生成（F22），默认 DashScope compatible-mode / qwen-plus。
       # AI_API_KEY 必填：缺了部署阶段即失败（其它功能不受影响，仅 AI 按钮不可用）。
@@ -147,6 +151,8 @@ services:
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?生产密钥，不得与开发环境复用}
       GITHUB_ID: ${GITHUB_ID:?GitHub OAuth App Client ID，登录入口必需}
       GITHUB_SECRET: ${GITHUB_SECRET:?GitHub OAuth App Client Secret，登录入口必需}
+      # 权限收口 P1：只有白名单 handle 可进入后台；留空时运行时默认拒绝所有账号
+      STUDIO_GITHUB_ALLOWLIST: ${STUDIO_GITHUB_ALLOWLIST:?后台白名单，逗号分隔 GitHub handle，留空拒绝所有账号}
       # Step 5：GitHub token 落库加密密钥；缺失时登录认领在运行期抛错，用 :? 提前到部署阶段
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?GitHub token 落库加密密钥，64 位 hex，生成命令见 .env.production.example}
       # Step 6：AI 辅助生成（F22），参数口径与 preflight 同源（其余 Function 未配置不阻塞：仅 AI 按钮报错）

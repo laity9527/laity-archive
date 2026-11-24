@@ -29,6 +29,7 @@
  * - 2026-11-18: V5 Phase 1：parseInput 收五要素与裁决（verdict/verdictNote/scopeMd/riskMd/rollbackMd/impactMd）；
  *               新增 retryGitAnchorAction——对指定版本行重试 Git 锚定（成功回填 gitSha/gitTag/gitSyncedAt + 审计，
  *               失败回 SYNC_003 不阻断页面）；模型改名 Log→Trace（@@map 表名不变）
+ * - 2026-11-24: 权限收口 P1：所有动作改为第一行 requireAdminSession，参数读取全部移到鉴权之后
  */
 "use server";
 
@@ -186,14 +187,14 @@ function refreshLogViews() {
 }
 
 export async function saveLogAction(formData: FormData) {
-  const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin/logs/new";
-
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect(`${backTo}?error=AUTH_001`);
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
   }
+
+  const id = readField(formData, "id");
+  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin/logs/new";
 
   const parsed = parseInput(formData);
 
@@ -220,13 +221,13 @@ export async function saveLogAction(formData: FormData) {
  * slug 冲突由 saveLog 的 LOG_001 回传（不覆盖已有日志）；成功后进编辑页补齐时间与标签。
  */
 export async function importLogAction(formData: FormData) {
-  const backTo = "/admin/logs/import";
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(backTo)}`);
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs%2Fimport");
   }
 
+  const backTo = "/admin/logs/import";
   const parsed = parseInput(formData);
 
   if (!parsed.ok) {
@@ -246,14 +247,14 @@ export async function importLogAction(formData: FormData) {
 }
 
 export async function publishLogAction(formData: FormData) {
-  const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin/logs/new";
-
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect(`${backTo}?error=AUTH_001`);
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
   }
+
+  const id = readField(formData, "id");
+  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin/logs/new";
 
   if (!ID_PATTERN.test(id)) {
     reject(backTo, "id");
@@ -310,6 +311,12 @@ export async function publishLogAction(formData: FormData) {
  * 成功后回填 gitSha/gitTag/gitSyncedAt 并记审计；失败回 SYNC_003，不阻断页面。
  */
 export async function retryGitAnchorAction(formData: FormData) {
+  const session = await requireAdminSession();
+
+  if (!session) {
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+  }
+
   const id = readField(formData, "id");
   const revId = readField(formData, "rev");
 
@@ -318,11 +325,6 @@ export async function retryGitAnchorAction(formData: FormData) {
   }
 
   const backTo = `/admin/logs/${id}/history`;
-  const session = await requireAdminSession();
-
-  if (!session) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(backTo)}`);
-  }
 
   const revision = await db.traceRevision.findFirst({
     where: { id: revId, trace: { userId: session.userId } },
@@ -381,14 +383,14 @@ export async function retryGitAnchorAction(formData: FormData) {
 }
 
 export async function unpublishLogAction(formData: FormData) {
-  const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin";
-
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect(`${backTo}?error=AUTH_001`);
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
   }
+
+  const id = readField(formData, "id");
+  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin";
 
   if (!ID_PATTERN.test(id)) {
     reject(backTo, "id");
@@ -412,14 +414,14 @@ export async function unpublishLogAction(formData: FormData) {
 
 // 彻底删除：行连同摘要一起消失，与"下架"不同，因此回跳的是后台首页而不是编辑页
 export async function deleteLogAction(formData: FormData) {
-  const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin";
-
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect(`/admin?error=AUTH_001`);
+    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
   }
+
+  const id = readField(formData, "id");
+  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin";
 
   if (!ID_PATTERN.test(id)) {
     reject(backTo, "id");
