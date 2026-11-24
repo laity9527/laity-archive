@@ -6,15 +6,13 @@
  * 创建日期：2026-11-18
  * 修改记录：
  * - 2026-11-18: 初始创建。向量覆盖换行多形态、四种零宽字符、行尾空白、v1/v2 差异与标题不规范化边界
+ * - 2026-11-24: V5 P0 crypto拆分：计算函数改从 canonical-hash-server.ts 导入，测试断言与向量不变
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
-import {
-  computeContentHashV1,
-  computeContentHashV2,
-  normalizeContent,
-} from "../src/lib/canonical-hash.ts";
+import { computeContentHashV1, computeContentHashV2 } from "../src/lib/canonical-hash-server.ts";
+import { normalizeContent } from "../src/lib/canonical-hash.ts";
 import { computeContentHash } from "../src/lib/content-hash.ts";
 
 const TITLE = "决定放弃本地搜索，改用索引预构建";

@@ -130,6 +130,8 @@
  * - 2026-11-24: 权限收口 P1：新增 src/lib/admin-access.ts（白名单准入纯函数）登记进 ③，
  *               与 dev-login/auth.ts 同属鉴权辅助层
  * - 2026-11-24: 权限收口 P2：新增 src/lib/media-scope.ts（Media 所有权查询条件纯函数）登记进 ③
+ * - 2026-11-24: V5 P0 crypto拆分：新增 src/lib/canonical-hash-server.ts 登记进 ②，
+ *               与 canonical-hash.ts 同属存证口径核心逻辑；HTML 材料延后单独批次重出
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -186,6 +188,7 @@ const BANDS = [
       // sensitive-scan（正则规则表）与 git-anchor（点名模块 git-evidence 的网络层）随本轮窗口配平移入 ③，
       // ①+② 回到前窗口容量内
       "src/lib/canonical-hash.ts",
+      "src/lib/canonical-hash-server.ts",
     ],
   },
   {

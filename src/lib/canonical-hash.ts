@@ -1,7 +1,7 @@
 /**
  * 文件：src/lib/canonical-hash.ts
- * 描述：V5 Phase 1 双轨存证哈希：v1 冻结复用 content-hash.ts 的 D5 原口径（历史记录永不重算），
- *       v2 规范化口径——正文做 CRLF→LF、剔除零宽字符、收敛行尾空白后按同一拼接规则算 SHA-256
+ * 描述：V5 Phase 1 双轨存证哈希的客户端安全纯函数：v2 正文规范化、核验拼接口径、
+ *       摘要形态校验与规范化规则文案；不含密码学计算
  * 作者：张磊
  * 创建日期：2026-11-18
  * 修改记录：
@@ -9,11 +9,12 @@
  *               保证 v1 口径单源、逐字节不变；v2 只规范化正文（标题不参与规范化，属标识不是正文）
  * - 2026-11-18: 补 assembleVerifyInput（核验面板复算的拼接口径单源，浏览器与服务端共用同一公式）
  *               与 isContentHash（64 位小写十六进制形态校验，/verify 入口与接口共用）
+ * - 2026-11-24: V5 P0 crypto拆分 · 客户端纯函数。移出 computeContentHashV1/V2 与 node:crypto、
+ *               content-hash.ts 依赖，仅保留浏览器安全纯函数与规则文案
  */
-import { createHash } from "node:crypto";
-import { computeContentHash } from "./content-hash.ts";
 import { HASH_RECOMPUTE_NOTE } from "./evidence-constants.ts";
 
+// 本模块仅包含浏览器安全纯函数，无 node:crypto 或其他密码学计算。
 // 零宽字符：U+200B 零宽空格 / U+200C 零宽不连字 / U+200D 零宽连字 / U+FEFF BOM
 const ZERO_WIDTH = new RegExp("[\\u200b\\u200c\\u200d\\ufeff]", "g");
 
@@ -25,32 +26,9 @@ export function normalizeContent(input: string): string {
     .replace(/[ \t]+$/gm, "");
 }
 
-/** v1 原口径（D5）：直接委托 content-hash.ts，历史版本行复核永远用它，口径冻结 */
-export function computeContentHashV1(
-  title: string,
-  beforeContent: string,
-  afterContent?: string | null,
-): string {
-  return computeContentHash(title, beforeContent, afterContent);
-}
-
-/** v2 规范化口径：正文先规范化再按 title + "\n" + before + "\n" + after 拼接，UTF-8 小写十六进制 */
-export function computeContentHashV2(
-  title: string,
-  beforeContent: string,
-  afterContent?: string | null,
-): string {
-  return createHash("sha256")
-    .update(
-      `${title}\n${normalizeContent(beforeContent)}\n${normalizeContent(afterContent ?? "")}`,
-      "utf8",
-    )
-    .digest("hex");
-}
-
 /**
  * 核验复算的拼接口径单源：按 hashVersion 决定正文是否先规范化，返回 digest 的输入串。
- * /verify 面板（WebCrypto）与服务端 computeContentHashV1/V2 必须共用这一公式——
+ * /verify 面板（WebCrypto）与 canonical-hash-server.ts 的 computeContentHashV1/V2 共用这一公式——
  * 抽成纯函数后，测试用 node:crypto 对同一输入串做 digest，钉住「浏览器复算 = 服务端存证」。
  */
 export function assembleVerifyInput(

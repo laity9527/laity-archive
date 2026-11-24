@@ -27,9 +27,11 @@
  * - 2026-11-23: 质量加固 Phase 前台复测：saveLog 的 verdict 空串兜底由 ?? 改 ||——
  *               表单未带该字段时 readField 返回 ""，?? 挡不住空串会让 Prisma 枚举拒收
  * - 2026-11-24: A-001：发布冻结媒体证据哈希时补 userId 归属过滤，跨用户异常存量不得进入版本
+ * - 2026-11-24: V5 P0 crypto拆分：computeContentHashV2 改从 canonical-hash-server.ts 导入，
+ *               发布摘要口径、事务与证据冻结逻辑均不变
  */
 import { Prisma } from "@prisma/client";
-import { computeContentHashV2 } from "@/lib/canonical-hash";
+import { computeContentHashV2 } from "@/lib/canonical-hash-server";
 import { db } from "@/lib/db";
 import { normalizeTagList } from "@/lib/forms";
 import { ensureSeries } from "@/lib/series-store";

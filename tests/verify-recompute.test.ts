@@ -7,16 +7,13 @@
  * 创建日期：2026-11-18
  * 修改记录：
  * - 2026-11-18: 初始创建（V5 Phase 1 任务 8：/verify 浏览器复算测试的判据单源）
+ * - 2026-11-24: V5 P0 crypto拆分：计算函数改从 canonical-hash-server.ts 导入，测试断言与向量不变
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
-import {
-  assembleVerifyInput,
-  computeContentHashV1,
-  computeContentHashV2,
-  isContentHash,
-} from "../src/lib/canonical-hash.ts";
+import { assembleVerifyInput, isContentHash } from "../src/lib/canonical-hash.ts";
+import { computeContentHashV1, computeContentHashV2 } from "../src/lib/canonical-hash-server.ts";
 
 const TITLE = "决定放弃本地搜索，改用索引预构建";
 const BEFORE = "构建耗时从 3.2s 涨到 11.8s，计划改为构建期预生成索引。";
