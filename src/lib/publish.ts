@@ -26,6 +26,7 @@
  *               媒体哈希仅作附属证据清单，不进 Git 正文存证
  * - 2026-11-23: 质量加固 Phase 前台复测：saveLog 的 verdict 空串兜底由 ?? 改 ||——
  *               表单未带该字段时 readField 返回 ""，?? 挡不住空串会让 Prisma 枚举拒收
+ * - 2026-11-24: A-001：发布冻结媒体证据哈希时补 userId 归属过滤，跨用户异常存量不得进入版本
  */
 import { Prisma } from "@prisma/client";
 import { computeContentHashV2 } from "@/lib/canonical-hash";
@@ -248,10 +249,9 @@ export async function publishLog(
     });
     const version = nextRevisionVersion(maxRow?.version ?? null);
 
-    // V5 Phase 2（任务 2.4）：附属媒体证据哈希清单——该轨迹 isEvidence 且未软删的媒体哈希
-    // 按升序冻结进版本行；正文哈希口径独立不变，媒体哈希只是附属证据清单，不进 Git 正文存证
+    // 仅冻结当前日志 userId 的 isEvidence 媒体哈希；正文哈希口径不变
     const evidenceMedia = await tx.media.findMany({
-      where: { traceId: id, isEvidence: true, deletedAt: null, hash: { not: null } },
+      where: { traceId: id, userId, isEvidence: true, deletedAt: null, hash: { not: null } },
       select: { hash: true },
       orderBy: { hash: "asc" },
     });

@@ -162,7 +162,8 @@ paths:
       description: |
         后端只做签名与校验，不接收文件内容。扩展名白名单（图片/文档）与声明大小预检
         放在会话判定之前（拒绝非法类型不泄露信息）；通过后生成服务端对象键
-        （logs/media/<年-月>/<时间戳>-<随机>.<ext>）并返回 OSS PUT 签名直传地址。
+        （logs/media/<userId>/<年-月>/<时间戳>-<随机>.<ext>，userId 为当前登录管理员）
+        并返回 OSS PUT 签名直传地址。
         可执行文件一律拒绝；签发动作记 media.sign 审计；OSS 未配置时回 500（MEDIA_003）。
       tags: [media]
       security:
@@ -222,7 +223,8 @@ paths:
         从 OSS 取回对象后复核：实际大小上限、内容签名与扩展名类别一致性
         （不信任浏览器上报的 MIME）。全部通过才登记 Media 行并写审计；
         超限与内容不符的拒收记 media.reject 审计并清理 OSS 对象；
-        登记失败同样清理对象，不留无登记的孤儿文件；OSS 不可达回 500（MEDIA_003）。
+        登记失败同样清理对象，不留无登记的孤儿文件；OSS 客户端构造失败回 500，
+        head/get 访问失败（含对象不存在或不可达）回 404，均返回 MEDIA_003。
       tags: [media]
       security:
         - adminSession: []
@@ -236,7 +238,7 @@ paths:
               properties:
                 ossKey:
                   type: string
-                  description: sign 返回的对象键（必须以 logs/media/ 开头）
+                  description: sign 返回的对象键；必须以 logs/media/<当前登录管理员 userId>/ 开头，且整键属于该命名空间
                 originalName:
                   type: string
                   description: 上传时的原始文件名
@@ -273,7 +275,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: OSS 对象不存在（MEDIA_003）
+          description: OSS head/get 访问失败，含对象不存在或不可达（MEDIA_003）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: OSS 客户端构造失败，如凭据缺失或配置非法（MEDIA_003）
           content:
             application/json:
               schema:
