@@ -7,10 +7,13 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 2）。绑定校验轨迹归属本租户；软删除只翻 deletedAt；
  *               listEvidenceMediaHashes 供发布时把附属媒体哈希清单冻结进版本行
+ * - 2026-11-24: 权限收口 P2：创建写入 userId，列表/详情/证据清单叠加 userId；
+ *               绑定、解绑、证据标记、软删除同时校验媒体与目标轨迹归属
  */
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { mediaAuditEntry, type MediaAuditAction } from "@/lib/media-whitelist";
+import { evidenceMediaWhere, mediaListWhere, mediaOwnedWhere } from "@/lib/media-scope";
 
 export type AdminMedia = {
   id: string;
@@ -69,6 +72,7 @@ function toAdminMedia(row: {
 }
 
 export type ListMediaQuery = {
+  userId: string;
   traceId?: string;
   page: number;
   pageSize: number;
@@ -82,7 +86,7 @@ export type ListMediaResult = {
 };
 
 export async function listMedia(query: ListMediaQuery): Promise<ListMediaResult> {
-  const where = query.traceId ? { traceId: query.traceId } : {};
+  const where = mediaListWhere(query.userId, query.traceId);
   const [rows, total] = await Promise.all([
     db.media.findMany({
       where,
@@ -97,8 +101,11 @@ export async function listMedia(query: ListMediaQuery): Promise<ListMediaResult>
   return { items: rows.map(toAdminMedia), total, page: query.page, pageSize: query.pageSize };
 }
 
-export async function getMedia(id: string): Promise<AdminMedia | null> {
-  const row = await db.media.findUnique({ where: { id }, select: MEDIA_SELECT });
+export async function getMedia(id: string, userId: string): Promise<AdminMedia | null> {
+  const row = await db.media.findFirst({
+    where: mediaOwnedWhere(userId, id),
+    select: MEDIA_SELECT,
+  });
   return row ? toAdminMedia(row) : null;
 }
 
@@ -121,6 +128,7 @@ export async function createMedia(input: {
       size: input.size,
       hash: input.hash,
       isEvidence: false,
+      userId: actorId,
     },
     select: { id: true },
   });
@@ -145,15 +153,26 @@ export async function bindMedia(
   traceId: string,
   actorId: string,
 ): Promise<{ ok: true } | { ok: false; code: "MEDIA_003" | "MEDIA_004" }> {
-  const media = await db.media.findUnique({ where: { id }, select: { id: true, deletedAt: true, traceId: true } });
+  const media = await db.media.findFirst({
+    where: mediaOwnedWhere(actorId, id),
+    select: { id: true, deletedAt: true, traceId: true },
+  });
   if (!media) return { ok: false, code: "MEDIA_003" };
   if (media.deletedAt) return { ok: false, code: "MEDIA_004" };
 
-  // 绑定目标必须是本租户名下的轨迹（跨租户与不存在同判）
-  const trace = await db.trace.findFirst({ where: { id: traceId, userId: actorId }, select: { id: true } });
+  // 媒体与绑定目标都必须属于当前用户，跨租户与不存在同判
+  const trace = await db.trace.findFirst({
+    where: { id: traceId, userId: actorId },
+    select: { id: true },
+  });
   if (!trace) return { ok: false, code: "MEDIA_003" };
 
-  await db.media.update({ where: { id: media.id }, data: { traceId } });
+  const updated = await db.media.updateMany({
+    where: mediaOwnedWhere(actorId, media.id),
+    data: { traceId },
+  });
+  if (updated.count === 0) return { ok: false, code: "MEDIA_003" };
+
   await writeAudit(actorId, "media.bind", { id: media.id }, { traceId });
   return { ok: true };
 }
@@ -162,12 +181,26 @@ export async function unbindMedia(
   id: string,
   actorId: string,
 ): Promise<{ ok: true } | { ok: false; code: "MEDIA_003" | "MEDIA_004" }> {
-  const media = await db.media.findUnique({ where: { id }, select: { id: true, deletedAt: true, traceId: true } });
+  const media = await db.media.findFirst({
+    where: mediaOwnedWhere(actorId, id),
+    select: { id: true, deletedAt: true, traceId: true },
+  });
   if (!media) return { ok: false, code: "MEDIA_003" };
   if (media.deletedAt) return { ok: false, code: "MEDIA_004" };
   if (!media.traceId) return { ok: false, code: "MEDIA_004" };
 
-  await db.media.update({ where: { id: media.id }, data: { traceId: null } });
+  const trace = await db.trace.findFirst({
+    where: { id: media.traceId, userId: actorId },
+    select: { id: true },
+  });
+  if (!trace) return { ok: false, code: "MEDIA_003" };
+
+  const updated = await db.media.updateMany({
+    where: mediaOwnedWhere(actorId, media.id),
+    data: { traceId: null },
+  });
+  if (updated.count === 0) return { ok: false, code: "MEDIA_003" };
+
   await writeAudit(actorId, "media.unbind", { id: media.id }, { fromTraceId: media.traceId });
   return { ok: true };
 }
@@ -177,11 +210,27 @@ export async function setMediaEvidence(
   isEvidence: boolean,
   actorId: string,
 ): Promise<{ ok: true } | { ok: false; code: "MEDIA_003" | "MEDIA_004" }> {
-  const media = await db.media.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
+  const media = await db.media.findFirst({
+    where: mediaOwnedWhere(actorId, id),
+    select: { id: true, deletedAt: true, traceId: true },
+  });
   if (!media) return { ok: false, code: "MEDIA_003" };
   if (media.deletedAt) return { ok: false, code: "MEDIA_004" };
 
-  await db.media.update({ where: { id: media.id }, data: { isEvidence } });
+  if (media.traceId) {
+    const trace = await db.trace.findFirst({
+      where: { id: media.traceId, userId: actorId },
+      select: { id: true },
+    });
+    if (!trace) return { ok: false, code: "MEDIA_003" };
+  }
+
+  const updated = await db.media.updateMany({
+    where: mediaOwnedWhere(actorId, media.id),
+    data: { isEvidence },
+  });
+  if (updated.count === 0) return { ok: false, code: "MEDIA_003" };
+
   await writeAudit(actorId, "media.evidence", { id: media.id }, { isEvidence });
   return { ok: true };
 }
@@ -190,11 +239,28 @@ export async function softDeleteMedia(
   id: string,
   actorId: string,
 ): Promise<{ ok: true } | { ok: false; code: "MEDIA_003" }> {
-  const media = await db.media.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
+  const media = await db.media.findFirst({
+    where: mediaOwnedWhere(actorId, id),
+    select: { id: true, deletedAt: true, traceId: true },
+  });
   if (!media) return { ok: false, code: "MEDIA_003" };
+
+  if (media.traceId) {
+    const trace = await db.trace.findFirst({
+      where: { id: media.traceId, userId: actorId },
+      select: { id: true },
+    });
+    if (!trace) return { ok: false, code: "MEDIA_003" };
+  }
+
   if (media.deletedAt) return { ok: true };
 
-  await db.media.update({ where: { id: media.id }, data: { deletedAt: new Date() } });
+  const updated = await db.media.updateMany({
+    where: mediaOwnedWhere(actorId, media.id),
+    data: { deletedAt: new Date() },
+  });
+  if (updated.count === 0) return { ok: false, code: "MEDIA_003" };
+
   await writeAudit(actorId, "media.delete", { id: media.id });
   return { ok: true };
 }
@@ -203,9 +269,9 @@ export async function softDeleteMedia(
  * 发布用：该轨迹下纳入证据快照的媒体哈希清单（isEvidence 且未软删且有哈希，按哈希升序）。
  * 返回空数组表示无附属证据——正文哈希口径不受影响。
  */
-export async function listEvidenceMediaHashes(traceId: string): Promise<string[]> {
+export async function listEvidenceMediaHashes(traceId: string, userId: string): Promise<string[]> {
   const rows = await db.media.findMany({
-    where: { traceId, isEvidence: true, deletedAt: null, hash: { not: null } },
+    where: evidenceMediaWhere(userId, traceId),
     select: { hash: true },
     orderBy: { hash: "asc" },
   });

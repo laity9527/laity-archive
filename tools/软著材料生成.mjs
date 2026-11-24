@@ -129,6 +129,7 @@
  *               两文件互换后后窗口切口从 stats-admin 分隔行移到 stats-core 正文行，满足切口行合法性判据
  * - 2026-11-24: 权限收口 P1：新增 src/lib/admin-access.ts（白名单准入纯函数）登记进 ③，
  *               与 dev-login/auth.ts 同属鉴权辅助层
+ * - 2026-11-24: 权限收口 P2：新增 src/lib/media-scope.ts（Media 所有权查询条件纯函数）登记进 ③
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -563,6 +564,7 @@ const BANDS = [
       "src/lib/lead-rate-limit.ts",
       "src/lib/lead-validate.ts",
       "src/lib/media-admin.ts",
+      "src/lib/media-scope.ts",
       "src/lib/media-actions.ts",
       "src/lib/media-whitelist.ts",
       "src/lib/service-admin.ts",

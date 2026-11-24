@@ -12,6 +12,7 @@
  *               表单字段即 URL query，读取 select 当前值后跳转
  * - 2026-11-20: a11y 二期 L1：「打开文件」外链 target=_blank 补 sr-only「新窗口打开」提示
  * - 2026-11-20: a11y 二期 L3：证据/确认两个复选框补 aria-label（带上文件名，满足 Label in Name）
+ * - 2026-11-24: 权限收口 P2：媒体列表传入 session.userId，traceId 筛选与所有权条件叠加
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -70,7 +71,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
   const page = Math.max(1, Number(pick(query.page) ?? "1") || 1);
 
   const [media, traces] = await Promise.all([
-    listMedia({ traceId: traceFilter || undefined, page, pageSize: PAGE_SIZE }),
+    listMedia({ userId: session.userId, traceId: traceFilter || undefined, page, pageSize: PAGE_SIZE }),
     listTraceOptions(session.userId),
   ]);
 
