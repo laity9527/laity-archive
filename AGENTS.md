@@ -214,6 +214,13 @@ prisma 模型注释由 `Project / Log` 改为 `User / Project / Log / PreviewTok
 机械套用 ≤3 上限与合并决策相悖）。原有三条预算、阈值与「计量单位与实测基线」段一字未动；
 技术选型、版本事实、视觉铁律、环境变量总表、其余各节均未改动。本轮未提交、未推送、未重出软著材料。
 
+修订留痕续三十一：2026-11-24 由我点名"缓存量测差异清单文档收口修改"——**按点名授权修改本文件**，本轮**只做文档增量，不改任何代码**：
+① 新增「缓存铁律（精确值，违反即返工）」小节（与视觉铁律同级），记入缓存链路实测基线——全项目零 `use cache`、
+零路由段缓存配置、无服务端缓存、前台响应头默认 `no-store`；`revalidatePath` 当前为空操作、仅与客户端 RSC 缓存相关；
+后续引入 `use cache` 必须配套 `cacheTag` + `revalidateTag`；登记 feed 路由缓存头缺口（R1）与 R1–R4 风险清单。
+② 本条留痕本身。**未改**：技术选型、版本事实、视觉铁律、数据与存证约定、合规红线、性能预算、环境变量总表、
+软著材料铁律与其余各节；**未改任何 `.ts` / `.tsx` / `.css` / `prisma` 文件，未跑门禁、未重出软著材料。**
+
 ---
 
 ## 技术栈锁定（不可替换，不建议升级）
@@ -383,6 +390,14 @@ laity-archive/
   若将来内容触发 blockquote 场景且判定不够分，回退方案是**只 `git revert` A2 单步**（预案见方案文档
   「A4 验收补项」），不跨步调整。
   **焦点框特别约定**：焦点样式沿用 `--ink`（`#1a1a18`）以保持最强可视性；若按设计稿改用 `--brown`，须确认非文本对比 ≥3:1（实测 `#f4f1ec` vs `#7a5a3a` = 5.56:1，满足）。
+
+## 缓存铁律（精确值，违反即返工）
+
+- **当前基线（2026-11-24 dev 实测）**：全项目**零 `use cache`、零路由段缓存配置**（无 `revalidate` / `dynamic` / `fetchCache` / `runtime` 导出），**不存在服务端数据缓存**；所有前台内容请求期实时查库。`cacheComponents: true` + `partialPrefetching` 只提供 PPR 静态壳，壳内不含请求期数据。
+- **响应头规范（实测口径，核对依据）**：前台页面（`/`、`/logs`、`/archive`、`/projects`、`/tags`、`/about`、租户页、`/login`）与公开 API（`/api/health`、`/api/search`、`/api/verify/[hash]`、`/api/stats/overview` 登录态）响应头一律 **`Cache-Control: no-store`**，无 Age、无 X-Next-Cache、无 ETag；`/sitemap.xml`、`/robots.txt` 为 `public, max-age=0, must-revalidate`；`src/proxy.ts` 的 404 内联页必须带 `no-store` + `noindex`（防 CDN 缓存住 404）。改任何缓存相关配置后，用 `curl -H "Cache-Control: no-cache"` 逐路由核对响应头，**不得凭框架默认值推断**。
+- **失效机制约束**：当前配置下，全部 Server Action 里的 `revalidatePath` 调用是**空操作**——服务端无缓存条目可失效，客户端因 `no-store` 也不存储 RSC payload，两端均无对象可失效。`revalidatePath` 的语义仅与客户端 RSC 缓存相关。**后续任何引入 `use cache` 的改动，必须同步配套 `cacheTag`（读侧标记）+ `revalidateTag`（写侧失效）**，只加 `use cache` 不加标签体系，等于制造"看起来有失效、实际空转"的假缓存闭环。
+- **feed 路由缓存头缺口（R1，2026-11-24 实测登记）**：`/feed.xml`、`/feed.json`、`/tags/[tag]/feed.xml`、`/tags/[tag]/feed.json` 的响应**无任何缓存控制头**（仅 Content-Type），订阅器或 CDN 可按启发式缓存，导致发布后订阅更新延迟。修复（补 `Cache-Control: no-store` 或带 `s-maxage` 的短 TTL）属单独授权事项，本轮只登记。
+- **风险清单（2026-11-24 实测登记，修复单独授权）**：R1 feed 路由无缓存头（中）；R2 引入 `use cache` 时现有 `revalidatePath` 不会自动获得服务端失效能力，须同步补标签体系（中）；R3 `/api/stats/overview` 的 401 分支无 `no-store` 头（低）；R4 生产构建响应头未实测（生产下页面是否仍 `no-store`、静态资源是否一年 immutable，仅 dev 实测 + 框架文档口径，待生产环境验证）。
 
 
 ## 数据与存证约定
