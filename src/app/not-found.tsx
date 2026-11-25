@@ -5,33 +5,22 @@
  * 创建日期：2026-11-03
  * 修改记录：
  * - 2026-11-03: 初始创建。此前只有 Proxy 处理的两个路由有定制 404，其余地址落到框架默认页
+ * - 2026-11-25: 改用共享 FallbackPage，保持原 404 文案并补首页出口，不主动聚焦或播报
+ * - 2026-11-25: 关闭共享首页出口，保持日志/作品两个内容入口与“两个入口”原文案一致
  */
-import Link from "next/link";
+import { FallbackPage } from "@/components/site/FallbackPage";
 
 export default function NotFound() {
   return (
-    <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
-      <p className="font-mono text-xs tracking-[0.2em] text-ink-soft">
-        404 · 页面不存在
-      </p>
-      <h1 className="mt-6 text-[32px] font-medium">这个地址本站没有对应页面</h1>
-      <p className="mt-4 text-lg text-ink-soft">
-        可能是链接失效，也可能是本站把内容下架或删除了。可以从下面两个入口继续逛。
-      </p>
-      <div className="mt-10 flex flex-wrap items-baseline gap-x-8 gap-y-4">
-        <Link
-          href="/logs"
-          className="border-b border-ink font-mono text-xs tracking-[0.2em] text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
-        >
-          全部开发日志 →
-        </Link>
-        <Link
-          href="/projects"
-          className="border-b border-ink font-mono text-xs tracking-[0.2em] text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
-        >
-          作品档案 →
-        </Link>
-      </div>
-    </main>
+    <FallbackPage
+      eyebrow="404 · 页面不存在"
+      heading="这个地址本站没有对应页面"
+      description="可能是链接失效，也可能是本站把内容下架或删除了。可以从下面两个入口继续逛。"
+      showHome={false}
+      links={[
+        { href: "/logs", label: "全部开发日志 →" },
+        { href: "/projects", label: "作品档案 →" },
+      ]}
+    />
   );
 }

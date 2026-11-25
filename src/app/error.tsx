@@ -5,37 +5,22 @@
  * 创建日期：2026-11-03
  * 修改记录：
  * - 2026-11-03: 初始创建
+ * - 2026-11-25: 改用共享 FallbackPage 与 retry 契约，补齐挂载聚焦和错误播报
  */
 "use client";
 
-import Link from "next/link";
+import { FallbackPage } from "@/components/site/FallbackPage";
 
 // 有意不接 error prop：异常文本可能带内部路径与参数，不显示也不落到浏览器控制台
-export default function AppError({ reset }: { reset: () => void }) {
+export default function Error({ retry }: { retry: () => void }) {
   return (
-    <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
-      <p className="font-mono text-xs tracking-[0.2em] text-ink-soft">
-        渲染出错了
-      </p>
-      <h1 className="mt-6 text-[32px] font-medium">这一页没能正常显示</h1>
-      <p className="mt-4 text-lg text-ink-soft">
-        可能是数据库连接或内容读取出了问题。可以再试一次，或者回到可访问的页面。
-      </p>
-      <div className="mt-10 flex flex-wrap items-baseline gap-x-8 gap-y-4">
-        <button
-          type="button"
-          onClick={reset}
-          className="border border-ink px-4 py-2 font-mono text-xs tracking-[0.2em] text-ink"
-        >
-          重试
-        </button>
-        <Link
-          href="/"
-          className="border-b border-ink font-mono text-xs tracking-[0.2em] text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
-        >
-          返回首页 →
-        </Link>
-      </div>
-    </main>
+    <FallbackPage
+      eyebrow="渲染出错了"
+      heading="这一页没能正常显示"
+      description="可能是数据库连接或内容读取出了问题。可以再试一次，或者回到可访问的页面。"
+      retry={retry}
+      focusOnMount
+      announce
+    />
   );
 }
