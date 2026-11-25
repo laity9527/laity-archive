@@ -58,6 +58,7 @@
  *               由 `content contains` 一次查询承担，详情页 Prisma 调用 2→3（裁定见评审第十九节）
  * - 2026-11-19: V5 Phase 6 O1：searchLogsLimited 的 tags 裸 SQL 表名 Trace→Log——@@map("Log") 下物理表名
  *               仍是 Log，V5 Phase 1 的 db.log→db.trace 机械替换误改裸 SQL，导致 /api/search 500
+ * - 2026-11-25: BT-01 列表/搜索 select 移除未展示的 publishedAt 与 project.slug/kind/status，减小 RSC/JSON 载荷
  */
 import { Prisma } from "@prisma/client";
 import { cache } from "react";
@@ -206,8 +207,7 @@ const logListSelect = {
   lessonLearned: true,
   beforeDate: true,
   afterDate: true,
-  publishedAt: true,
-  project: { select: { name: true, slug: true, kind: true, status: true } },
+  project: { select: { name: true } },
   user: { select: { handle: true } },
 } as const;
 

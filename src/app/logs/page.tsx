@@ -42,6 +42,7 @@
  * - 2026-11-18: V5 Phase 0 常量单源：metadata.description 改引 src/lib/evidence-constants.ts，措辞逐字未动
  * - 2026-11-24: P2 PPR 骨架修复：新增 logs 专属结构 fallback，匹配搜索区/侧栏/结果头/200px 时间轴与 py-8 行；
  *               移动端按 lg 断点折叠筛选，搜索区与结果头按真实盒模型占位；路由根节点限定 scrollbar-gutter: stable，消除桌面滚动条出现导致的 7px 横向位移
+ * - 2026-11-25: BT-01 拆分筛选栏/结果头/剩余日志 Suspense，首条 H2 先揭示；搜索片段独立流式，列表查询仍先于 facets
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -53,7 +54,14 @@ import { db } from "@/lib/db";
 import { LOGS_HALL_DESCRIPTION } from "@/lib/evidence-constants";
 import { ID_PATTERN, pickParam } from "@/lib/forms";
 import { extractSnippet, highlightSegments } from "@/lib/highlight";
-import { getLogFacets, getLogList, searchLogsLimited, type LogSort } from "@/lib/logs";
+import {
+  getLogFacets,
+  getLogList,
+  searchLogsLimited,
+  type LogFacets,
+  type LogListItem,
+  type LogSort,
+} from "@/lib/logs";
 import { parseSort } from "@/lib/sort-preference";
 import { isTopicKey, topicLabel, type TopicKey } from "@/lib/topics";
 
@@ -134,7 +142,6 @@ async function LogBoard({ searchParams }: LogsPageProps) {
     cursor?: string;
   }) => logsHref({ ...params, sort: sortFilter });
 
-  const facets = await getLogFacets();
   const page = qFilter
     ? await searchLogsLimited({
         q: qFilter,
@@ -153,76 +160,81 @@ async function LogBoard({ searchParams }: LogsPageProps) {
       });
   const items = page.items;
 
-  // 搜索片段的正文只在展示层二次取：查询层白名单不含正文（O1），
-  // 按当前页 id 取回三列即可；不把 beforeContent/afterContent 塞回列表查询。
-  const bodies =
+  // 列表先返回，首条日志可先揭示；facets 在列表完成后才启动，保持原有串行查询顺序。
+  const facetsPromise = getLogFacets();
+  // 搜索片段不阻塞 H2：正文查询独立进入 Suspense，非搜索首屏不发起该查询。
+  const bodiesPromise =
     qFilter && items.length > 0
-      ? new Map(
-          (
-            await db.trace.findMany({
-              where: { id: { in: items.map((item) => item.id) } },
-              select: { id: true, beforeContent: true, afterContent: true },
-            })
-          ).map((row) => [row.id, row]),
-        )
+      ? db.trace
+          .findMany({
+            where: { id: { in: items.map((item) => item.id) } },
+            select: { id: true, beforeContent: true, afterContent: true },
+          })
+          .then((rows) => new Map(rows.map((row) => [row.id, row])))
       : null;
-
-  const projectOptions = facets.projects;
-  const tagOptions = facets.tags;
-  const totalLogs = projectOptions.reduce((sum, item) => sum + item.count, 0);
   const hasFilter = Boolean(projectFilter || tagFilter || topicFilter || qFilter);
+  const activeFilterCount = [projectFilter, tagFilter, topicFilter, qFilter].filter(Boolean).length;
 
   // 激活筛选摘要：每一项都能单独撤掉，撤掉时保留其它条件
-  const activeChips: { key: string; label: string; href: string }[] = [];
+  const activeChipsFor = (projectOptions: LogFacets["projects"]) => {
+    const activeChips: { key: string; label: string; href: string }[] = [];
 
-  if (projectFilter) {
-    const name =
-      projectOptions.find((item) => item.slug === projectFilter)?.name ??
-      projectFilter;
-    activeChips.push({
-      key: "project",
-      label: `项目：${name}`,
-      href: logsHrefWithSort({ tag: tagFilter, topic: topicFilter, q: qFilter }),
-    });
-  }
+    if (projectFilter) {
+      const name =
+        projectOptions.find((item) => item.slug === projectFilter)?.name ??
+        projectFilter;
+      activeChips.push({
+        key: "project",
+        label: `项目：${name}`,
+        href: logsHrefWithSort({ tag: tagFilter, topic: topicFilter, q: qFilter }),
+      });
+    }
 
-  if (topicFilter) {
-    activeChips.push({
-      key: "topic",
-      label: `主题：${topicLabel(topicFilter)}`,
-      href: logsHrefWithSort({
-        project: projectFilter,
-        tag: tagFilter,
-        q: qFilter,
-      }),
-    });
-  }
+    if (topicFilter) {
+      activeChips.push({
+        key: "topic",
+        label: `主题：${topicLabel(topicFilter)}`,
+        href: logsHrefWithSort({
+          project: projectFilter,
+          tag: tagFilter,
+          q: qFilter,
+        }),
+      });
+    }
 
-  if (tagFilter) {
-    activeChips.push({
-      key: "tag",
-      label: `标签：${tagFilter}`,
-      href: logsHrefWithSort({
-        project: projectFilter,
-        topic: topicFilter,
-        q: qFilter,
-      }),
-    });
-  }
+    if (tagFilter) {
+      activeChips.push({
+        key: "tag",
+        label: `标签：${tagFilter}`,
+        href: logsHrefWithSort({
+          project: projectFilter,
+          topic: topicFilter,
+          q: qFilter,
+        }),
+      });
+    }
 
-  if (qFilter) {
-    activeChips.push({
-      key: "q",
-      label: `关键词：${qFilter}`,
-      href: logsHrefWithSort({
-        project: projectFilter,
-        tag: tagFilter,
-        topic: topicFilter,
-      }),
-    });
-  }
+    if (qFilter) {
+      activeChips.push({
+        key: "q",
+        label: `关键词：${qFilter}`,
+        href: logsHrefWithSort({
+          project: projectFilter,
+          tag: tagFilter,
+          topic: topicFilter,
+        }),
+      });
+    }
 
-  const tagChip = (item: string) => (
+    return activeChips;
+  };
+
+  const renderRail = (facets: LogFacets) => {
+    const projectOptions = facets.projects;
+    const tagOptions = facets.tags;
+    const totalLogs = projectOptions.reduce((sum, item) => sum + item.count, 0);
+
+    const tagChip = (item: string) => (
     <Link
       key={item}
       href={logsHrefWithSort({
@@ -245,7 +257,7 @@ async function LogBoard({ searchParams }: LogsPageProps) {
       ? "border-l-2 border-brown pl-3 text-ink"
       : "border-l-2 border-transparent pl-3 text-ink-soft hover:border-ink hover:text-ink";
 
-  const rail = (
+  return (
     <nav aria-label="日志筛选">
       <div>
         <div className="mb-3 font-mono text-xs tracking-[0.18em] text-ink-soft">
@@ -376,29 +388,70 @@ async function LogBoard({ searchParams }: LogsPageProps) {
       )}
     </nav>
   );
-
-  // F24：命中字段的片段行。仅当 q 非空且该字段内存在命中时渲染；
-  // 纯文本预览（不经过 Markdown 渲染器），命中词由 highlightSegments 切段包 <mark>
-  const snippetRow = (label: string, content: string) => {
-    if (!qFilter) return null;
-
-    const snip = extractSnippet(content, qFilter);
-
-    if (!snip) return null;
-
-    return (
-      <p className="mt-3 font-sans text-sm leading-relaxed text-ink">
-        <span className="font-mono text-xs tracking-[0.2em] text-ink-soft">
-          {label}
-        </span>{" "}
-        {snip.leadingEllipsis && "…"}
-        {snip.segments.map((seg, i) =>
-          seg.match ? <mark key={i}>{seg.text}</mark> : seg.text,
-        )}
-        {snip.trailingEllipsis && "…"}
-      </p>
-    );
   };
+
+  const renderLogRow = (log: LogListItem) => (
+    <li
+      key={log.id}
+      className="flex flex-col gap-6 border-b border-hairline py-8 md:flex-row md:gap-10"
+    >
+      <Timeline
+        beforeDate={log.beforeDate}
+        afterDate={log.afterDate}
+      />
+      <article className="flex-1">
+        <p className="font-mono text-xs tracking-[0.1em] text-ink-soft">
+          {log.project.name}
+        </p>
+        <h2 className="mt-2 text-xl font-medium">
+          <Link
+            href={`/u/${log.user.handle}/logs/${log.slug}`}
+            className="hover:underline hover:decoration-1 hover:underline-offset-4"
+          >
+            {qFilter
+              ? highlightSegments(log.title, qFilter).map(
+                  (seg, i) =>
+                    seg.match ? (
+                      <mark key={i}>{seg.text}</mark>
+                    ) : (
+                      seg.text
+                    ),
+                )
+              : log.title}
+          </Link>
+        </h2>
+        {log.lessonLearned && (
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-soft">
+            {log.lessonLearned}
+          </p>
+        )}
+        {log.tags.length > 0 && (
+          <p className="mt-3 font-mono text-xs text-ink-soft">
+            {log.tags.map((item, i) => (
+              <span key={item}>
+                {i > 0 && " · "}
+                <Link
+                  href={`/tags/${encodeURIComponent(item)}`}
+                  className="hover:text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
+                >
+                  {item}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
+        {bodiesPromise && (
+          <Suspense fallback={null}>
+            <LogSnippets
+              bodiesPromise={bodiesPromise}
+              logId={log.id}
+              q={qFilter ?? ""}
+            />
+          </Suspense>
+        )}
+      </article>
+    </li>
+  );
 
   return (
     <>
@@ -435,7 +488,7 @@ async function LogBoard({ searchParams }: LogsPageProps) {
             <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 font-sans text-xs text-ink [&::-webkit-details-marker]:hidden">
               <span>
                 筛选
-                {activeChips.length > 0 ? ` · ${activeChips.length} 项` : ""}
+                {activeFilterCount > 0 ? ` · ${activeFilterCount} 项` : ""}
               </span>
               <span className="font-mono text-xs text-ink-soft group-open:hidden">
                 展开
@@ -444,12 +497,26 @@ async function LogBoard({ searchParams }: LogsPageProps) {
                 收起
               </span>
             </summary>
-            <div className="mt-5">{rail}</div>
+            <div className="mt-5">
+              <Suspense fallback={<LogRailFallback />}>
+                {facetsPromise.then(renderRail)}
+              </Suspense>
+            </div>
           </details>
-          <div className="hidden lg:block">{rail}</div>
+          <div className="hidden lg:block">
+            <Suspense fallback={<LogRailFallback />}>
+              {facetsPromise.then(renderRail)}
+            </Suspense>
+          </div>
         </aside>
 
         <div className="min-w-0">
+          <Suspense fallback={<LogResultHeaderFallback />}>
+            {facetsPromise.then((facets) => {
+              const projectOptions = facets.projects;
+              const totalLogs = projectOptions.reduce((sum, item) => sum + item.count, 0);
+              const activeChips = activeChipsFor(projectOptions);
+              return (
           <div className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-2 border-b border-hairline pb-3 text-xs text-ink-soft">
             <span className="font-sans text-xs text-ink-soft">
               {hasFilter ? `本页 ${items.length} 条` : `共 ${totalLogs} 条`}
@@ -514,8 +581,15 @@ async function LogBoard({ searchParams }: LogsPageProps) {
               </Link>
             )}
           </div>
+              );
+            })}
+          </Suspense>
 
           {items.length === 0 ? (
+            <Suspense fallback={null}>
+              {facetsPromise.then((facets) => {
+                const totalLogs = facets.projects.reduce((sum, item) => sum + item.count, 0);
+                return (
             <div>
               {qFilter ? (
                 <>
@@ -564,69 +638,15 @@ async function LogBoard({ searchParams }: LogsPageProps) {
                 </p>
               )}
             </div>
+                );
+              })}
+            </Suspense>
           ) : (
             <ul className="@container border-t border-ink">
-              {items.map((log) => (
-                <li
-                  key={log.id}
-                  className="flex flex-col gap-6 border-b border-hairline py-8 md:flex-row md:gap-10"
-                >
-                  <Timeline
-                    beforeDate={log.beforeDate}
-                    afterDate={log.afterDate}
-                  />
-                  <article className="flex-1">
-                    <p className="font-mono text-xs tracking-[0.1em] text-ink-soft">
-                      {log.project.name}
-                    </p>
-                    <h2 className="mt-2 text-xl font-medium">
-                      <Link
-                        href={`/u/${log.user.handle}/logs/${log.slug}`}
-                        className="hover:underline hover:decoration-1 hover:underline-offset-4"
-                      >
-                        {qFilter
-                          ? highlightSegments(log.title, qFilter).map(
-                              (seg, i) =>
-                                seg.match ? (
-                                  <mark key={i}>{seg.text}</mark>
-                                ) : (
-                                  seg.text
-                                ),
-                            )
-                          : log.title}
-                      </Link>
-                    </h2>
-                    {log.lessonLearned && (
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-soft">
-                        {log.lessonLearned}
-                      </p>
-                    )}
-                    {log.tags.length > 0 && (
-                      <p className="mt-3 font-mono text-xs text-ink-soft">
-                        {log.tags.map((item, i) => (
-                          <span key={item}>
-                            {i > 0 && " · "}
-                            <Link
-                              href={`/tags/${encodeURIComponent(item)}`}
-                              className="hover:text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
-                            >
-                              {item}
-                            </Link>
-                          </span>
-                        ))}
-                      </p>
-                    )}
-                    {snippetRow(
-                      "BEFORE",
-                      bodies?.get(log.id)?.beforeContent ?? "",
-                    )}
-                    {snippetRow(
-                      "AFTER",
-                      bodies?.get(log.id)?.afterContent ?? "",
-                    )}
-                  </article>
-                </li>
-              ))}
+              {renderLogRow(items[0])}
+              <Suspense fallback={null}>
+                {Promise.resolve().then(() => items.slice(1).map(renderLogRow))}
+              </Suspense>
             </ul>
           )}
 
@@ -649,6 +669,99 @@ async function LogBoard({ searchParams }: LogsPageProps) {
         </div>
       </div>
     </>
+  );
+}
+
+type LogBodies = Map<
+  string,
+  { beforeContent: string; afterContent: string | null }
+>;
+
+async function LogSnippets({
+  bodiesPromise,
+  logId,
+  q,
+}: {
+  bodiesPromise: Promise<LogBodies>;
+  logId: string;
+  q: string;
+}) {
+  const bodies = await bodiesPromise;
+  const snippetRow = (label: string, content: string) => {
+    const snip = extractSnippet(content, q);
+    if (!snip) return null;
+
+    return (
+      <p className="mt-3 font-sans text-sm leading-relaxed text-ink">
+        <span className="font-mono text-xs tracking-[0.2em] text-ink-soft">
+          {label}
+        </span>{" "}
+        {snip.leadingEllipsis && "…"}
+        {snip.segments.map((seg, i) =>
+          seg.match ? <mark key={i}>{seg.text}</mark> : seg.text,
+        )}
+        {snip.trailingEllipsis && "…"}
+      </p>
+    );
+  };
+
+  return (
+    <>
+      {snippetRow("BEFORE", bodies.get(logId)?.beforeContent ?? "")}
+      {snippetRow("AFTER", bodies.get(logId)?.afterContent ?? "")}
+    </>
+  );
+}
+
+function LogRailFallback() {
+  return (
+    <div aria-hidden className="space-y-7">
+      <div className="space-y-1.5">
+        {Array.from({ length: 8 }).map((_, index) => (
+          <div
+            key={index}
+            className="flex min-h-[36px] items-center justify-between gap-3 py-1"
+          >
+            <div className="h-px w-24 bg-hairline" />
+            <div className="h-px w-6 bg-hairline" />
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-hairline pt-4">
+        <div className="mb-3 h-px w-16 bg-hairline" />
+        <div className="space-y-1.5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={index}
+              className="flex min-h-[36px] items-center justify-between gap-3 py-1"
+            >
+              <div className="h-px w-20 bg-hairline" />
+              <div className="h-px w-6 bg-hairline" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="border-t border-hairline pt-4">
+        <div className="h-px w-16 bg-hairline" />
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="h-px w-16 bg-hairline" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LogResultHeaderFallback() {
+  return (
+    <div
+      aria-hidden
+      className="mb-5 flex h-[45px] items-baseline gap-4 border-b border-hairline pb-3"
+    >
+      <div className="h-px w-20 bg-hairline" />
+      <div className="ml-auto h-px w-32 bg-hairline" />
+    </div>
   );
 }
 
@@ -746,7 +859,11 @@ function LogsFallback() {
 
 export default function LogsPage({ searchParams }: LogsPageProps) {
   return (
-    <main id="main" className="logs-route mx-auto max-w-[1200px] px-6 py-16 max-md:py-10">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="logs-route mx-auto max-w-[1200px] px-6 py-16 max-md:py-10"
+    >
       <style>{`html:has(.logs-route){scrollbar-gutter:stable;}`}</style>
       <PageHeader className="mb-10" title="开发日志"
         action={<Link href="/archive" className="border-b border-transparent text-xs text-ink-soft hover:border-ink hover:text-ink">按年月归档 →</Link>} />
