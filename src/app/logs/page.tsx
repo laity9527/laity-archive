@@ -43,6 +43,7 @@
  * - 2026-11-24: P2 PPR 骨架修复：新增 logs 专属结构 fallback，匹配搜索区/侧栏/结果头/200px 时间轴与 py-8 行；
  *               移动端按 lg 断点折叠筛选，搜索区与结果头按真实盒模型占位；路由根节点限定 scrollbar-gutter: stable，消除桌面滚动条出现导致的 7px 横向位移
  * - 2026-11-25: BT-01 拆分筛选栏/结果头/剩余日志 Suspense，首条 H2 先揭示；搜索片段独立流式，列表查询仍先于 facets
+ * - 2026-11-25: BT-05/BT-06 搜索片段改由 DAL 返回，移除页面独立正文查询并保留原 Suspense 边界
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -50,16 +51,16 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/site/SectionHead";
 import { Timeline } from "@/components/trace/Timeline";
-import { db } from "@/lib/db";
 import { LOGS_HALL_DESCRIPTION } from "@/lib/evidence-constants";
 import { ID_PATTERN, pickParam } from "@/lib/forms";
-import { extractSnippet, highlightSegments } from "@/lib/highlight";
+import { highlightSegments } from "@/lib/highlight";
 import {
   getLogFacets,
   getLogList,
   searchLogsLimited,
   type LogFacets,
   type LogListItem,
+  type LogSearchSnippets,
   type LogSort,
 } from "@/lib/logs";
 import { parseSort } from "@/lib/sort-preference";
@@ -162,16 +163,6 @@ async function LogBoard({ searchParams }: LogsPageProps) {
 
   // 列表先返回，首条日志可先揭示；facets 在列表完成后才启动，保持原有串行查询顺序。
   const facetsPromise = getLogFacets();
-  // 搜索片段不阻塞 H2：正文查询独立进入 Suspense，非搜索首屏不发起该查询。
-  const bodiesPromise =
-    qFilter && items.length > 0
-      ? db.trace
-          .findMany({
-            where: { id: { in: items.map((item) => item.id) } },
-            select: { id: true, beforeContent: true, afterContent: true },
-          })
-          .then((rows) => new Map(rows.map((row) => [row.id, row])))
-      : null;
   const hasFilter = Boolean(projectFilter || tagFilter || topicFilter || qFilter);
   const activeFilterCount = [projectFilter, tagFilter, topicFilter, qFilter].filter(Boolean).length;
 
@@ -390,7 +381,7 @@ async function LogBoard({ searchParams }: LogsPageProps) {
   );
   };
 
-  const renderLogRow = (log: LogListItem) => (
+  const renderLogRow = (log: LogListItem & { snippets?: LogSearchSnippets }) => (
     <li
       key={log.id}
       className="flex flex-col gap-6 border-b border-hairline py-8 md:flex-row md:gap-10"
@@ -440,13 +431,9 @@ async function LogBoard({ searchParams }: LogsPageProps) {
             ))}
           </p>
         )}
-        {bodiesPromise && (
+        {log.snippets && (
           <Suspense fallback={null}>
-            <LogSnippets
-              bodiesPromise={bodiesPromise}
-              logId={log.id}
-              q={qFilter ?? ""}
-            />
+            <LogSnippets snippets={log.snippets} />
           </Suspense>
         )}
       </article>
@@ -672,23 +659,10 @@ async function LogBoard({ searchParams }: LogsPageProps) {
   );
 }
 
-type LogBodies = Map<
-  string,
-  { beforeContent: string; afterContent: string | null }
->;
-
-async function LogSnippets({
-  bodiesPromise,
-  logId,
-  q,
-}: {
-  bodiesPromise: Promise<LogBodies>;
-  logId: string;
-  q: string;
-}) {
-  const bodies = await bodiesPromise;
-  const snippetRow = (label: string, content: string) => {
-    const snip = extractSnippet(content, q);
+async function LogSnippets({ snippets }: { snippets: LogSearchSnippets }) {
+  // 保留 BT-01 的独立流式边界；片段已在 DAL 生成，这里只让出一次渲染调度。
+  await Promise.resolve();
+  const snippetRow = (label: string, snip: LogSearchSnippets["before"]) => {
     if (!snip) return null;
 
     return (
@@ -707,8 +681,8 @@ async function LogSnippets({
 
   return (
     <>
-      {snippetRow("BEFORE", bodies.get(logId)?.beforeContent ?? "")}
-      {snippetRow("AFTER", bodies.get(logId)?.afterContent ?? "")}
+      {snippetRow("BEFORE", snippets.before)}
+      {snippetRow("AFTER", snippets.after)}
     </>
   );
 }

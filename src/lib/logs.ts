@@ -59,6 +59,7 @@
  * - 2026-11-19: V5 Phase 6 O1：searchLogsLimited 的 tags 裸 SQL 表名 Trace→Log——@@map("Log") 下物理表名
  *               仍是 Log，V5 Phase 1 的 db.log→db.trace 机械替换误改裸 SQL，导致 /api/search 500
  * - 2026-11-25: BT-01 列表/搜索 select 移除未展示的 publishedAt 与 project.slug/kind/status，减小 RSC/JSON 载荷
+ * - 2026-11-25: BT-05/BT-06 搜索主查询一并取正文并在 DAL 生成片段，消除页面独立正文查询
  */
 import { Prisma } from "@prisma/client";
 import { cache } from "react";
@@ -69,6 +70,7 @@ import {
   type ArchiveYear,
 } from "@/lib/archive";
 import { escapeLikePattern, matchLog } from "@/lib/log-search";
+import { extractSnippet } from "@/lib/highlight";
 import { resolveUserId } from "@/lib/projects";
 import { seriesProgress, type SeriesInfo } from "@/lib/series";
 import type { AdminLogSort } from "@/lib/sort-preference";
@@ -217,6 +219,20 @@ export type LogListItem = Prisma.TraceGetPayload<{ select: typeof logListSelect 
 
 export type LogListPage = { items: LogListItem[]; nextCursor: string | null };
 
+const logSearchSelect = {
+  ...logListSelect,
+  beforeContent: true,
+  afterContent: true,
+} as const;
+
+export type LogSearchSnippets = {
+  before: ReturnType<typeof extractSnippet>;
+  after: ReturnType<typeof extractSnippet>;
+};
+
+export type LogSearchItem = LogListItem & { snippets: LogSearchSnippets };
+export type LogSearchPage = { items: LogSearchItem[]; nextCursor: string | null };
+
 /**
  * 大厅列表查询（O1）：只取列表需要的列，不取 beforeContent/afterContent。
  * 调用方：下一步的 /logs 页面接入；本轮无调用方。
@@ -283,7 +299,7 @@ export async function searchLogsLimited(
     take?: number;
     sort?: LogSort;
   },
-): Promise<LogListPage> {
+): Promise<LogSearchPage> {
   const resolved = await resolveLogFilter(params);
 
   if (!resolved) {
@@ -325,11 +341,20 @@ export async function searchLogsLimited(
     orderBy: logOrderBy(params.sort),
     take: take + 1,
     ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
-    select: logListSelect,
+    select: logSearchSelect,
   });
 
-  // where 已带 user isNot null，这里收窄只为类型（运行时不存在无主行）
-  const items = rows.slice(0, take) as LogListItem[];
+  // 正文只用于派生片段，不随搜索结果进入 RSC/JSON；默认列表仍使用 logListSelect。
+  const items = rows.slice(0, take).map((row) => {
+    const { beforeContent, afterContent, ...item } = row;
+    return {
+      ...item,
+      snippets: {
+        before: extractSnippet(beforeContent, q),
+        after: extractSnippet(afterContent ?? "", q),
+      },
+    } as LogSearchItem;
+  });
   const nextCursor = rows.length > take ? items[items.length - 1]?.id ?? null : null;
 
   return { items, nextCursor };
