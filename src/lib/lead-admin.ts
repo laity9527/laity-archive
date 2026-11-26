@@ -7,12 +7,14 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1）。状态流转 NEW/SPAM→REPLIED→ARCHIVED；
  *               软删除只翻 deletedAt 不动行；ip 只存 ipHash（sha256(ip + LEADS_IP_SALT)，不留明文）
+ * - 2026-11-26: FORM-RISK-02：回复备注服务端补 500 字上限，超限不查库、不写审计
  */
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import {
   leadAuditEntry,
+  LEAD_LIMITS,
   leadTransitionAllowed,
   type AuditEntry,
   type LeadAuditAction,
@@ -148,16 +150,21 @@ export async function replyLead(
   id: string,
   replyNote: string,
   actorId: string,
-): Promise<{ ok: true } | { ok: false; code: "LEAD_003" | "LEAD_004" }> {
+): Promise<{ ok: true } | { ok: false; code: "LEAD_002" | "LEAD_003" | "LEAD_004" }> {
+  const note = replyNote.trim();
+  if (note.length > LEAD_LIMITS.replyNote) {
+    return { ok: false, code: "LEAD_002" };
+  }
+
   const lead = await db.lead.findUnique({ where: { id }, select: { id: true, status: true } });
   if (!lead) return { ok: false, code: "LEAD_003" };
   if (!leadTransitionAllowed("reply", lead.status)) return { ok: false, code: "LEAD_004" };
 
   await db.lead.update({
     where: { id: lead.id },
-    data: { status: "REPLIED", replyNote: replyNote.trim() || null, repliedAt: new Date() },
+    data: { status: "REPLIED", replyNote: note || null, repliedAt: new Date() },
   });
-  await writeAudit(actorId, "lead.reply", { id: lead.id, status: "REPLIED" }, { replyNote: replyNote.trim() });
+  await writeAudit(actorId, "lead.reply", { id: lead.id, status: "REPLIED" }, { replyNote: note });
   return { ok: true };
 }
 

@@ -9,6 +9,7 @@
  *               （lead-admin 内部走 @/ 别名，测试引不到）
  * - 2026-11-19: 补 leadAuditEntry 纯构造器：DAL 写审计统一走它，动作与目标形态可被单测断言
  * - 2026-11-26: FORM-RISK-01：新增需求类型封闭枚举单源，服务端拒绝白名单外的值
+ * - 2026-11-26: FORM-RISK-02：补回复备注 500 字共享上限
  */
 export type LeadField = "name" | "email" | "reqType" | "message" | "evidenceReq";
 
@@ -28,6 +29,7 @@ export const LEAD_LIMITS = {
   name: 40,
   email: 100,
   reqType: 30,
+  replyNote: 500,
   message: 2000,
   evidenceReq: 200,
 } as const;

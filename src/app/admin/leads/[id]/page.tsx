@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1.3）。回复与关闭的失败码经 URL 回传
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上线索名，满足 Label in Name）
+ * - 2026-11-26: FORM-RISK-02：回复备注 maxLength 引用服务端共享上限
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { getLead } from "@/lib/lead-admin";
+import { LEAD_LIMITS } from "@/lib/lead-validate";
 import { closeLeadAction, deleteLeadAction, replyLeadAction } from "@/lib/lead-actions";
 
 export const metadata: Metadata = {
@@ -146,7 +148,7 @@ export default async function AdminLeadDetailPage({ params, searchParams }: Prop
               <textarea
                 name="replyNote"
                 rows={3}
-                maxLength={500}
+                maxLength={LEAD_LIMITS.replyNote}
                 placeholder="记录回复内容（对外发送由你本人执行）"
                 className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
               />
