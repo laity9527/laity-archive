@@ -23,6 +23,7 @@
  * - 2026-11-19: V5 Phase 2 任务 1：补 LEAD_001/002/003/004（线索提交限流/校验/不存在/状态变更）
  * - 2026-11-19: V5 Phase 2 收尾自检：补 LEAD_005（最短填写时长不足）
  * - 2026-11-26: FORM-RISK-08：补 VERIFY_002（核验摘要格式错误）
+ * - 2026-11-26: FORM-RISK-09：日志 slug 文案允许小写字母或数字开头，与 SLUG_SOURCE 一致
  */
 
 export const ERROR_TEXT: Record<string, string> = {
@@ -131,7 +132,7 @@ const VAL_FIELD_TEXT: {
   log: {
     id: "这条记录的标识不合法，回概览重新进入编辑页。",
     project: "请选择一个存在的项目——列表里找不到你要的那个，先去项目管理建一条。",
-    slug: "slug 要小写字母开头，只用字母、数字与连字符，2–64 位。",
+    slug: "slug 要以小写字母或数字开头，只用字母、数字与连字符，2–64 位。",
     title: `标题必填，且不超过 ${LIMITS.title} 字。`,
     tags: `标签最多 ${LIMITS.tags} 个，单个不超过 ${LIMITS.tag} 字。`,
     series: `系列名不超过 ${LIMITS.series} 字，可留空。`,

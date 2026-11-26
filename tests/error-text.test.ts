@@ -8,6 +8,7 @@
  * - 2026-11-04: 登录侧码表随口令登录调整：AccessDenied → CredentialsSignin
  * - 2026-11-04: 补 PRJ_003/PRJ_004、逐字段文案完整性，以及 Configuration 不得念出环境变量名（D26）
  * - 2026-11-10: I078：口令时代的 CredentialsSignin 已删，登录侧断言改为 OAuth 六个码 + Configuration/Default
+ * - 2026-11-26: FORM-RISK-09：补 slug 文案与 SLUG_SOURCE 对齐的回归断言
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -91,6 +92,13 @@ test("VAL_001 带 field 时给具体那一条，而不是复述整张表单的�
   const title = errorTextOf("VAL_001", "log", "title");
 
   assert.doesNotMatch(title, /slug/);
+});
+
+test("日志 slug 文案允许小写字母或数字开头", () => {
+  assert.equal(
+    errorTextOf("VAL_001", "log", "slug"),
+    "slug 要以小写字母或数字开头，只用字母、数字与连字符，2–64 位。",
+  );
 });
 
 test("field 不认识或缺失时回落到整句，绝不出现 undefined", () => {
