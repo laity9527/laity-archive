@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-18: 初始创建（V5 Phase 1 任务 7）。会话判定走 requireAdminSession；
  *               删除动作要求勾选确认，服务端再按关联日志数拦截（TOPIC_003）
+ * - 2026-11-26: FORM-RISK-05：保存校验失败 redirect 携带 field 参数
  */
 "use server";
 
@@ -33,7 +34,10 @@ export async function saveTopicAction(formData: FormData) {
     session.userId,
   );
 
-  if (!result.ok) redirect(`/admin/topics?error=${result.code}`);
+  if (!result.ok) {
+    const field = result.field ? `&field=${result.field}` : "";
+    redirect(`/admin/topics?error=${result.code}${field}`);
+  }
   revalidatePath("/admin/topics");
   redirect("/admin/topics?saved=1");
 }

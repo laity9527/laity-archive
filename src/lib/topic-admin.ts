@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-18: 初始创建（V5 Phase 1 任务 7）。Topic 为全局实体（不带 userId）；slug 创建后不变；
  *               有关联日志（TraceTopic 连接行）时拒绝删除（TOPIC_003），避免级联清掉连接；写操作记审计
+ * - 2026-11-26: FORM-RISK-05：TOPIC_002 返回具体校验字段，供 Action 回传
  */
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
@@ -30,7 +31,7 @@ export type TopicInput = {
 
 export type SaveTopicResult =
   | { ok: true; id: string }
-  | { ok: false; code: "TOPIC_001" | "TOPIC_002" | "TOPIC_004" };
+  | { ok: false; code: "TOPIC_001" | "TOPIC_002" | "TOPIC_004"; field?: "name" | "description" | "sortOrder" };
 
 export type DeleteTopicResult =
   | { ok: true }
@@ -74,9 +75,9 @@ export async function saveTopic(
   const name = input.name.trim();
   const description = input.description.trim();
 
-  if (!name || name.length > 40) return { ok: false, code: "TOPIC_002" };
-  if (description.length > 120) return { ok: false, code: "TOPIC_002" };
-  if (!Number.isInteger(input.sortOrder)) return { ok: false, code: "TOPIC_002" };
+  if (!name || name.length > 40) return { ok: false, code: "TOPIC_002", field: "name" };
+  if (description.length > 120) return { ok: false, code: "TOPIC_002", field: "description" };
+  if (!Number.isInteger(input.sortOrder)) return { ok: false, code: "TOPIC_002", field: "sortOrder" };
 
   if (input.id) {
     const updated = await db.topic.updateMany({
