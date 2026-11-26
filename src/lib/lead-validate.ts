@@ -8,6 +8,7 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1）。从 lead-admin 抽出使校验可被单测直接引用
  *               （lead-admin 内部走 @/ 别名，测试引不到）
  * - 2026-11-19: 补 leadAuditEntry 纯构造器：DAL 写审计统一走它，动作与目标形态可被单测断言
+ * - 2026-11-26: FORM-RISK-01：新增需求类型封闭枚举单源，服务端拒绝白名单外的值
  */
 export type LeadField = "name" | "email" | "reqType" | "message" | "evidenceReq";
 
@@ -20,6 +21,8 @@ export type LeadInput = {
 };
 
 export type LeadValidation = { ok: true } | { ok: false; field: LeadField };
+
+export const LEAD_REQ_TYPES = ["需求咨询", "项目合作", "媒体采访", "其他"] as const;
 
 export const LEAD_LIMITS = {
   name: 40,
@@ -46,7 +49,11 @@ export function validateLeadInput(input: LeadInput): LeadValidation {
     return { ok: false, field: "email" };
   }
 
-  if (reqType.length === 0 || reqType.length > LEAD_LIMITS.reqType) {
+  if (
+    reqType.length === 0 ||
+    reqType.length > LEAD_LIMITS.reqType ||
+    !LEAD_REQ_TYPES.some((allowed) => allowed === reqType)
+  ) {
     return { ok: false, field: "reqType" };
   }
 
@@ -61,7 +68,7 @@ export function validateLeadInput(input: LeadInput): LeadValidation {
   return { ok: true };
 }
 
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 // 审计条目构造（纯函数）：DAL 写审计时统一走这里，单测可直接断言动作与目标形态
 export type LeadTransition = "reply" | "close";

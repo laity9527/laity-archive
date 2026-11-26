@@ -11,12 +11,12 @@
  *               renderedAt 渲染时间戳（<3s 服务端拒收），正常用户不可见不受影响
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/home/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：提交回执改常驻活区（成功类 role=status 条件挂载时读屏不一定播报）
+ * - 2026-11-26: FORM-RISK-01：需求类型下拉改用服务端共享的封闭枚举常量
  */
 "use client";
 
 import { useState } from "react";
-
-const REQ_TYPES = ["需求咨询", "项目合作", "媒体采访", "其他"];
+import { LEAD_REQ_TYPES } from "@/lib/lead-validate";
 
 export function LeadForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "failed">("idle");
@@ -116,7 +116,7 @@ export function LeadForm() {
           <option value="" disabled>
             请选择
           </option>
-          {REQ_TYPES.map((item) => (
+          {LEAD_REQ_TYPES.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>

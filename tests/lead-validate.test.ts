@@ -5,6 +5,7 @@
  * 创建日期：2026-11-19
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 7）。校验与流转判据为纯函数，不依赖数据库
+ * - 2026-11-26: FORM-RISK-01：补需求类型封闭枚举回归，合法四值放行、未知值拒收
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -60,6 +61,17 @@ test("需求类型与留言必填、超长拒收", () => {
     validateLeadInput({ ...VALID, message: "x".repeat(LEAD_LIMITS.message + 1) }),
     { ok: false, field: "message" },
   );
+});
+
+test("需求类型仅接受开放契约中的四个枚举值", () => {
+  for (const reqType of ["需求咨询", "项目合作", "媒体采访", "其他"]) {
+    assert.deepEqual(validateLeadInput({ ...VALID, reqType }), { ok: true });
+  }
+
+  assert.deepEqual(validateLeadInput({ ...VALID, reqType: "未知类型" }), {
+    ok: false,
+    field: "reqType",
+  });
 });
 
 test("证据要求超长拒收（可空但有上限）", () => {
