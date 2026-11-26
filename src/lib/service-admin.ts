@@ -8,6 +8,7 @@
  *               listEnabledServices 供前台 /services 只渲染启用项（SQL 层过滤，不把禁用项带出库）
  * - 2026-11-23: 质量加固 Phase：SaveServiceResult 联合类型移除死成员 SERVICE_001
  *               （saveService 仅产 SERVICE_002/SERVICE_004，SERVICE_001 无产生路径，类型收窄到实际实现）
+ * - 2026-11-26: FORM-RISK-06：SERVICE_002 返回具体校验字段，供 Action 回传
  */
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -96,7 +97,7 @@ export async function listEnabledServices(): Promise<AdminService[]> {
 
 export type SaveServiceResult =
   | { ok: true; id: string }
-  | { ok: false; code: "SERVICE_002" | "SERVICE_004" };
+  | { ok: false; code: "SERVICE_002" | "SERVICE_004"; field?: "title" | "summary" | "body" | "sort" };
 
 export async function saveService(
   input: { id?: string; title: string; summary: string; body: string; sort: number },
@@ -109,11 +110,11 @@ export async function saveService(
   });
 
   if (!validation.ok) {
-    return { ok: false, code: "SERVICE_002" };
+    return { ok: false, code: "SERVICE_002", field: validation.field };
   }
 
   if (!Number.isInteger(input.sort)) {
-    return { ok: false, code: "SERVICE_002" };
+    return { ok: false, code: "SERVICE_002", field: "sort" };
   }
 
   if (input.id) {
