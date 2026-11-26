@@ -8,6 +8,7 @@
  *               listEnabledFaqs 供前台 /faq 只渲染启用项（SQL 层过滤）
  * - 2026-11-23: 质量加固 Phase：SaveFaqResult 联合类型移除死成员 FAQ_001
  *               （saveFaq 仅产 FAQ_002/FAQ_004，FAQ_001 无产生路径，类型收窄到实际实现）
+ * - 2026-11-26: FORM-RISK-07：FAQ_002 返回具体校验字段，供 Action 回传
  */
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -93,7 +94,7 @@ export async function listEnabledFaqs(): Promise<AdminFaq[]> {
 
 export type SaveFaqResult =
   | { ok: true; id: string }
-  | { ok: false; code: "FAQ_002" | "FAQ_004" };
+  | { ok: false; code: "FAQ_002" | "FAQ_004"; field?: "question" | "answer" | "sort" };
 
 export async function saveFaq(
   input: { id?: string; question: string; answer: string; sort: number },
@@ -102,11 +103,11 @@ export async function saveFaq(
   const validation = validateFaqInput({ question: input.question, answer: input.answer });
 
   if (!validation.ok) {
-    return { ok: false, code: "FAQ_002" };
+    return { ok: false, code: "FAQ_002", field: validation.field };
   }
 
   if (!Number.isInteger(input.sort)) {
-    return { ok: false, code: "FAQ_002" };
+    return { ok: false, code: "FAQ_002", field: "sort" };
   }
 
   if (input.id) {

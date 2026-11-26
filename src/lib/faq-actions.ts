@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 4.2）。保存动作复用 saveFaq（DAL 内写审计）
  * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
+ * - 2026-11-26: FORM-RISK-07：保存校验失败 redirect 携带 field 参数
  */
 "use server";
 
@@ -38,7 +39,10 @@ export async function saveFaqAction(formData: FormData) {
     session.userId,
   );
 
-  if (!result.ok) redirect(`${back(formData)}?error=${result.code}`);
+  if (!result.ok) {
+    const field = result.field ? `&field=${result.field}` : "";
+    redirect(`${back(formData)}?error=${result.code}${field}`);
+  }
   revalidatePath("/admin/faqs");
   revalidatePath("/faq");
   redirect(`${back(formData)}?saved=1`);
