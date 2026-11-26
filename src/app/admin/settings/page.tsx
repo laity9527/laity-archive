@@ -9,6 +9,7 @@
  *               本页把每个值的来源键名写出来，可改的只有 User.name（后台侧栏与看板共用的显示名）
  * - 2026-11-16: 评审 A6：只读区补一句“改法”（编辑服务器 .env 后重启，后台不保存），
  *               避免读者把只读当成功能失效
+ * - 2026-11-26: FORM-RISK-10：设置页消费 error/field，显示名字段错误可访问呈现
  */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -16,6 +17,7 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { updateDisplayNameAction } from "@/app/admin/settings-actions";
 import { db } from "@/lib/db";
+import { pickParam } from "@/lib/forms";
 import { siteContactEmail, siteDescription, siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -28,7 +30,14 @@ export const instant = false;
 
 type SettingRow = { label: string; value: string; source: string };
 
-export default async function AdminSettingsPage() {
+type SettingsPageProps = {
+  searchParams: Promise<{ error?: string | string[]; field?: string | string[] }>;
+};
+
+export default async function AdminSettingsPage({ searchParams }: SettingsPageProps) {
+  const params = await searchParams;
+  const errorCode = pickParam(params.error);
+  const errorField = pickParam(params.field);
   await connection();
   const session = await requireAdminSession();
 
@@ -46,6 +55,7 @@ export default async function AdminSettingsPage() {
       githubAccessToken: true,
     },
   });
+  const invalidName = errorCode === "VAL_001" && errorField === "name";
 
   const siteRows: SettingRow[] = [
     { label: "站点名称", value: siteName, source: "SITE_NAME" },
@@ -127,6 +137,8 @@ export default async function AdminSettingsPage() {
               defaultValue={user?.name ?? ""}
               maxLength={40}
               placeholder="留空会被拒绝，最多 40 字"
+              aria-invalid={invalidName || undefined}
+              aria-describedby={invalidName ? "display-name-error" : undefined}
               className="min-w-0 flex-1 border border-hairline bg-transparent px-3 py-2 font-sans text-sm text-ink"
             />
             <button
@@ -136,6 +148,15 @@ export default async function AdminSettingsPage() {
               保存显示名
             </button>
           </div>
+          {invalidName && (
+            <p
+              id="display-name-error"
+              role="alert"
+              className="mt-2 border border-ink px-3 py-2 font-sans text-[11px] text-ink"
+            >
+              显示名不能为空，且不超过 40 字。
+            </p>
+          )}
           <p className="mt-2 font-sans text-[11px] text-ink-soft">
             账号标识（handle：{user?.handle ?? "未知"}）与邮箱由 GitHub 提供，不在此修改。
           </p>
