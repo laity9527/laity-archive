@@ -7,6 +7,7 @@
  * - 2026-11-18: 初始创建（V4 P2 Series 第三阶段）。slug 由名称哈希生成且创建后不变；
  *               有日志的系列拒绝删除（SERIES_003），避免静默 SetNull；写操作记审计。
  * - 2026-11-18: V5 Phase 1 模型改名：Series 关系字段 logs→traces（Schema Log→Trace 机械替换）
+ * - 2026-11-26: FORM-RISK-04：SERIES_002 返回具体校验字段，供 Action 回传
  */
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -29,7 +30,7 @@ export type SeriesInput = {
 
 export type SaveSeriesResult =
   | { ok: true; id: string }
-  | { ok: false; code: "SERIES_001" | "SERIES_002" };
+  | { ok: false; code: "SERIES_001" | "SERIES_002"; field?: "name" | "summary" };
 
 export type DeleteSeriesResult =
   | { ok: true }
@@ -68,8 +69,8 @@ export async function saveSeries(
   const name = input.name.trim();
   const summary = input.summary.trim();
 
-  if (!name || name.length > 40) return { ok: false, code: "SERIES_002" };
-  if (summary.length > 120) return { ok: false, code: "SERIES_002" };
+  if (!name || name.length > 40) return { ok: false, code: "SERIES_002", field: "name" };
+  if (summary.length > 120) return { ok: false, code: "SERIES_002", field: "summary" };
 
   if (input.id) {
     const updated = await db.series.updateMany({

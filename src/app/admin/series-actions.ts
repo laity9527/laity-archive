@@ -1,3 +1,12 @@
+/**
+ * 文件：src/app/admin/series-actions.ts
+ * 描述：系列后台 Server Actions：保存与删除，失败码及校验字段经 URL 回传
+ * 作者：张磊
+ * 创建日期：2026-11-18
+ * 修改记录：
+ * - 2026-11-18: 初始创建；会话判定走 requireAdminSession，删除前检查关联日志
+ * - 2026-11-26: FORM-RISK-04：保存校验失败 redirect 携带 field 参数
+ */
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -19,7 +28,10 @@ export async function saveSeriesAction(formData: FormData) {
     session.userId,
   );
 
-  if (!result.ok) redirect(`/admin/series?error=${result.code}`);
+  if (!result.ok) {
+    const field = result.field ? `&field=${result.field}` : "";
+    redirect(`/admin/series?error=${result.code}${field}`);
+  }
   revalidatePath("/admin/series");
   redirect("/admin/series?saved=1");
 }
