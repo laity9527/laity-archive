@@ -22,6 +22,7 @@
  * - 2026-11-18: V5 Phase 1 任务 7：补 TOPIC_001/002/003/004（主题后台管理动作结果码）
  * - 2026-11-19: V5 Phase 2 任务 1：补 LEAD_001/002/003/004（线索提交限流/校验/不存在/状态变更）
  * - 2026-11-19: V5 Phase 2 收尾自检：补 LEAD_005（最短填写时长不足）
+ * - 2026-11-26: FORM-RISK-08：补 VERIFY_002（核验摘要格式错误）
  */
 
 export const ERROR_TEXT: Record<string, string> = {
@@ -59,6 +60,7 @@ export const ERROR_TEXT: Record<string, string> = {
   FAQ_004: "问答状态不能这样变更，或删除前未勾选确认。",
   // V5 Phase 1：/verify 核验接口与页面（实现时登记，契约见 docs/openapi.yaml）
   VERIFY_001: "未找到该摘要对应的已发布版本。",
+  VERIFY_002: "摘要格式不合法：请提供 64 位小写十六进制内容摘要。",
   PRJ_001: "该项目下还有日志，禁止删除。",
   PRJ_002: "slug 已被占用，换一个。",
   PRJ_003: "删除没有执行：请再点一次「确认删除」。",

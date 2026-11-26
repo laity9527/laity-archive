@@ -1,13 +1,14 @@
 /**
  * 文件：src/app/api/verify/[hash]/route.ts
  * 描述：公开核验接口：按内容摘要反查已发布版本，返回版本信息与规范化规则文本；
- *       不返回正文、不返回草稿/未发布内容，哈希形态非法与无命中分别回 VAL_001 / VERIFY_001
+ *       不返回正文、不返回草稿/未发布内容，哈希形态非法与无命中分别回 VERIFY_002 / VERIFY_001
  * 作者：张磊
  * 创建日期：2026-11-18
  * 修改记录：
  * - 2026-11-18: hash 形态校验改走 isContentHash（单源）
  * - 2026-11-18: 初始创建（V5 Phase 1，契约见 docs/openapi.yaml）。错误文案经 error-text.ts 单源；
  *               响应头 no-store + noindex，不进任何缓存
+ * - 2026-11-26: FORM-RISK-08：非法摘要改用 VERIFY_002，不再复用日志 VAL_001
  */
 import { NextResponse } from "next/server";
 import { connection } from "next/server";
@@ -27,7 +28,7 @@ export async function GET(_request: Request, { params }: VerifyRouteProps) {
 
   if (!isContentHash(hash)) {
     return NextResponse.json(
-      { ok: false, error: { code: "VAL_001", message: errorTextOf("VAL_001", "log") } },
+      { ok: false, error: { code: "VERIFY_002", message: errorTextOf("VERIFY_002") } },
       { status: 400, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } },
     );
   }
