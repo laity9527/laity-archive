@@ -12,6 +12,7 @@
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：输入框改 combobox 语义（aria-expanded/controls/activedescendant），
  *               结果项去掉 option 内嵌按钮（焦点留在输入框，方向键选择由 aria-activedescendant 播报）；
  *               补焦点陷阱（Tab 循环）与 Esc 全面板生效；去掉 outline-none 恢复焦点框；状态提示进活区
+ * - 2026-11-27: ERR-RISK-04：区分空结果与请求失败，网络/400/未知错误渲染独立可访问提示
  */
 "use client";
 
@@ -44,6 +45,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   const [items, setItems] = useState<ResultItem[]>([]);
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // 打开即聚焦输入框（只动 DOM，不写 state，避免 set-state-in-effect）
   useEffect(() => {
@@ -67,6 +69,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
 
     const timer = window.setTimeout(async () => {
       setLoading(true);
+      setError(null);
 
       try {
         const response = await fetch(
@@ -100,8 +103,12 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
 
         setItems(next);
         setActive(0);
+        setError(null);
       } catch (error) {
-        if ((error as Error).name !== "AbortError") setItems([]);
+        if ((error as Error).name !== "AbortError") {
+          setItems([]);
+          setError("搜索失败，请稍后重试。");
+        }
       } finally {
         setLoading(false);
       }
@@ -124,6 +131,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
 
   function handleChange(value: string) {
     setQ(value);
+    setError(null);
 
     // 清空时立即清结果（在事件里做，不靠 effect 同步 setState）
     if (!value.trim()) {
@@ -230,7 +238,13 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
               <p className="py-3 font-sans text-xs text-ink-soft">搜索中…</p>
             )}
 
-            {!loading && q.trim() && items.length === 0 && (
+            {error && (
+              <p role="alert" className="py-3 font-sans text-xs text-ink">
+                {error}
+              </p>
+            )}
+
+            {!error && !loading && q.trim() && items.length === 0 && (
               <p className="py-3 font-sans text-xs text-ink-soft">
                 没有匹配结果
               </p>
