@@ -7,9 +7,11 @@
  * - 2026-11-16: 初始创建（重构方案 V3 / B4）。面板需要跨实体即时搜索，页面内 Server Action
  *               不适合"输入即查"；这里用 Route Handler 返回 JSON，日志复用 searchLogsLimited
  *               （isPublished 口径 + 50 条上限），项目与标签各取少量；响应 no-store，不缓存
+ * - 2026-11-27: ERR-RISK-01：超长搜索返回 {ok:false,error:{code,message}} 标准信封
  */
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { errorTextOf } from "@/lib/error-text";
 import { getTagIndex, searchLogsLimited } from "@/lib/logs";
 
 const EMPTY = { logs: [], projects: [], tags: [] };
@@ -26,7 +28,7 @@ export async function GET(request: Request) {
   // 上限与表单 LIMITS 同量级：搜索词过长没有意义，也避免把病态输入送进 ILIKE
   if (q.length > 80) {
     return NextResponse.json(
-      { error: "SEARCH_001" },
+      { ok: false, error: { code: "SEARCH_001", message: errorTextOf("SEARCH_001") } },
       { status: 400, headers: { "cache-control": "no-store" } },
     );
   }

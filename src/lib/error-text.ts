@@ -24,6 +24,7 @@
  * - 2026-11-19: V5 Phase 2 收尾自检：补 LEAD_005（最短填写时长不足）
  * - 2026-11-26: FORM-RISK-08：补 VERIFY_002（核验摘要格式错误）
  * - 2026-11-26: FORM-RISK-09：日志 slug 文案允许小写字母或数字开头，与 SLUG_SOURCE 一致
+ * - 2026-11-27: ERR-RISK-01：补 SEARCH_001（搜索词超长）
  */
 
 export const ERROR_TEXT: Record<string, string> = {
@@ -79,6 +80,7 @@ export const ERROR_TEXT: Record<string, string> = {
   AI_006: "没有可依据的标题或正文；请先写标题或一段草稿。",
   // F25 全站数据导出的动作结果码（查库或组装异常）
   EXPORT_001: "导出失败，请稍后重试。",
+  SEARCH_001: "搜索词过长，请缩短到 80 字以内。",
   // NextAuth v4 OAuth 链路实际会回跳的码（core/routes/signin.js 与 callback.js 实查）
   OAuthSignin: "发起 GitHub 登录失败，请稍后再试。",
   AccessDenied: "GitHub 授权被拒绝或已取消。",
