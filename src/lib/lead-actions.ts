@@ -8,6 +8,7 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1）。三个动作分别复用 replyLead / closeLead /
  *               softDeleteLead（DAL 内写审计），失败码 LEAD_003/LEAD_004 经 URL 回传
  * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
+ * - 2026-11-27: ERR-RISK-02：回复备注超限回跳追加 field=replyNote
  */
 "use server";
 
@@ -28,7 +29,10 @@ export async function replyLeadAction(formData: FormData) {
   const backTo = safeCallbackUrl(`/admin/leads/${text(formData, "id")}`);
   const result = await replyLead(text(formData, "id"), text(formData, "replyNote"), session.userId);
 
-  if (!result.ok) redirect(`${backTo}?error=${result.code}`);
+  if (!result.ok) {
+    const field = result.code === "LEAD_002" ? "&field=replyNote" : "";
+    redirect(`${backTo}?error=${result.code}${field}`);
+  }
   revalidatePath("/admin/leads");
   revalidatePath(backTo);
   redirect(`${backTo}?replied=1`);
