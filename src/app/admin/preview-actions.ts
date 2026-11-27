@@ -7,6 +7,7 @@
  * - 2026-11-16: 初始创建（V3.1 G7）。生成后把明文 token 放回跳参数，编辑页展示一次；
  *               库里只有哈希。撤销按日志一次性清空，避免逐条管理的复杂度
  * - 2026-11-24: 权限收口 P1：两个动作改为第一行 requireAdminSession，id 读取移到鉴权之后
+ * - 2026-11-27: ERR-RISK-03：非法 id 回跳追加 VAL_001 与 field=id
  */
 "use server";
 
@@ -33,7 +34,7 @@ export async function createPreviewLinkAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
 
   if (!ID_PATTERN.test(id)) {
-    redirect("/admin/logs");
+    redirect("/admin/logs?error=VAL_001&field=id");
   }
 
   const created = await createPreviewToken(id, session.userId);
@@ -68,7 +69,7 @@ export async function revokePreviewLinksAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
 
   if (!ID_PATTERN.test(id)) {
-    redirect("/admin/logs");
+    redirect("/admin/logs?error=VAL_001&field=id");
   }
 
   await revokePreviewTokens(id, session.userId);
