@@ -8,6 +8,8 @@
  * - 2026-11-30: Phase 4 查询收口：listPublishedVersions 入参改为 logId（调用方详情页已从
  *               getSafeLogBySlug 拿到 log.id），去掉内部 findFirst 取 id 的往返，直接 findMany 修订行；
  *               返回行形状与排序不变，不存在的 slug 由调用方 notFound 兜底，本函数不再返回 null
+ * - 2026-12-01: Phase 4.5-B 查询收口：版本清单按原行形状/排序条件 include 进 getSafeLogBySlug，
+ *               删除独立 listPublishedVersions（页面侧逻辑调用 4→3）；查询语义、排序与实时性口径不变
  */
 import { cache } from "react";
 import { db } from "@/lib/db";
@@ -25,7 +27,15 @@ export const getSafeLogBySlug = cache(async (slug: string, handle: string) => {
   return db.trace.findFirst({
     // user 关系过滤走 User.handle 唯一索引，Trace 侧仍命中 @@unique([userId, slug]) 的前缀
     where: { ...buildLogWhere({ handle }), slug },
-    include: { project: projectSelect },
+    include: {
+      project: projectSelect,
+      // Phase 4.5-B：版本清单随主查询一次取回，行形状与排序与原 listPublishedVersions 完全一致
+      // （关系过滤自动按本条 traceId 收窄，不另发一条 findMany）；页面据此派生 versionNumbers
+      revisions: {
+        orderBy: [{ version: "desc" }, { id: "desc" }],
+        select: { version: true, contentHash: true, publishedAt: true, gitSha: true },
+      },
+    },
   });
 });
 
@@ -42,20 +52,8 @@ export async function isPublishedLogSlug(slug: string, handle: string) {
 }
 
 // V5 Phase 1 版本核验查询（前台口径，isPublished 恒定 true；草稿与未发布内容永不返回）：
-// 详情页 ?v=N 版本切换器、/verify 按哈希反查都走这三条
-
-// 版本切换器用的版本清单：只取索引列，不取正文。
-// Phase 4 起入参是 logId：详情页在调用前已用 getSafeLogBySlug（同请求 React cache）取回 log.id，
-// 这里直接按主键 findMany 修订行，不再先 findFirst 交换 id——省掉一次每请求往返。
-// 按 traceId 主键过滤，不涉及公开可见性条件（调用方已保证该 trace 已发布）；
-// 返回恒为数组，行形状与排序与改前完全一致
-export async function listPublishedVersions(logId: string) {
-  return db.traceRevision.findMany({
-    where: { traceId: logId },
-    orderBy: [{ version: "desc" }, { id: "desc" }],
-    select: { version: true, contentHash: true, publishedAt: true, gitSha: true },
-  });
-}
+// 版本清单已随 getSafeLogBySlug 的 revisions include 返回（行形状/排序不变）；
+// 详情页 ?v=N 版本切换器走 getPublishedRevisionByVersion，/verify 按哈希反查走 getPublishedRevisionByHash
 
 // 按版本号取单个已发布版本（?v=N 渲染与核验信息用）
 export async function getPublishedRevisionByVersion(

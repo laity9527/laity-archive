@@ -61,6 +61,7 @@
  * - 2026-11-25: BT-01 列表/搜索 select 移除未展示的 publishedAt 与 project.slug/kind/status，减小 RSC/JSON 载荷
  * - 2026-11-25: BT-05/BT-06 搜索主查询一并取正文并在 DAL 生成片段，消除页面独立正文查询
  * - 2026-11-30: Phase 3 按列表/搜索/聚合/详情/系列/后台拆分至 src/lib/log-queries/；本文件仅保留兼容 re-export
+ * - 2026-12-01: Phase 4.5-B：listPublishedVersions 并入 getSafeLogBySlug 的 revisions include，移除该 re-export
  */
 export { LOG_PAGE_SIZE, type LogSort, type SafeLogFilter } from "./log-queries/query-contract";
 export {
@@ -91,7 +92,6 @@ export {
 export {
   getSafeLogBySlug,
   isPublishedLogSlug,
-  listPublishedVersions,
   getPublishedRevisionByVersion,
   getPublishedRevisionByHash,
   hasPublishedTag,

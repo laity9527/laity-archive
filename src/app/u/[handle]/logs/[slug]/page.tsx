@@ -40,6 +40,9 @@
  *               查询、版本选择、JSON-LD 与核验计算留在本页，DOM 与 props 口径不变
  * - 2026-11-30: Phase 4 查询收口：listPublishedVersions 改传本页已取回的 log.id（签名 slug,handle → logId），
  *               去掉其内部 findFirst 取 id 的往返；调用顺序与 DOM 不变，正常视图 Prisma 调用合计 6→5
+ * - 2026-12-01: Phase 4.5-B 查询收口：版本清单随 getSafeLogBySlug 的 revisions include 返回，
+ *               删除本页独立 listPublishedVersions 调用（页面侧逻辑调用 4→3）；
+ *               versionNumbers 改从 log.revisions 派生，排序口径不变，DOM 与 JSON-LD 未改
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -52,7 +55,6 @@ import {
   getLogContext,
   getPublishedRevisionByVersion,
   getSafeLogBySlug,
-  listPublishedVersions,
 } from "@/lib/logs";
 import { estimateReadingMinutes } from "@/lib/reading-time";
 import { siteName, siteUrl } from "@/lib/site";
@@ -153,10 +155,9 @@ export default async function LogDetailPage({
         gitTag: null,
         verdict: log.verdict,
       };
-  // Phase 4：版本清单直接按 getSafeLogBySlug 已取回的 log.id 查询，不再传 slug/handle 触发函数内部的
-  // findFirst 取 id 往返；versions 恒为数组，?? [] 仅作类型兜底，行形状与排序不变
-  const versions = await listPublishedVersions(log.id);
-  const versionNumbers = (versions ?? []).map((item) => item.version).sort((a, b) => a - b);
+  // Phase 4.5-B：版本清单随 getSafeLogBySlug 的 revisions include 一同取回（行形状与排序不变），
+  // 不再发独立 findMany；revisions 恒为数组，?? [] 仅作类型兜底
+  const versionNumbers = (log.revisions ?? []).map((item) => item.version).sort((a, b) => a - b);
 
   // B2：前后篇与相关阅读共用一次列表查询；阅读时长是纯函数，不碰数据库
   const context = await getLogContext({
@@ -244,7 +245,7 @@ export default async function LogDetailPage({
   const hasRail = showToc || Boolean(evidence);
 
   // Phase 5 子任务1：核验面板数据。复算全部在浏览器本地（WebCrypto）完成，本对象只做传参，
-  // 不触发任何新查询——各字段均取自本页已有查询（getSafeLogBySlug / listPublishedVersions 等）。
+  // 不触发任何新查询——各字段均取自本页已有查询（getSafeLogBySlug 的版本清单 include 等）。
   // 版本号口径与证据层一致：?v=N 视图用修订行版本，当前版取已发布版本号末位（发布时当前发布态
   // 本身即一个版本行）；无可用版本号时不渲染核验面板，证据层三读数保留。
   const currentVersion = versionNumbers[versionNumbers.length - 1];

@@ -5,6 +5,8 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 从日志详情页提取文章头部与正文，保持 DOM、className、文案及 Markdown/证据/目录 props 原样
+ * - 2026-12-01: Phase 4.5-B：DetailLog 由 getSafeLogBySlug 返回类型派生，随 revisions include 自动带上
+ *               版本清单字段；本组件不消费该字段，DOM/props 口径不变，无需改类型代码
  */
 import Link from "next/link";
 import { ArticleTocPanel, type TocGroup } from "@/components/trace/ArticleToc";

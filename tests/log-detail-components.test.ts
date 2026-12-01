@@ -5,6 +5,7 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 初始创建；拆分前先运行，提取 server components 后原样复跑
+ * - 2026-12-01: Phase 4.5-B：版本清单并入 getSafeLogBySlug，queryCalls 顺序断言去掉 listPublishedVersions
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -25,7 +26,6 @@ const COMPONENT_FILES = fs.existsSync(TRACE_DIR)
 const QUERY_FUNCTIONS = [
   "getSafeLogBySlug",
   "getPublishedRevisionByVersion",
-  "listPublishedVersions",
   "getLogContext",
   "getLogBacklinks",
 ] as const;
@@ -336,7 +336,6 @@ test("日志详情查询调用顺序与次数不变，展示组件不承担数�
   assert.deepEqual(queryCalls(pageComponent.body), [
     "getSafeLogBySlug",
     "getPublishedRevisionByVersion",
-    "listPublishedVersions",
     "getLogContext",
     "getLogBacklinks",
   ]);

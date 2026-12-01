@@ -5,6 +5,7 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: Phase 3 建立 query-contract 行为基线
+ * - 2026-12-01: Phase 4.5-B：导出清单断言去掉 listPublishedVersions（并入 getSafeLogBySlug）
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -204,7 +205,7 @@ test("logs.ts 保留拆分前的全部具名兼容导出", () => {
     "getLogFacets", "getLogList", "getLogRevisions", "getPublishedRevisionByHash",
     "getPublishedRevisionByVersion", "getSafeLogBySlug", "getSafeLogs", "getSeriesIndex",
     "getSeriesLogs", "getTagFeedItems", "getTagIndex", "getTopicCounts", "hasAnyPublishedSeries",
-    "hasPublishedSeries", "hasPublishedTag", "isPublishedLogSlug", "listPublishedVersions",
+    "hasPublishedSeries", "hasPublishedTag", "isPublishedLogSlug",
     "listSeriesNames", "searchLogs", "searchLogsLimited",
   ]);
 });
