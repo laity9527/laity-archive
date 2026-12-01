@@ -5,6 +5,7 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 从日志大厅页面提取搜索与筛选 UI，DOM、className、文案、链接和 aria 保持不变
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import Link from "next/link";
 import { Suspense } from "react";
@@ -44,7 +45,7 @@ export function LogHallSearch({
         defaultValue={qFilter}
         placeholder="搜索标题、正文或标签"
         className="min-w-0 max-w-[420px] flex-1 border-b border-hairline bg-transparent py-1 font-sans text-sm text-ink"
-        aria-label="搜索日志"
+        aria-label="搜索案例"
       />
       <input type="hidden" name="project" value={projectFilter ?? ""} />
       <input type="hidden" name="tag" value={tagFilter ?? ""} />
@@ -120,7 +121,7 @@ export function LogHallFilters({
         : "border-l-2 border-transparent pl-3 text-ink-soft hover:border-ink hover:text-ink";
 
     return (
-      <nav aria-label="日志筛选">
+      <nav aria-label="案例筛选">
         <div>
           <div className="mb-3 font-mono text-xs tracking-[0.18em] text-ink-soft">
             项目

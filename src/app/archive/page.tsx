@@ -15,6 +15,7 @@
  *               版心放宽到 1200px（看板双栏容器查询的原始设计宽度）；本页查询 4 次
  *               （board/latest/topics/archive），经负责人确认预算按 4 次记录
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：补页级 h1（sr-only"归档"）——此前整页只有区块 h2，
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               读屏没有页面级标题；视觉呈现不变
  */
 import type { Metadata } from "next";
@@ -33,7 +34,7 @@ import { Suspense } from "react";
 export const metadata: Metadata = {
   title: "归档",
   description:
-    "档案索引大厅：项目精选、档案状态、最新日志与主题分组，按年月回看全部已发布日志，每一条都记着判断时间与发布时间。",
+    "档案索引大厅：项目精选、档案状态、最新案例与主题分组，按年月回看全部已发布案例，每一个都记着判断时间与发布时间。",
 };
 
 // 本页查库，导航进来必然阻塞。instant = false 只用于退出即时导航校验，不改变渲染方式
@@ -153,16 +154,16 @@ async function ArchiveHall() {
           <section className={featured.length >= 2 ? "mt-16" : "mt-16 lg:mt-0"}>
             <SectionHead
               index="03"
-              title="最新日志"
+              title="最新案例"
               action={
                 <Link href="/logs" className={actionClass}>
-                  全部日志 →
+                  全部案例 →
                 </Link>
               }
             />
             {latestLogs.length === 0 ? (
               <p className="py-6 font-sans text-sm text-ink-soft">
-                暂无已发布日志
+                暂无已发布案例
               </p>
             ) : (
               <ul>
@@ -208,7 +209,7 @@ async function ArchiveHall() {
           title="按主题"
           action={
             <Link href="/logs" className={actionClass}>
-              全部日志 →
+              全部案例 →
             </Link>
           }
         />
@@ -250,7 +251,7 @@ async function ArchiveByMonth() {
       <SectionHead index="05" title="按年月回看" />
       {years.length === 0 ? (
         <p className="mt-4 border-t border-ink py-6 font-sans text-sm text-ink-soft">
-          还没有已发布日志
+          还没有已发布案例
         </p>
       ) : (
         <div className="mt-4 space-y-16">
@@ -325,7 +326,7 @@ async function ArchiveByMonth() {
           href="/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          全部日志 →
+          全部案例 →
         </Link>
         <Link
           href="/tags"

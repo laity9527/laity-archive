@@ -5,11 +5,12 @@
  * 创建日期：2026-11-09
  * 修改记录：
  * - 2026-11-09: V2.0 Step 3 阶段一：创建。handle 不存在（库里无对应用户）走 notFound；
- *               看板与最新日志均按该租户 userId 取数（裁定 ① 的租户公开视图）；
+ *               看板与最新案例均按该租户 userId 取数（裁定 ① 的租户公开视图）；
  *               精选/看板/日志三处的跳转链接带本页 handle（/u/[handle]/... 体系）
  * - 2026-11-13: 本轮升级：精选改调 pickFeatured（原先只 filter + slice，实际按最近更新取，
  *               与首页「日志数优先」并不一致）；同时给本页补上 canonical 与 OG（原先只有 title）
  * - 2026-11-16: 重构 B2：标题 36/48 → 32px、副标 18 → 15px、头部加 ink 收边线（与首页/作品页同一写法）；
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               统计条本批未加（会吃掉软著材料后窗口余量，已只剩 105 行），留待 B2 收尾时连同统计口径一起做
  */
 import type { Metadata } from "next";
@@ -38,7 +39,7 @@ export async function generateMetadata({
     return { title: "租户不存在" };
   }
 
-  const description = `${handle} 的数字档案：档案看板与最新开发日志。`;
+  const description = `${handle} 的数字档案：档案看板与最新能力案例。`;
 
   return {
     title: handle,
@@ -130,14 +131,14 @@ async function TenantOverview({
 
         <section className="mt-20">
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-sans text-xs text-ink-soft">最新日志</h2>
+            <h2 className="font-sans text-xs text-ink-soft">最新案例</h2>
             <Link href="/logs" className="border-b border-ink text-sm">
-              全部日志 →
+              全部案例 →
             </Link>
           </div>
           {latestLogs.length === 0 ? (
             <p className="border-t border-ink py-6 font-sans text-xs text-ink-soft">
-              暂无已发布日志
+              暂无已发布案例
             </p>
           ) : (
             <ul className="border-t border-ink">
@@ -193,7 +194,7 @@ export default async function TenantHomePage({
   return (
     <main id="main" className="mx-auto max-w-[1080px] px-6 py-16 max-md:py-10">
       <PageHeader eyebrow="ARCHIVE" meta={`@${handle}`} title={handle}
-        lede="数字档案：该租户的档案看板与最新开发日志。" />
+        lede="数字档案：该租户的档案看板与最新能力案例。" />
 
       <div className="mt-12">
         <Suspense

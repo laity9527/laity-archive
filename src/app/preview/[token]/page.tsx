@@ -5,6 +5,7 @@
  * 创建日期：2026-11-16
  * 修改记录：
  * - 2026-11-16: 初始创建（V3.1 G7，负责人已批准）。与登录态预览（A5）的区别：
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               本页不要求登录，token 即凭证；不渲染印章/SEO/JSON-LD，robots noindex；
  *               token 过期或撤销后由 Proxy 前置判定 404，不泄露日志是否存在
  */
@@ -71,7 +72,7 @@ export default async function PublicPreviewPage({ params }: PreviewPageProps) {
           href="/logs"
           className="border-b border-ink font-sans text-[11px] text-ink"
         >
-          已发布日志 →
+          已发布案例 →
         </Link>
       </div>
 

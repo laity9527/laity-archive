@@ -9,6 +9,7 @@
  * - 2026-11-18: 初始创建（V5 Phase 1 /verify 核验入口）。表单 GET 提交；hash 形态在路由层用
  *               pattern 拦下，服务端只收合法形态；不返回草稿、未发布内容（反查口径在 DAL 强制 isPublished）
  * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -21,7 +22,7 @@ import { EVIDENCE_DISCLAIMER } from "@/lib/evidence-constants";
 export const metadata: Metadata = {
   title: "核验",
   description:
-    "粘贴一条开发日志的内容摘要，在浏览器里本地复算 SHA-256，核对该版本自发布起未被改动。",
+    "粘贴一条能力案例的内容摘要，在浏览器里本地复算 SHA-256，核对该版本自发布起未被改动。",
 };
 
 export const instant = false;

@@ -13,6 +13,7 @@
  *               结果项去掉 option 内嵌按钮（焦点留在输入框，方向键选择由 aria-activedescendant 播报）；
  *               补焦点陷阱（Tab 循环）与 Esc 全面板生效；去掉 outline-none 恢复焦点框；状态提示进活区
  * - 2026-11-27: ERR-RISK-04：区分空结果与请求失败，网络/400/未知错误渲染独立可访问提示
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 "use client";
 
@@ -84,7 +85,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
           ...data.logs.map((item) => ({
             key: `log-${item.handle}-${item.slug}`,
             label: item.title,
-            meta: `日志 · ${item.project}`,
+            meta: `案例 · ${item.project}`,
             href: `/u/${item.handle}/logs/${item.slug}`,
           })),
           ...data.projects.map((item) => ({
@@ -218,7 +219,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             value={q}
             onChange={(event) => handleChange(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="搜索日志 / 项目 / 标签"
+            placeholder="搜索案例 / 项目 / 标签"
             aria-label="搜索关键词"
             role="combobox"
             aria-expanded={items.length > 0}
@@ -287,7 +288,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
           )}
         </div>
 
-        {/* 面板只给前 6 条日志；完整结果（含筛选、排序、分页）在大厅 */}
+        {/* 面板只给前 6 个案例；完整结果（含筛选、排序、分页）在大厅 */}
         {q.trim() && (
           <div className="mt-3 border-t border-hairline pt-2">
             <button

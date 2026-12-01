@@ -29,7 +29,7 @@ import { computeContentHash } from "../src/lib/content-hash.ts";
 const ANCHORS: Record<string, string> = {
   HASH_RECOMPUTE_NOTE: "SHA-256(标题 + 换行 + BEFORE + 换行 + AFTER)，UTF-8，小写十六进制",
   PRIVACY_HASH_PARAGRAPH:
-    "每条日志在发布时会把「标题 + 判断正文 + 验证正文」按固定顺序拼接后计算 SHA-256 摘要，并记录服务器的 UTC 时间，摘要与发布时间随详情页一起公开。这意味着已公开的内容本身是可被第三方独立核验的，请勿在正文中写入不便公开的信息。",
+    "每个案例在发布时会把「标题 + 判断正文 + 验证正文」按固定顺序拼接后计算 SHA-256 摘要，并记录服务器的 UTC 时间，摘要与发布时间随详情页一起公开。这意味着已公开的内容本身是可被第三方独立核验的，请勿在正文中写入不便公开的信息。",
   ABOUT_DIGEST_CLAUSE: "底部带这一版正文的 SHA-256 摘要与服务器发布时间，可以和页面上一字一字对。",
   LOGS_HALL_DESCRIPTION:
     "按项目与标签筛选的开发复盘：每条都分成 BEFORE 判断与 AFTER 验证两段，页尾附正文 SHA-256 摘要与发布时间，可核对是否被改动。",
@@ -49,7 +49,7 @@ const VALUES: Record<string, string> = {
 
 // 标签页是模板：拆成前缀与不变后缀两段整句判据
 const TAG_PREFIX = "该标签下共 ${";
-const TAG_SUFFIX = "条已发布日志，均为 Before/After 开发复盘，附正文 SHA-256 摘要与发布时间。";
+const TAG_SUFFIX = "个已发布案例，均为 Before/After 能力复盘，附正文 SHA-256 摘要与发布时间。";
 
 test("六条常量与已裁定口径逐字一致（改一个字就红）", () => {
   for (const [name, anchor] of Object.entries(ANCHORS)) {
@@ -60,11 +60,11 @@ test("六条常量与已裁定口径逐字一致（改一个字就红）", () =>
 test("标签页描述模板：条数插值正确、其余逐字不变", () => {
   assert.equal(
     tagPageDescription(12),
-    "该标签下共 12 条已发布日志，均为 Before/After 开发复盘，附正文 SHA-256 摘要与发布时间。",
+    "该标签下共 12 个已发布案例，均为 Before/After 能力复盘，附正文 SHA-256 摘要与发布时间。",
   );
   assert.equal(
     tagPageDescription(0),
-    "该标签下共 0 条已发布日志，均为 Before/After 开发复盘，附正文 SHA-256 摘要与发布时间。",
+    "该标签下共 0 个已发布案例，均为 Before/After 能力复盘，附正文 SHA-256 摘要与发布时间。",
   );
 });
 

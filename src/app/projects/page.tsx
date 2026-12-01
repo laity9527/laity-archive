@@ -14,6 +14,7 @@
  * - 2026-11-13: 显著升级 B3：标题改「作品档案」与导航一致；加 01–03 编号；右侧明确「最近一篇」与
  *               「尚未发布」（零日志项目不再只显示 0 篇日志）；返回链接与底部入口改 12px 中文，不再走 Mono
  * - 2026-11-16: 重构 B2：h1 44 → 32px（与全站字号阶统一）、头部加 ink 收边线；元信息 11 → 12px、
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               「ARCHIVE」标签 9 → 10px。保留列表而不改卡片网格：零圆角 + 无阴影的语言下，
  *               卡片会退化成带边框的表格，档案索引用列表更好扫读
  */
@@ -109,7 +110,7 @@ export default async function ProjectsPage() {
                   }
                   className="mt-2 inline-block border-b border-ink font-sans text-xs text-ink"
                 >
-                  {project.logs.length > 0 ? "查看档案 →" : "还没有日志 →"}
+                  {project.logs.length > 0 ? "查看档案 →" : "还没有案例 →"}
                 </Link>
               </div>
             </li>
@@ -122,7 +123,7 @@ export default async function ProjectsPage() {
           href="/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          全部日志 →
+          全部案例 →
         </Link>
       </p>
     </main>

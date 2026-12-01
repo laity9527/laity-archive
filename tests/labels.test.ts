@@ -32,7 +32,7 @@ test("未知取值原样输出，不编造中文词也不抛错", () => {
 });
 
 test("logsCountLabel 带量词且零也照实显示", () => {
-  assert.equal(logsCountLabel(1), "1 篇日志");
-  assert.equal(logsCountLabel(0), "0 篇日志");
-  assert.equal(logsCountLabel(12), "12 篇日志");
+  assert.equal(logsCountLabel(1), "1 个案例");
+  assert.equal(logsCountLabel(0), "0 个案例");
+  assert.equal(logsCountLabel(12), "12 个案例");
 });

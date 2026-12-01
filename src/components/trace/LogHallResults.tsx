@@ -5,6 +5,7 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 从日志大厅页面提取结果区 UI，DOM、className、文案、链接、aria 与流式边界保持不变
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -250,7 +251,7 @@ export function LogHallResults({
                   <>
                     <p className="font-sans text-sm text-ink-soft">
                       没有找到包含「
-                      <code className="font-mono">{qFilter}</code>」的日志
+                      <code className="font-mono">{qFilter}</code>」的案例
                     </p>
                     <Link
                       href={logsHrefWithSort({
@@ -260,23 +261,23 @@ export function LogHallResults({
                       })}
                       className="mt-5 inline-block border-b border-ink font-sans text-xs text-ink"
                     >
-                      清除搜索，看全部日志 →
+                      清除搜索，看全部案例 →
                     </Link>
                   </>
                 ) : projectFilter || tagFilter || topicFilter ? (
                   <>
                     <p className="font-sans text-sm text-ink-soft">
-                      没有符合条件的日志
+                      没有符合条件的案例
                     </p>
                     <Link
                       href="/logs"
                       className="mt-5 inline-block border-b border-ink font-sans text-xs text-ink"
                     >
-                      清除筛选，看全部日志 →
+                      清除筛选，看全部案例 →
                     </Link>
                   </>
                 ) : (
-                  <p className="font-sans text-sm text-ink-soft">还没有日志</p>
+                  <p className="font-sans text-sm text-ink-soft">还没有案例</p>
                 )}
 
                 {/* 空态出口：只把人送回原点是不够的，再给"换一条路径找"——标签与年月两条横切面。

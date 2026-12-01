@@ -5,6 +5,7 @@
  * 创建日期：2026-11-16
  * 修改记录：
  * - 2026-11-16: 初始创建（V3.1 / G2）。不建系列表：series 字段同名即同系列；
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               系列页是“按写作计划读”的入口，排序与详情页的“第 n/m 篇”共用 beforeDate 升序口径。
  *               空系列由 Proxy 前置判定 404（与日志/项目/标签同口径）
  */
@@ -91,7 +92,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
           href={`/u/${handle}`}
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          ← 该租户的日志
+          ← 该租户的案例
         </Link>
         <Link
           href={`/u/${handle}/series`}
@@ -103,7 +104,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
           href="/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          全部日志 →
+          全部案例 →
         </Link>
       </p>
     </main>

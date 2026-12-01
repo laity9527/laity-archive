@@ -5,6 +5,7 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: Phase 3 从编辑页提取头部、预览与回执展示，DOM 与行为保持不变
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import Link from "next/link";
 import {
@@ -61,7 +62,7 @@ export function LogEditHeader({
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="text-3xl font-medium tracking-tight">编辑日志</h1>
+        <h1 className="text-3xl font-medium tracking-tight">编辑案例</h1>
         <Link
           href="/admin"
           className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
@@ -122,7 +123,7 @@ export function LogEditHeader({
           role="alert"
           className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink"
         >
-          已撤销该日志的全部预览链接，旧链接下一次请求即失效。
+          已撤销该案例的全部预览链接，旧链接下一次请求即失效。
         </p>
       )}
 

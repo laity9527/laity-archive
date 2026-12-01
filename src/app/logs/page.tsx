@@ -45,6 +45,7 @@
  * - 2026-11-25: BT-01 拆分筛选栏/结果头/剩余日志 Suspense，首条 H2 先揭示；搜索片段独立流式，列表查询仍先于 facets
  * - 2026-11-25: BT-05/BT-06 搜索片段改由 DAL 返回，移除页面独立正文查询并保留原 Suspense 边界
  * - 2026-11-30: Phase 3 提取筛选、结果与 PPR 骨架组件及筛选纯函数；LogBoard、查询顺序和既有 Suspense 契约不变
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -65,7 +66,7 @@ import {
 } from "@/lib/logs";
 
 export const metadata: Metadata = {
-  title: "开发日志",
+  title: "能力案例",
   description: LOGS_HALL_DESCRIPTION,
 };
 

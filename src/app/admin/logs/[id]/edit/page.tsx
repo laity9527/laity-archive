@@ -30,6 +30,7 @@
  * - 2026-11-18: V5 Phase 1：表单新增五要素（scopeMd/riskMd/rollbackMd/impactMd）与裁决下拉
  *               （OVERTURNED 必填裁决依据，发布时 LOG_005 校验）
  * - 2026-11-30: Phase 3 按职责提取 LogEditHeader/LogEditForm/LogEditLifecycle；鉴权、查询、数据计算与 DOM 契约不变
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -93,7 +94,7 @@ export default async function EditLogPage({
     return (
       <>
         <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h1 className="text-3xl font-medium tracking-tight">编辑日志</h1>
+          <h1 className="text-3xl font-medium tracking-tight">编辑案例</h1>
           <Link
             href="/admin"
             className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
@@ -103,7 +104,7 @@ export default async function EditLogPage({
         </div>
 
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-mono text-xs text-ink">
-          LOG_002 · 这条日志不存在，可能已被删除。
+          LOG_002 · 这个案例不存在，可能已被删除。
         </p>
 
         <p className="mt-6 font-mono text-[11px] leading-relaxed text-ink-soft">

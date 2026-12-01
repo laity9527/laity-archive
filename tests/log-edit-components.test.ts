@@ -210,7 +210,7 @@ test("字段级 aria-invalid 与 aria-describedby 始终成对且指向 form-err
   );
   assert.equal(
     attributeText(confirmation, "aria-label"),
-    "`删除确认：原样输入这条日志的标识 ${log.slug}`",
+    "`删除确认：原样输入这个案例的标识 ${log.slug}`",
   );
 });
 
@@ -294,7 +294,7 @@ test("编辑页两个 DOM 标题与关键表单样式保持原值", () => {
   );
   assert.equal(headings.length, 2, "正常页与不存在分支应各有一个 h1");
   for (const heading of headings) {
-    assert.equal(jsxText(heading), "编辑日志");
+    assert.equal(jsxText(heading), "编辑案例");
     assert.equal(
       attributeText(
         onlyElement(

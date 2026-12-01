@@ -38,7 +38,7 @@ test("日志大厅：首条 H2 与筛选栏、剩余日志使用独立流式边�
 
     return {
       first: boundaryOf(firstTitle),
-      filter: streamed.find((element) => element.innerHTML.includes('aria-label="日志筛选"'))?.id ?? null,
+      filter: streamed.find((element) => element.innerHTML.includes('aria-label="案例筛选"'))?.id ?? null,
       second: boundaryOf(secondTitle),
     };
   }, { firstTitle: titles[0], secondTitle: titles[1] });
@@ -53,7 +53,7 @@ test("日志大厅：首条 H2 与筛选栏、剩余日志使用独立流式边�
 test("日志大厅：默认结构、跳过链接与标题层级保持不变", async ({ page }) => {
   await page.goto("/logs");
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator("h1")).toHaveText("开发日志");
+  await expect(page.locator("h1")).toHaveText("能力案例");
   await expect(page.locator("#main")).toBeVisible();
 
   await page.locator('a[href="#main"]').first().focus();
@@ -63,13 +63,13 @@ test("日志大厅：默认结构、跳过链接与标题层级保持不变", as
   const headings = page.locator("main h2");
   expect(await headings.count()).toBeGreaterThanOrEqual(2);
   await expect(headings.first()).toBeVisible();
-  await expect(page.locator('nav[aria-label="日志筛选"]')).toHaveCount(2);
+  await expect(page.locator('nav[aria-label="案例筛选"]')).toHaveCount(2);
   await expect(page.locator('ul[class*="@container"] > li')).toHaveCount(await headings.count());
 });
 
 test("日志大厅：项目筛选、排序与激活摘要语义保持不变", async ({ page }) => {
   await page.goto("/logs");
-  const desktopRail = page.locator('nav[aria-label="日志筛选"]').last();
+  const desktopRail = page.locator('nav[aria-label="案例筛选"]').last();
   const projectLink = desktopRail.locator("ul").first().locator("li a").nth(1);
   const projectName = (await projectLink.locator("span").first().innerText()).trim();
   await projectLink.click();
@@ -85,7 +85,7 @@ test("日志大厅：项目筛选、排序与激活摘要语义保持不变", as
 
 test("日志大厅：搜索命中、搜索空态与清除出口保持不变", async ({ page }) => {
   await page.goto("/logs");
-  const search = page.getByRole("searchbox", { name: "搜索日志" });
+  const search = page.getByRole("searchbox", { name: "搜索案例" });
   await search.fill("首页");
   await page.getByRole("button", { name: "搜索 →", exact: true }).click();
 
@@ -96,7 +96,7 @@ test("日志大厅：搜索命中、搜索空态与清除出口保持不变", as
   await search.fill("BT01-不存在的搜索词");
   await page.getByRole("button", { name: "搜索 →", exact: true }).click();
   await expect(page.getByText("没有找到包含「", { exact: false })).toBeVisible();
-  await expect(page.getByRole("link", { name: "清除搜索，看全部日志 →", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "清除搜索，看全部案例 →", exact: true })).toBeVisible();
 });
 
 test("日志大厅：移动端筛选折叠仍可展开且阅读顺序不变", async ({ page }) => {
@@ -108,6 +108,6 @@ test("日志大厅：移动端筛选折叠仍可展开且阅读顺序不变", as
   await expect(disclosure).not.toHaveAttribute("open", "");
   await disclosure.locator(":scope > summary").click();
   await expect(disclosure).toHaveAttribute("open", "");
-  await expect(disclosure.locator('nav[aria-label="日志筛选"]')).toBeVisible();
+  await expect(disclosure.locator('nav[aria-label="案例筛选"]')).toBeVisible();
   await expect(page.locator("h1")).toHaveCount(1);
 });

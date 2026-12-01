@@ -5,6 +5,7 @@
  * 创建日期：2026-11-16
  * 修改记录：
  * - 2026-11-16: 初始创建（V3.1 G2 补）。系列页解决“读一个系列”，索引解决“有哪些系列”；
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               只按 series 分组计数，不建系列表；空索引由 Proxy 前置判定 404
  */
 import type { Metadata } from "next";
@@ -26,7 +27,7 @@ export async function generateMetadata({
 
   return {
     title: "系列",
-    description: `${handle} 的全部系列：按决策时间顺序阅读成组的日志。`,
+    description: `${handle} 的全部系列：按决策时间顺序阅读成组的案例。`,
   };
 }
 
@@ -83,13 +84,13 @@ export default async function SeriesIndexPage({
           href={`/u/${handle}`}
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          ← 该租户的日志
+          ← 该租户的案例
         </Link>
         <Link
           href="/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          全部日志 →
+          全部案例 →
         </Link>
       </p>
     </main>

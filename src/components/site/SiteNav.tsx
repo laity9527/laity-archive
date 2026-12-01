@@ -18,6 +18,7 @@
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：搜索面板关闭后焦点交还触发按钮——此前关闭后焦点落回 body，
  *               键盘用户丢失位置；触发按钮挂 ref，onClose 里 focus 交还
  * - 2026-12-01: 响应式修复——375px 及以下四项导航中文折成两行（实测 375/360/320 均 2 行）；
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               中文导航项加 whitespace-nowrap、导航 gap 24px→12px（仅窄屏），保留 ⌘K 文案。
  *               实测 320/360/375/390/768/1440 六档均 1 行、无横向溢出（tmp/nav-fix-min.mjs）
  */
@@ -40,7 +41,7 @@ const CommandPalette = dynamic(
 // 首页由左侧字标承担，导航里不再放第二个指向 / 的链接（同页两个同链接是多余的）
 const SECTIONS = [
   { key: "projects", href: "/projects", label: "作品档案" },
-  { key: "logs", href: "/logs", label: "开发日志" },
+  { key: "logs", href: "/logs", label: "能力案例" },
   { key: "tags", href: "/tags", label: "标签" },
   { key: "about", href: "/about", label: "关于" },
 ] as const;

@@ -13,6 +13,7 @@
  *               与状态 tab、标题搜索、分页互相保留；项目用关系过滤，不存在的 slug 得空集而非报错
  * - 2026-11-16: 评审 A2/A5：加排序（URL 参数，不写 cookie）与每行「预览」入口（登录态草稿预览）
  * - 2026-11-16: 评审 A2 收口：卡片行改表格（标题/更新时间/操作三列 + 选择与状态），
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               窄屏横向滚动；批量勾选仍通过 form="bulk-form" 关联，不动批量下架语义
  */
 import type { Metadata } from "next";
@@ -34,7 +35,7 @@ import {
 } from "../log-actions";
 
 export const metadata: Metadata = {
-  title: "日志",
+  title: "案例",
   robots: { index: false, follow: false },
 };
 
@@ -141,7 +142,7 @@ export default async function AdminLogsPage({
           <p className="font-mono text-[9px] tracking-[0.18em] text-ink-soft">
             ARCHIVE LOGS
           </p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">日志</h1>
+          <h1 className="mt-2 text-3xl font-medium tracking-tight">案例</h1>
         </div>
         <span className="flex flex-wrap items-baseline gap-3">
           <Link
@@ -154,7 +155,7 @@ export default async function AdminLogsPage({
             href="/admin/logs/new"
             className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper"
           >
-            新建日志
+            新建案例
           </Link>
         </span>
       </header>
@@ -307,14 +308,14 @@ export default async function AdminLogsPage({
       {items.length === 0 ? (
         <div className="mt-8">
           <p className="border-t border-ink py-6 font-sans text-xs text-ink-soft">
-            {hasFilter ? "没有符合条件的日志" : "还没有日志"}
+            {hasFilter ? "没有符合条件的案例" : "还没有案例"}
           </p>
           {!hasFilter && (
             <Link
               href="/admin/logs/new"
               className="border-b border-ink font-sans text-xs text-ink"
             >
-              新建第一条日志 →
+              新建第一个案例 →
             </Link>
           )}
         </div>

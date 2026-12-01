@@ -24,6 +24,7 @@
  * - 2026-11-13: 临时本地调试登录：仅当服务端启用 dev-admin（非 production + DEV_LOGIN_PASSWORD）时
  *               在右栏渲染账号密码表单；生产不出现
  * - 2026-11-24: 权限收口 P4：文案改为白名单准入，Proxy 的 denied=1 显示无权限提示
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import Link from "next/link";
 import { connection } from "next/server";
@@ -81,7 +82,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </span>
           </h1>
           <p className="mt-5 max-w-[420px] text-sm leading-relaxed text-ink-soft">
-            登录后可以新建项目与日志、从 GitHub 拉取提交草稿、导出全部数据。访客不需要账号，前台的日志与项目档案直接可读。
+            登录后可以新建项目与案例、从 GitHub 拉取提交草稿、导出全部数据。访客不需要账号，前台的案例与项目档案直接可读。
           </p>
 
           <p className="mt-10 font-mono text-[10px] tracking-[0.2em] text-ink-soft">

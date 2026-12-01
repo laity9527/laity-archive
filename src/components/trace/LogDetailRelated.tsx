@@ -5,6 +5,7 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 从日志详情页提取相邻/相关/反链区，DOM 顺序、className 与链接口径不变
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import Link from "next/link";
 import type { LogContext, LogContextItem } from "@/lib/logs";
@@ -26,7 +27,7 @@ export function LogDetailRelated({
     <>
       {(context.older || context.newer) && (
         <nav
-          aria-label="相邻日志"
+          aria-label="相邻案例"
           className="no-print mt-10 grid gap-6 border-t border-ink pt-6 sm:grid-cols-2"
         >
           {context.older ? (

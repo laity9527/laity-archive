@@ -9,7 +9,7 @@
  * - 2026-11-02: 补 instant 注释说明（false 是退出即时导航校验，不改变渲染方式）
  * - 2026-11-03: 按项目名生成页面标题与描述；正文容器加 id 供"跳到正文"使用
  * - 2026-11-06: 全站去英文第一批——kind/status 与 LOGS 改走 src/lib/labels.ts 映射（含 generateMetadata 的描述串）、
- *               空态 NO LOG YET 改「该项目暂无已发布日志」；slug 与日期留 font-mono，中文走 font-sans。
+ *               空态 NO LOG YET 改「该项目暂无已发布案例」；slug 与日期留 font-mono，中文走 font-sans。
  *               同页的 SINCE / REPO / LOGS 三个纯英文标签按分工留在第二批，本轮未动
  * - 2026-11-06: 第四批（负责人裁断一）——SINCE 改「始于」、REPO ↗ 改「仓库 ↗」、区块标题 LOGS 改「开发日志」，
  *               三处标签走 font-sans；日期仍留 font-mono，且「始于 」与日期同处一个 span，避免 flex 的 gap-x-6 在两段间撑出 24px
@@ -19,6 +19,7 @@
  *               getPublicProjectBySlug 与 getSafeLogs（后者带 handle，挡住复合唯一下同名 slug 的跨租户日志）；
  *               日志行链接改 /u/[handle]/logs/[slug]；「在日志大厅筛选该项目」沿用全局大厅路由 /logs?project=
  * - 2026-11-13: B3 收尾——返回链接改中文 12px（不再走 Mono），标签从纯文本改指向 /tags/[tag] 的链接并走
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               font-sans，日志条目标题 24 → 20px，与大厅条目同阶
  */
 import type { Metadata } from "next";
@@ -105,10 +106,10 @@ export default async function ProjectDetailPage({
       </header>
 
       <section className="mt-12">
-        <h2 className="mb-4 font-sans text-[10px] text-ink-soft">开发日志</h2>
+        <h2 className="mb-4 font-sans text-[10px] text-ink-soft">能力案例</h2>
         {logs.length === 0 ? (
           <p className="border-t border-ink py-6 font-sans text-xs text-ink-soft">
-            该项目暂无已发布日志
+            该项目暂无已发布案例
           </p>
         ) : (
           <ul className="@container border-t border-ink">
@@ -154,7 +155,7 @@ export default async function ProjectDetailPage({
           href={`/logs?project=${encodeURIComponent(project.slug)}`}
           className="border-b border-ink text-sm"
         >
-          在日志大厅筛选该项目 →
+          在案例大厅筛选该项目 →
         </Link>
       </p>
     </main>

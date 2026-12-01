@@ -7,6 +7,7 @@
  * - 2026-11-03: 初始创建。此前只有 Proxy 处理的两个路由有定制 404，其余地址落到框架默认页
  * - 2026-11-25: 改用共享 FallbackPage，保持原 404 文案并补首页出口，不主动聚焦或播报
  * - 2026-11-25: 关闭共享首页出口，保持日志/作品两个内容入口与“两个入口”原文案一致
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  */
 import { FallbackPage } from "@/components/site/FallbackPage";
 
@@ -18,7 +19,7 @@ export default function NotFound() {
       description="可能是链接失效，也可能是本站把内容下架或删除了。可以从下面两个入口继续逛。"
       showHome={false}
       links={[
-        { href: "/logs", label: "全部开发日志 →" },
+        { href: "/logs", label: "全部能力案例 →" },
         { href: "/projects", label: "作品档案 →" },
       ]}
     />

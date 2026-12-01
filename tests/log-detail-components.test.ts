@@ -133,13 +133,13 @@ const EXPECTED_TEXTS = [
   "返回当前版",
   "[ AI 辅助生成 · 作者审校 ]",
   "摘要缺失",
-  "这条日志已发布，但库中缺少正文摘要或发布时间记录，因此无法核对内容是否被改动。 请在后台重新发布一次补齐；缺失期间，本页不构成内容未被篡改的证明。",
+  "这个案例已发布，但库中缺少正文摘要或发布时间记录，因此无法核对内容是否被改动。 请在后台重新发布一次补齐；缺失期间，本页不构成内容未被篡改的证明。",
   "← 上一篇",
   "下一篇 →",
   "被引用",
 ];
 const EXPECTED_LEAF_PROPS = [
-  ["Breadcrumbs", "8b4f9a97f99bc2b8"],
+  ["Breadcrumbs", "e4c52c3bfa1f803f"],
   ["Timeline", "762616aa388b322b"],
   ["Link", "42f17168550a732d"],
   ["Link", "7b1aeaa812a56517"],
@@ -410,7 +410,7 @@ test("相邻、相关与反链导航保留 no-print 与可访问名称", () => {
   assert.equal(noPrint.length, 3);
   const adjacent = render.tags.find((tag) => tag.name === "nav");
   assert.ok(adjacent);
-  assert.equal(attributeString(adjacent.node, "aria-label"), "相邻日志");
+  assert.equal(attributeString(adjacent.node, "aria-label"), "相邻案例");
   assert.match(attributeString(adjacent.node, "className") ?? "", /no-print/);
   assert.ok(render.texts.includes("← 上一篇"));
   assert.ok(render.texts.includes("下一篇 →"));

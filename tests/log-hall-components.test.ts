@@ -65,9 +65,9 @@ type RenderTag = {
 // 下列摘要由拆分前的 page.tsx 静态展开结果逐字固化；组件迁移只允许改变文件边界，不得改变 HTML 特征。
 const EXPECTED_BASELINE = {
   dom: "da5e3c454118f586c9de9559348bcc77b4084f8b96178d7652983c8ba10bc9bc",
-  attributes: "5b87bc742c958aac6282a4ce0fd1b3932e23e10a1abba3da3e8aff6050cf3f17",
+  attributes: "ea4dbbcfa234470cf38f6944f4ca082dd927f748e1b09bc9d5b6d2e88d4826a6",
   classNames: "cb8cf68b28d2dd1b13c22158e07651a970843e3e272f615f2c3261d73f21fe82",
-  texts: "c7b131bb3bb9e67dece8737c66bf7e3c567d47fd0027ccb5317be4ebdfbc4107",
+  texts: "b6b31613d5e604d109ae01df174293712aa6697f234272fe3fd72ab8fc1e05f2",
   suspense: "f7a9f9e3536c5031061d15dd920f3c1e95fc4341ea50634e42d728ae2aade6e8",
 };
 
@@ -367,7 +367,7 @@ test("展开后的 className 与拆分前完全一致", () => {
 test("展开后的静态文案与拆分前完全一致", () => {
   assert.equal(baseline().texts, EXPECTED_BASELINE.texts);
   const text = render.texts.join(" ");
-  for (const copy of ["没有符合条件的日志", "还没有日志", "清除全部筛选 ×", "加载中…"]) {
+  for (const copy of ["没有符合条件的案例", "还没有案例", "清除全部筛选 ×", "加载中…"]) {
     assert.ok(text.includes(copy), `缺少既有文案：${copy}`);
   }
   const search = render.tags.find((tag) => tag.name === "input" && attributeString(tag.node, "id") === "log-search");
@@ -386,7 +386,7 @@ test("日志大厅元数据与页面外壳保持原值", () => {
       ts.isVariableStatement(statement) &&
       statement.declarationList.declarations.some((item) => ts.isIdentifier(item.name) && item.name.text === "metadata"),
   );
-  assert.match(normalize(metadata?.getText(page) ?? ""), /title: "开发日志"/);
+  assert.match(normalize(metadata?.getText(page) ?? ""), /title: "能力案例"/);
   assert.match(normalize(metadata?.getText(page) ?? ""), /description: LOGS_HALL_DESCRIPTION/);
   const main = render.tags.find((tag) => tag.name === "main");
   assert.ok(main);

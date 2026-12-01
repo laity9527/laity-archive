@@ -41,6 +41,7 @@
  * - 2026-11-30: Phase 4 查询收口：listPublishedVersions 改传本页已取回的 log.id（签名 slug,handle → logId），
  *               去掉其内部 findFirst 取 id 的往返；调用顺序与 DOM 不变，正常视图 Prisma 调用合计 6→5
  * - 2026-12-01: Phase 4.5-B 查询收口：版本清单随 getSafeLogBySlug 的 revisions include 返回，
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               删除本页独立 listPublishedVersions 调用（页面侧逻辑调用 4→3）；
  *               versionNumbers 改从 log.revisions 派生，排序口径不变，DOM 与 JSON-LD 未改
  */
@@ -74,7 +75,7 @@ export async function generateMetadata({
   const log = await getSafeLogBySlug(slug, handle);
 
   if (!log) {
-    return { title: "日志不存在" };
+    return { title: "案例不存在" };
   }
 
   return {
@@ -216,7 +217,7 @@ export default async function LogDetailPage({
     keywords: view.tags.join(","),
     isPartOf: {
       "@type": "Blog",
-      name: `${siteName} · 开发日志`,
+      name: `${siteName} · 能力案例`,
       url: `${siteUrl()}/logs`,
     },
   }).replace(/</g, "\\u003c");

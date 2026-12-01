@@ -34,6 +34,7 @@
  * - 2026-11-16: 重构 B0：Hero 重排（display 字号 + ink 收边线）、四个区块统一走 SectionHead（编号 + 中文标签 + 右侧入口），
  *               间距按十档收紧（Hero 后 48 / 区块之间 64/96），馆藏条改 hairline 收边。数据逻辑一字未动
  * - 2026-11-19: V5 Phase 3 改版（负责人确认方案 A）：页面重构为四区块——Hero 介绍（含 /projects /logs /archive
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               档案入口链接）、服务列表（listEnabledServices，sort 升序）、FAQ 折叠面板（原生 details，
  *               listEnabledFaqs）、嵌入 <LeadForm />（Suspense 边界隔离，流式渲染不阻塞）。
  *               提交复用 /api/lead 全链路（双层限流/蜜罐/时长/ipHash/审计），页内零提交逻辑；
@@ -52,7 +53,7 @@ export const instant = false;
 // Hero 的档案区入口：改版后首页不再承载看板，档案可达性由这三个链接承担
 const HERO_LINKS = [
   { href: "/projects", label: "作品档案" },
-  { href: "/logs", label: "开发日志" },
+  { href: "/logs", label: "能力案例" },
   { href: "/archive", label: "归档" },
 ];
 

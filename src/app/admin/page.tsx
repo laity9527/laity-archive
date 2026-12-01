@@ -5,7 +5,7 @@
  * 创建日期：2026-10-30
  * 修改记录：
  * - 2026-10-30: 初始创建
- * - 2026-10-30: 最近动态加编辑链接、底部加新建日志入口（Phase 4，经批准改本清单外文件）
+ * - 2026-10-30: 最近动态加编辑链接、底部加新建案例入口（Phase 4，经批准改本清单外文件）
  * - 2026-11-02: 补 instant 注释说明（false 是退出即时导航校验，不改变渲染方式）
  * - 2026-11-03: 接收 ?deleted=1，删除后回概览时给出结果提示
  * - 2026-11-04: 概览状态横幅补 role=alert（D27）
@@ -19,12 +19,13 @@
  * - 2026-11-12: F25：概览加 [ 导出所有数据 ] 下载入口（与同步按钮同一行）与 EXPORT_001 横幅
  * - 2026-11-12: F25 收口：导出入口由客户端按钮（动作返回 Response）改为锚点指向 /admin/export
  *               路由处理器——动作返回值走 RSC 序列化通道无法承载 Response，按官方下载范例改
- * - 2026-11-13: Phase C 概览重排：标题区补「新建日志」主入口；三项计数改卡片；
+ * - 2026-11-13: Phase C 概览重排：标题区补「新建案例」主入口；三项计数改卡片；
  *               「最近动态」改「继续处理」只列草稿（getAdminOverview 同步改 recentDrafts），
  *               同步/导出/项目入口收进「数据与发布」区；横幅与动作语义未动
  * - 2026-11-16: 评审 G12：四张计数卡下加「近 12 周发布」纯 CSS 柱状条（周一起算、UTC 切桶），
  *               只展示发布节奏，不引图表库；取数由 getAdminOverview 一并返回
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：补页级 metadata 标题"概览"（此前与新建页都只继承布局的"后台"，
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               浏览器标签与读屏无法区分两页）
  */
 import type { Metadata } from "next";
@@ -106,7 +107,7 @@ export default async function AdminHomePage({
           href="/admin/logs/new"
           className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper"
         >
-          新建日志
+          新建案例
         </Link>
       </header>
 
@@ -115,7 +116,7 @@ export default async function AdminHomePage({
           role="alert"
           className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink"
         >
-          该条日志已彻底删除，正文与摘要都不再保留
+          该案例已彻底删除，正文与摘要都不再保留
         </p>
       )}
 
@@ -276,7 +277,7 @@ export default async function AdminHomePage({
           </Link>
         </div>
         <p className="mt-4 max-w-xl font-sans text-[11px] leading-relaxed text-ink-soft">
-          同步会拉取公开仓库的提交生成草稿，挂在 github-sync 项目下；导出包含当前账号全部项目与日志（含草稿）。
+          同步会拉取公开仓库的提交生成草稿，挂在 github-sync 项目下；导出包含当前账号全部项目与案例（含草稿）。
           草稿对外不可见，发布后前台立即可见。
         </p>
       </section>

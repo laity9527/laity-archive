@@ -11,6 +11,7 @@
  *                JetBrains Mono 为 Apache License 2.0，均允许免费商用。FONT_LICENSES 的值本就与上游一致，
  *                本轮不改值，仅登记复核事实；/licenses 页同步移除"本次未联网复核"免责提示
  * - 2026-11-11: 修复 V1.0 旧口径（负责人点名）：next-auth 用途由"管理员口令与会话"改"GitHub OAuth 登录与会话（D33）"；
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *                TRADEMARK_NOTE 删"本项目不接入 GitHub 登录"，改记 OAuth 身份验证 + 拉取公开提交数据（Step 5）
  */
 
@@ -32,7 +33,7 @@ export const DEPENDENCY_LICENSES: DependencyLicense[] = [
   { name: "prisma", license: "Apache-2.0", purpose: "schema 与迁移工具（开发期）" },
   { name: "tailwindcss", license: "MIT", purpose: "样式工具类" },
   { name: "@tailwindcss/turbopack", license: "MIT", purpose: "Tailwind 的 Turbopack 接入" },
-  { name: "react-markdown", license: "MIT", purpose: "日志正文 Markdown 渲染" },
+  { name: "react-markdown", license: "MIT", purpose: "案例正文 Markdown 渲染" },
   { name: "rehype-sanitize", license: "MIT", purpose: "渲染前的 HTML 白名单消毒（防 XSS）" },
   { name: "ali-oss", license: "MIT", purpose: "正文插图上传到对象存储" },
   { name: "typescript", license: "Apache-2.0", purpose: "类型系统与编译（开发期）" },
@@ -50,12 +51,12 @@ export const DEPENDENCY_LICENSES: DependencyLicense[] = [
 // 字体不随仓库分发，由 next/font 在构建期从 Google Fonts 拉取并自托管产物
 export const FONT_LICENSES: DependencyLicense[] = [
   { name: "Inter", license: "SIL Open Font License 1.1", purpose: "界面字体" },
-  { name: "Noto Serif SC", license: "SIL Open Font License 1.1", purpose: "日志正文（思源宋体）" },
+  { name: "Noto Serif SC", license: "SIL Open Font License 1.1", purpose: "案例正文（思源宋体）" },
   { name: "JetBrains Mono", license: "Apache License 2.0", purpose: "时间戳与标签（等宽）" },
 ];
 
 export const TRADEMARK_NOTE =
-  "GitHub 是 GitHub, Inc. 的注册商标。本项目使用 GitHub OAuth 进行身份验证，并通过 GitHub API 拉取账号的公开提交数据用于生成开发日志草稿；提到这个名称仅用于说明上述集成与代码仓库所在位置，与 GitHub, Inc. 不存在赞助、背书或隶属关系。页面中出现的其他产品名称、商标与品牌均为其各自所有者的财产，本项目不主张任何相关权利。";
+  "GitHub 是 GitHub, Inc. 的注册商标。本项目使用 GitHub OAuth 进行身份验证，并通过 GitHub API 拉取账号的公开提交数据用于生成能力案例草稿；提到这个名称仅用于说明上述集成与代码仓库所在位置，与 GitHub, Inc. 不存在赞助、背书或隶属关系。页面中出现的其他产品名称、商标与品牌均为其各自所有者的财产，本项目不主张任何相关权利。";
 
 // AGENTS.md 的依赖许可红线：GPL / AGPL 等传染性许可一律禁止。清单里出现下列前缀即判不合格
 export const FORBIDDEN_LICENSE_PREFIXES = ["GPL", "AGPL", "LGPL", "CC-BY-NC", "SSPL"];

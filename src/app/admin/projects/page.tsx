@@ -23,6 +23,7 @@
  * - 2026-11-09: V2.0 Step 4-B：列表与编辑回填都带 session.userId——别人的项目不出现在列表里，
  *               ?edit= 传别人的 id 回填不到（getProjectById 按 {id,userId} 查），与不存在同表现
  * - 2026-11-13: Phase C 收口：标题区加 PROJECTS 眉标与「新建项目」锚点；表单区加 id/scroll-mt；
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               三处横幅与保存/取消按钮的中文从 Mono 改回 Inter；表单逻辑一字未动
  */
 import Link from "next/link";
@@ -166,7 +167,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
       </header>
 
       <p className="mt-3 font-sans text-[11px] text-ink-soft">
-        共 {projects.length} 个项目 · {totalLogs} 条日志（含草稿）
+        共 {projects.length} 个项目 · {totalLogs} 个案例（含草稿）
       </p>
 
       {errorText && (

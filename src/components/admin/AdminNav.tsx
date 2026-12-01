@@ -13,6 +13,7 @@
  * - 2026-11-19: V5 Phase 3 任务 3：新增「统计」组（/admin/stats 占位页），页面主体延后 Phase4
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/admin/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：组标题 text-paper/40 → text-paper/60——40% 纸白在深墨底上
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               实算约 3.5:1，不达正文 4.5:1；60% 约 6.3:1 达标（同一令牌族，不引入新色值）
  */
 "use client";
@@ -26,7 +27,7 @@ const GROUPS = [
     label: "轨迹管理",
     items: [
       { href: "/admin", label: "概览", exact: true },
-      { href: "/admin/logs", label: "日志", exact: false },
+      { href: "/admin/logs", label: "案例", exact: false },
       { href: "/admin/projects", label: "项目", exact: false },
       { href: "/admin/series", label: "系列", exact: false },
     ],
