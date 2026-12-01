@@ -134,6 +134,9 @@
  *               与 canonical-hash.ts 同属存证口径核心逻辑；HTML 材料延后单独批次重出
  * - 2026-11-30: 补录 global-error.tsx 与 FallbackPage.tsx，修复 assertComplete 既有缺项；
  *               OpenAPI 路径迁移触发材料重出
+ * - 2026-12-01: Phase 4.5-B 窗口配平：详情页底部导航组件 LogDetailRelated.tsx（128 折行）自 ④ 平移进折走段 ③；
+ *               它是相邻/相关/反链的纯链接排版，取数（getLogContext/getLogBacklinks）在 ③ 整份可见；
+ *               后窗口余量由 59 行恢复到 187 行， globals.css 仍整份可见，未改页数与每页行数
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -619,6 +622,10 @@ const BANDS = [
       "src/lib/stats-core.ts",
       "src/app/api/stats/overview/route.ts",
       "src/app/admin/stats/page.tsx",
+      // 2026-12-01 Phase 4.5-B 窗口配平自 ④ 平移进来：详情页底部导航
+      // （相邻/相关/反链）是纯链接排版，取数逻辑 getLogContext/getLogBacklinks 在 ③ 整份可见；
+      // 让出 128 折行使后窗口余量回到边界阈值之上，视觉令牌与详情主组件仍整份在后窗口
+      "src/components/trace/LogDetailRelated.tsx",
     ],
   },
   {
@@ -637,7 +644,8 @@ const BANDS = [
       // 新组件随 ③ 登记（排版外壳，核验与证据口径调用方在 ②③ 可见）
       "src/components/trace/LogDetailArticle.tsx",
       "src/components/trace/LogDetailEvidence.tsx",
-      "src/components/trace/LogDetailRelated.tsx",
+      // LogDetailRelated.tsx（128 折行）已于 2026-12-01 Phase 4.5-B 平移进折走段 ③（见 ③ 段末）：
+      // 它只是底部导航排版，取数在 ③ 可见；让位给 globals.css 的后窗口边界余量
       // 标签聚合页（F26）已于 2026-11-13 平移进折走段 ③（Commit 10 A1，见 ③ 段末注释）：
       // 它占 121 行；A1 前后后窗口余量由 42 行回到 163 行，差值正好是这 121 行。不再登记在此。
       // 租户主页 / 关于页 / 登录页于本轮（F23/D34，负责人裁定 Option 2）自 ④ 平移进折走段 ③：
