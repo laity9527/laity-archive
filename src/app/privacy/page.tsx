@@ -14,6 +14,7 @@
  *               OSS 前缀改记 logs/<账号>/；访问令牌不落地一句按 next-auth v4 源码核实（默认 JWT 不带 access_token）
  * - 2026-11-10: V2.0 Step 5 Commit 3：Token 段改口径——现在访问令牌经 AES-256-GCM 加密落库（仅用于拉取公开提交），不写入会话
  * - 2026-11-18: V5 Phase 0 常量单源：摘要段文案改引 src/lib/evidence-constants.ts，措辞逐字未动
+ * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -63,7 +64,7 @@ export default function PrivacyPage() {
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
       <Link
         href="/"
-        className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
+        className="font-sans text-xs text-ink-soft hover:text-ink"
       >
         ← 返回首页
       </Link>

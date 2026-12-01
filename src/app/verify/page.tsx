@@ -8,6 +8,7 @@
  * - 2026-11-18: hash 形态校验改走 isContentHash（与核验页、核验接口同一单源）
  * - 2026-11-18: 初始创建（V5 Phase 1 /verify 核验入口）。表单 GET 提交；hash 形态在路由层用
  *               pattern 拦下，服务端只收合法形态；不返回草稿、未发布内容（反查口径在 DAL 强制 isPublished）
+ * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -46,7 +47,7 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
       <Link
         href="/"
-        className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
+        className="font-sans text-xs text-ink-soft hover:text-ink"
       >
         ← 返回首页
       </Link>

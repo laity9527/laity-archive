@@ -17,6 +17,9 @@
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/site/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：搜索面板关闭后焦点交还触发按钮——此前关闭后焦点落回 body，
  *               键盘用户丢失位置；触发按钮挂 ref，onClose 里 focus 交还
+ * - 2026-12-01: 响应式修复——375px 及以下四项导航中文折成两行（实测 375/360/320 均 2 行）；
+ *               中文导航项加 whitespace-nowrap、导航 gap 24px→12px（仅窄屏），保留 ⌘K 文案。
+ *               实测 320/360/375/390/768/1440 六档均 1 行、无横向溢出（tmp/nav-fix-min.mjs）
  */
 "use client";
 
@@ -106,14 +109,14 @@ export function SiteNav() {
         >
           LAITY
         </Link>
-        <div className="ml-auto flex items-baseline gap-6">
-          <nav aria-label="站点导航" className="flex items-baseline gap-6">
+        <div className="ml-auto flex items-baseline gap-3 sm:gap-6">
+          <nav aria-label="站点导航" className="flex items-baseline gap-3 sm:gap-6">
             {SECTIONS.map((section) => (
               <Link
                 key={section.key}
                 href={section.href}
                 aria-current={activeKey === section.key ? "page" : undefined}
-                className={`border-b pb-1 font-sans text-xs max-lg:inline-flex max-lg:min-h-[40px] max-lg:items-center ${
+                className={`border-b pb-1 font-sans text-xs whitespace-nowrap max-lg:inline-flex max-lg:min-h-[40px] max-lg:items-center ${
                   activeKey === section.key
                     ? "border-brown text-brown"
                     : "border-transparent text-ink-soft hover:text-ink"

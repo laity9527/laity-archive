@@ -8,6 +8,7 @@
  * - 2026-11-04: 三处 text-[13px] 归到字号阶上的 14px（text-sm）——13 不在 10/11/12/14/18 里（D27）
  * - 2026-11-11: 负责人完成上游 LICENSE 复核（I040 结案），移除"本次未联网复核上游 LICENSE 原文"免责提示，
  *               改记已确认的许可（Inter / Noto Serif SC = OFL 1.1，JetBrains Mono = Apache 2.0）与免费商用结论
+ * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export default function LicensesPage() {
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
       <Link
         href="/"
-        className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
+        className="font-sans text-xs text-ink-soft hover:text-ink"
       >
         ← 首页
       </Link>

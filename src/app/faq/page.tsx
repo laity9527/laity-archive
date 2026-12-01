@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 4.3）。可见性口径由 DAL 的 SQL 过滤承担，页面只做渲染
  * - 2026-11-19: V5 Phase 3：页面渲染时自增 FAQ 访问计数（incrementFaqVisit，内存计数不落库）
+ * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -30,7 +31,7 @@ export default async function FaqPage() {
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
       <Link
         href="/"
-        className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
+        className="font-sans text-xs text-ink-soft hover:text-ink"
       >
         ← 返回首页
       </Link>

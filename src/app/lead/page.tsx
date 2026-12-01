@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1.2）。独立公开页（方案 5.2 的 /contact 同源口径，
  *               本阶段按任务清单落地 /lead）
+ * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -27,7 +28,7 @@ export default async function LeadPage() {
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
       <Link
         href="/"
-        className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
+        className="font-sans text-xs text-ink-soft hover:text-ink"
       >
         ← 返回首页
       </Link>
