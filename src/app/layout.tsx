@@ -13,9 +13,10 @@
  *               metadataBase 已就位，相对路径渲染为绝对 URL）
  * - 2026-11-16: 重构 B1-a：body 首子元素插入主题脚本（先定 html[data-theme] 再绘制，消除闪白），
  *               html 加 suppressHydrationWarning（dataset 由脚本在 hydrate 前改写）
+ * - 2026-12-01: Noto Serif SC 改为仓库内 500 字 CJK 子集 + 系统宋体回退，移除 next/font 注入；Inter / JetBrains Mono 不变
  */
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Noto_Serif_SC } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
 import {
@@ -32,14 +33,6 @@ const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
-});
-
-const notoSerifSC = Noto_Serif_SC({
-  subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-noto-serif-sc",
-  display: "swap",
-  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -75,11 +68,7 @@ export const metadata: Metadata = {
   },
 };
 
-const fontVariables = [
-  inter.variable,
-  notoSerifSC.variable,
-  jetbrainsMono.variable,
-].join(" ");
+const fontVariables = [inter.variable, jetbrainsMono.variable].join(" ");
 
 // 首屏主题：localStorage 优先，否则跟随系统。必须是阻塞脚本且在任何内容之前执行，
 // 否则纸白底会先画出来再变暗（闪白）。CSP 的 script-src 已放行 inline

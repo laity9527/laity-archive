@@ -9,6 +9,20 @@
    I006/I014 同源的 ignore 隐患对该目录未来新文件仍在，根治需 .gitignore 否定规则——另记台账。 */
 @source inline("lg:grid lg:grid-cols-[minmax(0,720px)_minmax(0,1fr)] lg:gap-10 lg:mx-0 max-w-[1080px] sm:grid-cols-2 sm:text-right group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4");
 
+/* Phase 5：首屏 500 个高频 CJK 字子集（wght 400 静态实例，86,476B）。
+   Latin 不进此子集，仍由 Inter / JetBrains Mono 承担；unicode-range 只覆盖子集
+   实际包含的非 ASCII 范围，避免纯拉丁文本触发下载。低频字不在子集内时，
+   由下列各家系统宋体逐字回退，不触发全量 CJK webfont。 */
+@font-face {
+  font-family: "Laity Serif SC";
+  src: url("/fonts/noto-serif-sc-firstscreen.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00B7, U+2000-206F, U+2190-21FF, U+2500-257F,
+    U+3000-303F, U+4E00-9FFF, U+FF00-FFEF;
+}
+
 :root {
   --background: #f4f1ec;
   --foreground: #1a1a18;
@@ -50,8 +64,7 @@ html[data-theme="dark"] mark {
   --color-brown: #7a5a3a;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Arial,
     sans-serif;
-  --font-serif: var(--font-noto-serif-sc), "Noto Serif SC",
-    "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --font-serif: "Laity Serif SC", "Songti SC", "SimSun", serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular",
     Consolas, monospace;
 }
@@ -62,8 +75,7 @@ body {
 }
 
 .log-body {
-  font-family: var(--font-noto-serif-sc), "Noto Serif SC",
-    "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  font-family: "Laity Serif SC", "Songti SC", "SimSun", serif;
   font-size: 18px;
   line-height: 1.85;
 }
