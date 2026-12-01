@@ -44,27 +44,25 @@
  *               移动端按 lg 断点折叠筛选，搜索区与结果头按真实盒模型占位；路由根节点限定 scrollbar-gutter: stable，消除桌面滚动条出现导致的 7px 横向位移
  * - 2026-11-25: BT-01 拆分筛选栏/结果头/剩余日志 Suspense，首条 H2 先揭示；搜索片段独立流式，列表查询仍先于 facets
  * - 2026-11-25: BT-05/BT-06 搜索片段改由 DAL 返回，移除页面独立正文查询并保留原 Suspense 边界
+ * - 2026-11-30: Phase 3 提取筛选、结果与 PPR 骨架组件及筛选纯函数；LogBoard、查询顺序和既有 Suspense 契约不变
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { PageHeader } from "@/components/site/SectionHead";
-import { Timeline } from "@/components/trace/Timeline";
+import { LogHallShell, LogsFallback } from "@/components/trace/LogHallFallback";
+import { LogHallFilters, LogHallSearch } from "@/components/trace/LogHallFilters";
+import {
+  parseLogHallFilters,
+  type LogHallSearchParams,
+} from "@/components/trace/LogHallModel";
+import { LogHallResults, LogSnippets } from "@/components/trace/LogHallResults";
 import { LOGS_HALL_DESCRIPTION } from "@/lib/evidence-constants";
-import { ID_PATTERN, pickParam } from "@/lib/forms";
-import { highlightSegments } from "@/lib/highlight";
 import {
   getLogFacets,
   getLogList,
   searchLogsLimited,
-  type LogFacets,
-  type LogListItem,
   type LogSearchSnippets,
-  type LogSort,
 } from "@/lib/logs";
-import { parseSort } from "@/lib/sort-preference";
-import { isTopicKey, topicLabel, type TopicKey } from "@/lib/topics";
 
 export const metadata: Metadata = {
   title: "开发日志",
@@ -72,46 +70,15 @@ export const metadata: Metadata = {
 };
 
 type LogsPageProps = {
-  searchParams: Promise<{
-    project?: string | string[];
-    tag?: string | string[];
-    topic?: string | string[];
-    q?: string | string[];
-    sort?: string | string[];
-    cursor?: string | string[];
-  }>;
+  searchParams: Promise<LogHallSearchParams>;
 };
 
-function logsHref(params: {
-  project?: string;
-  tag?: string;
-  topic?: string;
-  q?: string;
-  sort?: LogSort;
-  cursor?: string;
-}) {
-  const search = new URLSearchParams();
-  if (params.project) search.set("project", params.project);
-  if (params.tag) search.set("tag", params.tag);
-  if (params.topic) search.set("topic", params.topic);
-  if (params.q) search.set("q", params.q);
-  if (params.sort === "published") search.set("sort", "published");
-  if (params.cursor) search.set("cursor", params.cursor);
-  const query = search.toString();
-  return query ? `/logs?${query}` : "/logs";
-}
-
-// cursor 来自 URL：只接受库 id 形状（cuid 小写字母数字），非法值按首屏处理，
-// 避免把脏值送进 Prisma 的 cursor
-function parseCursor(value: string | undefined) {
-  return value && ID_PATTERN.test(value) ? value : undefined;
-}
-
-function filterClass(active: boolean) {
-  // 未选中也留一条透明下边线，否则选中态与 hover 会让文字基线跳 1px
-  return active
-    ? "inline-flex min-h-[32px] items-center border-b border-ink text-ink"
-    : "inline-flex min-h-[32px] items-center border-b border-transparent text-ink-soft hover:border-ink hover:text-ink";
+function LogSnippetBoundary({ snippets }: { snippets: LogSearchSnippets }) {
+  return (
+    <Suspense fallback={null}>
+      <LogSnippets snippets={snippets} />
+    </Suspense>
+  );
 }
 
 async function LogBoard({ searchParams }: LogsPageProps) {
@@ -119,30 +86,17 @@ async function LogBoard({ searchParams }: LogsPageProps) {
   // 否则壳里只有 fallback，内容以隐藏段下发却不会被揭示（实测：/logs 永远停在骨架）
   await connection();
 
-  const { project, tag, topic, q, sort: rawSort, cursor: rawCursor } = await searchParams;
-  const projectFilter = pickParam(project);
-  const tagFilter = pickParam(tag);
-  const rawTopic = pickParam(topic);
-  // 主题 key 来自 URL：只接受 topics.ts 里登记的 8 个值，脏值按未筛选处理
-  const topicFilter: TopicKey | undefined =
-    rawTopic && isTopicKey(rawTopic) ? rawTopic : undefined;
-  const qFilter = pickParam(q);
-  const cursor = parseCursor(pickParam(rawCursor));
+  const rawSearchParams = await searchParams;
+  const {
+    projectFilter,
+    tagFilter,
+    topicFilter,
+    qFilter,
+    sortFilter,
+    cursor,
+  } = parseLogHallFilters(rawSearchParams);
 
-  // 排序只认两个值：不传 / 非法都回落 decided（按“哪天做的决策”），与首页“最新日志”口径区分
-  // 排序偏好由 proxy 层处理：带 ?sort= 时它顺手写 cookie，不带时若有偏好会 307 补上 sort，
-  // 所以这里只需要解析 URL（单一入口，页面不管 cookie）
-  const sortFilter: LogSort = parseSort(pickParam(rawSort));
-
-  // 站内链接统一带当前排序，避免点筛选后顺序被悄悄重置
-  const logsHrefWithSort = (params: {
-    project?: string;
-    tag?: string;
-    topic?: string;
-    q?: string;
-    cursor?: string;
-  }) => logsHref({ ...params, sort: sortFilter });
-
+  // 列表先返回，首条日志可先揭示；facets 在列表完成后才启动，保持原有串行查询顺序。
   const page = qFilter
     ? await searchLogsLimited({
         q: qFilter,
@@ -159,691 +113,50 @@ async function LogBoard({ searchParams }: LogsPageProps) {
         sort: sortFilter,
         cursor,
       });
-  const items = page.items;
-
-  // 列表先返回，首条日志可先揭示；facets 在列表完成后才启动，保持原有串行查询顺序。
   const facetsPromise = getLogFacets();
   const hasFilter = Boolean(projectFilter || tagFilter || topicFilter || qFilter);
   const activeFilterCount = [projectFilter, tagFilter, topicFilter, qFilter].filter(Boolean).length;
 
-  // 激活筛选摘要：每一项都能单独撤掉，撤掉时保留其它条件
-  const activeChipsFor = (projectOptions: LogFacets["projects"]) => {
-    const activeChips: { key: string; label: string; href: string }[] = [];
-
-    if (projectFilter) {
-      const name =
-        projectOptions.find((item) => item.slug === projectFilter)?.name ??
-        projectFilter;
-      activeChips.push({
-        key: "project",
-        label: `项目：${name}`,
-        href: logsHrefWithSort({ tag: tagFilter, topic: topicFilter, q: qFilter }),
-      });
-    }
-
-    if (topicFilter) {
-      activeChips.push({
-        key: "topic",
-        label: `主题：${topicLabel(topicFilter)}`,
-        href: logsHrefWithSort({
-          project: projectFilter,
-          tag: tagFilter,
-          q: qFilter,
-        }),
-      });
-    }
-
-    if (tagFilter) {
-      activeChips.push({
-        key: "tag",
-        label: `标签：${tagFilter}`,
-        href: logsHrefWithSort({
-          project: projectFilter,
-          topic: topicFilter,
-          q: qFilter,
-        }),
-      });
-    }
-
-    if (qFilter) {
-      activeChips.push({
-        key: "q",
-        label: `关键词：${qFilter}`,
-        href: logsHrefWithSort({
-          project: projectFilter,
-          tag: tagFilter,
-          topic: topicFilter,
-        }),
-      });
-    }
-
-    return activeChips;
-  };
-
-  const renderRail = (facets: LogFacets) => {
-    const projectOptions = facets.projects;
-    const tagOptions = facets.tags;
-    const totalLogs = projectOptions.reduce((sum, item) => sum + item.count, 0);
-
-    const tagChip = (item: string) => (
-    <Link
-      key={item}
-      href={logsHrefWithSort({
-        project: projectFilter,
-        // 点单标签时清掉主题：两者是不同层级的同一维度，叠在一起会得到空集
-        tag: tagFilter === item ? undefined : item,
-        q: qFilter,
-      })}
-      aria-current={tagFilter === item ? "true" : undefined}
-      className={filterClass(tagFilter === item)}
-    >
-      {item}
-    </Link>
-  );
-
-  // 当前项：棕左线 + 墨字——与详情页目录右栏同一套“当前项”语言；
-  // 未选中留一条透明左线，避免 hover 时文字横向跳动
-  const railLabel = (active: boolean) =>
-    active
-      ? "border-l-2 border-brown pl-3 text-ink"
-      : "border-l-2 border-transparent pl-3 text-ink-soft hover:border-ink hover:text-ink";
-
   return (
-    <nav aria-label="日志筛选">
-      <div>
-        <div className="mb-3 font-mono text-xs tracking-[0.18em] text-ink-soft">
-          项目
-        </div>
-        <ul className="space-y-1.5">
-          <li>
-            <Link
-              href={logsHrefWithSort({
-                tag: tagFilter,
-                topic: topicFilter,
-                q: qFilter,
-              })}
-              aria-current={!projectFilter ? "true" : undefined}
-              className="flex min-h-[36px] items-center justify-between gap-3 py-1 text-xs max-lg:min-h-[40px]"
-            >
-              <span className={railLabel(!projectFilter)}>全部</span>
-              <span className="font-mono text-xs text-ink-soft">
-                {totalLogs}
-              </span>
-            </Link>
-          </li>
-          {projectOptions.map(({ slug, name, count }) => (
-            <li key={slug}>
-              <Link
-                href={logsHrefWithSort({
-                  project: projectFilter === slug ? undefined : slug,
-                  tag: tagFilter,
-                  topic: topicFilter,
-                  q: qFilter,
-                })}
-                aria-current={projectFilter === slug ? "true" : undefined}
-                className="flex min-h-[36px] items-center justify-between gap-3 py-1 text-xs max-lg:min-h-[40px]"
-              >
-                <span className={railLabel(projectFilter === slug)}>
-                  {name}
-                </span>
-                <span className="font-mono text-xs text-ink-soft">
-                  {count}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mt-7 border-t border-hairline pt-4">
-        <div className="mb-3 font-mono text-xs tracking-[0.18em] text-ink-soft">
-          主题
-        </div>
-        <ul className="space-y-1.5">
-          <li>
-            <Link
-              href={logsHrefWithSort({
-                project: projectFilter,
-                tag: tagFilter,
-                q: qFilter,
-              })}
-              aria-current={!topicFilter ? "true" : undefined}
-              className="flex min-h-[36px] items-center justify-between gap-3 py-1 text-xs max-lg:min-h-[40px]"
-            >
-              <span className={railLabel(!topicFilter)}>全部主题</span>
-              <span className="font-mono text-xs text-ink-soft">
-                {totalLogs}
-              </span>
-            </Link>
-          </li>
-          {facets.topics.map((item) => (
-            <li key={item.key}>
-              <Link
-                href={logsHrefWithSort({
-                  project: projectFilter,
-                  // 点主题时清掉单标签：主题是标签的上层，叠着查会互相收窄
-                  topic: topicFilter === item.key ? undefined : item.key,
-                  q: qFilter,
-                })}
-                aria-current={topicFilter === item.key ? "true" : undefined}
-                className="flex min-h-[36px] items-center justify-between gap-3 py-1 text-xs max-lg:min-h-[40px]"
-              >
-                <span className={railLabel(topicFilter === item.key)}>
-                  {item.label}
-                </span>
-                <span className="font-mono text-xs text-ink-soft">
-                  {item.count}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mt-7 border-t border-hairline pt-4">
-        <div className="mb-3 font-mono text-xs tracking-[0.18em] text-ink-soft">
-          标签
-        </div>
-        {tagFilter && (
-          <p className="mb-2 text-xs">
-            <Link
-              href={logsHrefWithSort({
-                project: projectFilter,
-                topic: topicFilter,
-                q: qFilter,
-              })}
-              className="border-b border-ink text-ink"
-            >
-              {tagFilter} ×
-            </Link>
-          </p>
-        )}
-        <details className="group">
-          <summary className="cursor-pointer list-none font-mono text-xs text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
-            <span className="group-open:hidden">全部 {tagOptions.length} 个标签 →</span>
-            <span className="hidden group-open:inline">收起标签 ↑</span>
-          </summary>
-          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">
-            {tagOptions.map(tagChip)}
-          </div>
-        </details>
-      </div>
-
-      {hasFilter && (
-        <Link
-          href="/logs"
-          className="mt-7 inline-block border-b border-ink text-xs text-ink"
-        >
-          清除全部筛选 ×
-        </Link>
-      )}
-    </nav>
-  );
-  };
-
-  const renderLogRow = (log: LogListItem & { snippets?: LogSearchSnippets }) => (
-    <li
-      key={log.id}
-      className="flex flex-col gap-6 border-b border-hairline py-8 md:flex-row md:gap-10"
-    >
-      <Timeline
-        beforeDate={log.beforeDate}
-        afterDate={log.afterDate}
+    <>
+      <LogHallSearch
+        projectFilter={projectFilter}
+        tagFilter={tagFilter}
+        topicFilter={topicFilter}
+        qFilter={qFilter}
       />
-      <article className="flex-1">
-        <p className="font-mono text-xs tracking-[0.1em] text-ink-soft">
-          {log.project.name}
-        </p>
-        <h2 className="mt-2 text-xl font-medium">
-          <Link
-            href={`/u/${log.user.handle}/logs/${log.slug}`}
-            className="hover:underline hover:decoration-1 hover:underline-offset-4"
-          >
-            {qFilter
-              ? highlightSegments(log.title, qFilter).map(
-                  (seg, i) =>
-                    seg.match ? (
-                      <mark key={i}>{seg.text}</mark>
-                    ) : (
-                      seg.text
-                    ),
-                )
-              : log.title}
-          </Link>
-        </h2>
-        {log.lessonLearned && (
-          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-soft">
-            {log.lessonLearned}
-          </p>
-        )}
-        {log.tags.length > 0 && (
-          <p className="mt-3 font-mono text-xs text-ink-soft">
-            {log.tags.map((item, i) => (
-              <span key={item}>
-                {i > 0 && " · "}
-                <Link
-                  href={`/tags/${encodeURIComponent(item)}`}
-                  className="hover:text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
-                >
-                  {item}
-                </Link>
-              </span>
-            ))}
-          </p>
-        )}
-        {log.snippets && (
-          <Suspense fallback={null}>
-            <LogSnippets snippets={log.snippets} />
-          </Suspense>
-        )}
-      </article>
-    </li>
-  );
-
-  return (
-    <>
-      <form method="get" className="mb-6 flex items-baseline gap-3">
-        <label
-          htmlFor="log-search"
-          className="sr-only"
-        >
-          搜索
-        </label>
-        <input
-          id="log-search"
-          type="search"
-          name="q"
-          defaultValue={qFilter}
-          placeholder="搜索标题、正文或标签"
-          className="min-w-0 max-w-[420px] flex-1 border-b border-hairline bg-transparent py-1 font-sans text-sm text-ink"
-          aria-label="搜索日志"
-        />
-        <input type="hidden" name="project" value={projectFilter ?? ""} />
-        <input type="hidden" name="tag" value={tagFilter ?? ""} />
-        <input type="hidden" name="topic" value={topicFilter ?? ""} />
-        <button
-          type="submit"
-          className="border-b border-ink font-sans text-sm text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
-        >
-          搜索 →
-        </button>
-      </form>
-
       <div className="grid gap-10 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12">
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <details className="group border-y border-hairline py-3 lg:hidden">
-            <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 font-sans text-xs text-ink [&::-webkit-details-marker]:hidden">
-              <span>
-                筛选
-                {activeFilterCount > 0 ? ` · ${activeFilterCount} 项` : ""}
-              </span>
-              <span className="font-mono text-xs text-ink-soft group-open:hidden">
-                展开
-              </span>
-              <span className="hidden font-mono text-xs text-ink-soft group-open:inline">
-                收起
-              </span>
-            </summary>
-            <div className="mt-5">
-              <Suspense fallback={<LogRailFallback />}>
-                {facetsPromise.then(renderRail)}
-              </Suspense>
-            </div>
-          </details>
-          <div className="hidden lg:block">
-            <Suspense fallback={<LogRailFallback />}>
-              {facetsPromise.then(renderRail)}
-            </Suspense>
-          </div>
-        </aside>
-
-        <div className="min-w-0">
-          <Suspense fallback={<LogResultHeaderFallback />}>
-            {facetsPromise.then((facets) => {
-              const projectOptions = facets.projects;
-              const totalLogs = projectOptions.reduce((sum, item) => sum + item.count, 0);
-              const activeChips = activeChipsFor(projectOptions);
-              return (
-          <div className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-2 border-b border-hairline pb-3 text-xs text-ink-soft">
-            <span className="font-sans text-xs text-ink-soft">
-              {hasFilter ? `本页 ${items.length} 条` : `共 ${totalLogs} 条`}
-              {page.nextCursor && (
-                <span className="ml-2 font-mono text-xs text-ink-soft">
-                  还有下一页
-                </span>
-              )}
-            </span>
-            <span className="ml-auto flex items-baseline gap-3 font-sans text-xs">
-              <span className="text-ink-soft">排序</span>
-              <Link
-                href={logsHref({
-                  project: projectFilter,
-                  tag: tagFilter,
-                  topic: topicFilter,
-                  q: qFilter,
-                  sort: "decided",
-                })}
-                aria-current={sortFilter === "decided" ? "true" : undefined}
-                className={
-                  sortFilter === "decided"
-                    ? "inline-flex min-h-[32px] items-center border-b border-ink text-ink"
-                    : "border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"
-                }
-              >
-                判断时间
-              </Link>
-              <Link
-                href={logsHref({
-                  project: projectFilter,
-                  tag: tagFilter,
-                  topic: topicFilter,
-                  q: qFilter,
-                  sort: "published",
-                })}
-                aria-current={sortFilter === "published" ? "true" : undefined}
-                className={
-                  sortFilter === "published"
-                    ? "inline-flex min-h-[32px] items-center border-b border-ink text-ink"
-                    : "border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"
-                }
-              >
-                发布时间
-              </Link>
-            </span>
-            {activeChips.map((chip) => (
-              <Link
-                key={chip.key}
-                href={chip.href}
-                className="border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"
-              >
-                {chip.label} ×
-              </Link>
-            ))}
-            {activeChips.length > 0 && (
-              <Link
-                href="/logs"
-                className="ml-auto border-b border-ink text-ink"
-              >
-                清除全部 ×
-              </Link>
-            )}
-          </div>
-              );
-            })}
-          </Suspense>
-
-          {items.length === 0 ? (
-            <Suspense fallback={null}>
-              {facetsPromise.then((facets) => {
-                const totalLogs = facets.projects.reduce((sum, item) => sum + item.count, 0);
-                return (
-            <div>
-              {qFilter ? (
-                <>
-                  <p className="font-sans text-sm text-ink-soft">
-                    没有找到包含「
-                    <code className="font-mono">{qFilter}</code>」的日志
-                  </p>
-                  <Link
-                    href={logsHrefWithSort({
-                      project: projectFilter,
-                      tag: tagFilter,
-                      topic: topicFilter,
-                    })}
-                    className="mt-5 inline-block border-b border-ink font-sans text-xs text-ink"
-                  >
-                    清除搜索，看全部日志 →
-                  </Link>
-                </>
-              ) : projectFilter || tagFilter || topicFilter ? (
-                <>
-                  <p className="font-sans text-sm text-ink-soft">
-                    没有符合条件的日志
-                  </p>
-                  <Link
-                    href="/logs"
-                    className="mt-5 inline-block border-b border-ink font-sans text-xs text-ink"
-                  >
-                    清除筛选，看全部日志 →
-                  </Link>
-                </>
-              ) : (
-                <p className="font-sans text-sm text-ink-soft">还没有日志</p>
-              )}
-
-              {/* 空态出口：只把人送回原点是不够的，再给"换一条路径找"——标签与年月两条横切面。
-                  库本身为空时不渲染，避免指向两个同样空的页面 */}
-              {totalLogs > 0 && (
-                <p className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-hairline pt-4 font-sans text-xs">
-                  <span className="text-ink-soft">换一条路径找</span>
-                  <Link href="/tags" className="border-b border-ink text-ink">
-                    按标签看 →
-                  </Link>
-                  <Link href="/archive" className="border-b border-ink text-ink">
-                    按年月看 →
-                  </Link>
-                </p>
-              )}
-            </div>
-                );
-              })}
-            </Suspense>
-          ) : (
-            <ul className="@container border-t border-ink">
-              {renderLogRow(items[0])}
-              <Suspense fallback={null}>
-                {Promise.resolve().then(() => items.slice(1).map(renderLogRow))}
-              </Suspense>
-            </ul>
-          )}
-
-          {page.nextCursor && (
-            <nav className="mt-12 flex justify-end border-t border-hairline pt-6">
-              <Link
-                href={logsHrefWithSort({
-                  project: projectFilter,
-                  tag: tagFilter,
-                  topic: topicFilter,
-                  q: qFilter,
-                  cursor: page.nextCursor,
-                })}
-                className="border-b border-ink font-mono text-xs text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
-              >
-                下一页 →
-              </Link>
-            </nav>
-          )}
-        </div>
+        <LogHallFilters
+          facetsPromise={facetsPromise}
+          projectFilter={projectFilter}
+          tagFilter={tagFilter}
+          topicFilter={topicFilter}
+          qFilter={qFilter}
+          sortFilter={sortFilter}
+          activeFilterCount={activeFilterCount}
+          hasFilter={hasFilter}
+        />
+        <LogHallResults
+          facetsPromise={facetsPromise}
+          page={page}
+          projectFilter={projectFilter}
+          tagFilter={tagFilter}
+          topicFilter={topicFilter}
+          qFilter={qFilter}
+          sortFilter={sortFilter}
+          renderSnippets={LogSnippetBoundary}
+        />
       </div>
     </>
-  );
-}
-
-async function LogSnippets({ snippets }: { snippets: LogSearchSnippets }) {
-  // 保留 BT-01 的独立流式边界；片段已在 DAL 生成，这里只让出一次渲染调度。
-  await Promise.resolve();
-  const snippetRow = (label: string, snip: LogSearchSnippets["before"]) => {
-    if (!snip) return null;
-
-    return (
-      <p className="mt-3 font-sans text-sm leading-relaxed text-ink">
-        <span className="font-mono text-xs tracking-[0.2em] text-ink-soft">
-          {label}
-        </span>{" "}
-        {snip.leadingEllipsis && "…"}
-        {snip.segments.map((seg, i) =>
-          seg.match ? <mark key={i}>{seg.text}</mark> : seg.text,
-        )}
-        {snip.trailingEllipsis && "…"}
-      </p>
-    );
-  };
-
-  return (
-    <>
-      {snippetRow("BEFORE", snippets.before)}
-      {snippetRow("AFTER", snippets.after)}
-    </>
-  );
-}
-
-function LogRailFallback() {
-  return (
-    <div aria-hidden className="space-y-7">
-      <div className="space-y-1.5">
-        {Array.from({ length: 8 }).map((_, index) => (
-          <div
-            key={index}
-            className="flex min-h-[36px] items-center justify-between gap-3 py-1"
-          >
-            <div className="h-px w-24 bg-hairline" />
-            <div className="h-px w-6 bg-hairline" />
-          </div>
-        ))}
-      </div>
-      <div className="border-t border-hairline pt-4">
-        <div className="mb-3 h-px w-16 bg-hairline" />
-        <div className="space-y-1.5">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div
-              key={index}
-              className="flex min-h-[36px] items-center justify-between gap-3 py-1"
-            >
-              <div className="h-px w-20 bg-hairline" />
-              <div className="h-px w-6 bg-hairline" />
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="border-t border-hairline pt-4">
-        <div className="h-px w-16 bg-hairline" />
-        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-px w-16 bg-hairline" />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function LogResultHeaderFallback() {
-  return (
-    <div
-      aria-hidden
-      className="mb-5 flex h-[45px] items-baseline gap-4 border-b border-hairline pb-3"
-    >
-      <div className="h-px w-20 bg-hairline" />
-      <div className="ml-auto h-px w-32 bg-hairline" />
-    </div>
-  );
-}
-
-function LogsFallback() {
-  return (
-    <div role="status" aria-live="polite">
-      <span className="sr-only">加载中…</span>
-      <div aria-hidden className="mb-6 flex items-baseline gap-3">
-        <div className="h-[29px] w-[420px] max-w-full flex-1 border-b border-hairline" />
-        <div className="h-[21px] w-14 border-b border-ink" />
-      </div>
-      <div
-        aria-hidden
-        className="grid gap-10 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12"
-      >
-        <aside>
-          <div className="border-y border-hairline py-3 lg:hidden">
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="h-4 w-12 bg-hairline" />
-              <div className="h-4 w-8 bg-hairline" />
-            </div>
-          </div>
-          <div className="hidden space-y-7 lg:block">
-            <div className="space-y-1.5">
-              {Array.from({ length: 8 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="flex min-h-[36px] items-center justify-between gap-3 py-1"
-                >
-                  <div className="h-px w-24 bg-hairline" />
-                  <div className="h-px w-6 bg-hairline" />
-                </div>
-              ))}
-            </div>
-            <div className="border-t border-hairline pt-4">
-              <div className="mb-3 h-px w-16 bg-hairline" />
-              <div className="space-y-1.5">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="flex min-h-[36px] items-center justify-between gap-3 py-1"
-                  >
-                    <div className="h-px w-20 bg-hairline" />
-                    <div className="h-px w-6 bg-hairline" />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="border-t border-hairline pt-4">
-              <div className="h-px w-16 bg-hairline" />
-              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <div key={index} className="h-px w-16 bg-hairline" />
-                ))}
-              </div>
-            </div>
-          </div>
-        </aside>
-        <div className="min-w-0">
-          <div className="mb-5 flex h-[45px] items-baseline gap-4 border-b border-hairline pb-3">
-            <div className="h-px w-20 bg-hairline" />
-            <div className="ml-auto h-px w-32 bg-hairline" />
-          </div>
-          <div className="@container border-t border-ink">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div
-                key={index}
-                className="flex flex-col gap-6 border-b border-hairline py-8 md:flex-row md:gap-10"
-              >
-                <div className="w-full shrink-0 space-y-6 @[36rem]:w-[200px]">
-                  <div className="space-y-2">
-                    <div className="h-px w-16 bg-hairline" />
-                    <div className="h-px w-28 bg-hairline" />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-px w-16 bg-hairline" />
-                    <div className="h-px w-28 bg-hairline" />
-                  </div>
-                </div>
-                <div className="flex-1 space-y-3">
-                  <div className="h-px w-24 bg-hairline" />
-                  <div className="h-px w-3/4 bg-hairline" />
-                  <div className="h-px w-full bg-hairline" />
-                  <div className="h-px w-2/3 bg-hairline" />
-                  <div className="h-px w-40 bg-hairline" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 
 export default function LogsPage({ searchParams }: LogsPageProps) {
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="logs-route mx-auto max-w-[1200px] px-6 py-16 max-md:py-10"
-    >
-      <style>{`html:has(.logs-route){scrollbar-gutter:stable;}`}</style>
-      <PageHeader className="mb-10" title="开发日志"
-        action={<Link href="/archive" className="border-b border-transparent text-xs text-ink-soft hover:border-ink hover:text-ink">按年月归档 →</Link>} />
+    <LogHallShell>
       <Suspense fallback={<LogsFallback />}>
         <LogBoard searchParams={searchParams} />
       </Suspense>
-    </main>
+    </LogHallShell>
   );
 }

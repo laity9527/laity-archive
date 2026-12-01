@@ -6,9 +6,10 @@
  * 创建日期：2026-11-18
  * 修改记录：
  * - 2026-11-18: hash 形态校验改走 isContentHash（单源）
- * - 2026-11-18: 初始创建（V5 Phase 1，契约见 docs/openapi.yaml）。错误文案经 error-text.ts 单源；
+ * - 2026-11-18: 初始创建（V5 Phase 1，契约见 docs/contracts/openapi.yaml）。错误文案经 error-text.ts 单源；
  *               响应头 no-store + noindex，不进任何缓存
  * - 2026-11-26: FORM-RISK-08：非法摘要改用 VERIFY_002，不再复用日志 VAL_001
+ * - 2026-11-30: 契约路径由 docs/openapi.yaml 迁移至 docs/contracts/openapi.yaml
  */
 import { NextResponse } from "next/server";
 import { connection } from "next/server";

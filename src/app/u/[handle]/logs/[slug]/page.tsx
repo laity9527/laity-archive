@@ -36,21 +36,16 @@
  *               listPublishedVersions 版本号末位），零新增 Prisma 查询
  * - 2026-11-23: 质量加固 Phase 前台复测：main 容器补 tabIndex={-1}（与后台 a11y 二期 L4 同口径），
  *               供「跳到正文」跳转链接激活后程序化交还焦点
+ * - 2026-11-30: Phase 3 组件拆分：文章头部/正文、证据栏、相邻/相关/反链提取为 server components；
+ *               查询、版本选择、JSON-LD 与核验计算留在本页，DOM 与 props 口径不变
+ * - 2026-11-30: Phase 4 查询收口：listPublishedVersions 改传本页已取回的 log.id（签名 slug,handle → logId），
+ *               去掉其内部 findFirst 取 id 的往返；调用顺序与 DOM 不变，正常视图 Prisma 调用合计 6→5
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArticleTocPanel,
-  ArticleTocRail,
-  type TocGroup,
-} from "@/components/trace/ArticleToc";
-import { Breadcrumbs } from "@/components/site/Breadcrumbs";
-import { EvidencePanel, Stamp } from "@/components/trace/Seal";
-import { SectionHead } from "@/components/site/SectionHead";
-import { Timeline } from "@/components/trace/Timeline";
-import { VerifyPanel } from "@/components/trace/VerifyPanel";
-import { ZoomableArticle } from "@/components/trace/ZoomableArticle";
+import { ArticleTocRail, type TocGroup } from "@/components/trace/ArticleToc";
+import { LogDetailArticle } from "@/components/trace/LogDetailArticle";
+import { LogDetailRailEvidence } from "@/components/trace/LogDetailEvidence";
 import { CANONICAL_RULES_TEXT } from "@/lib/canonical-hash";
 import {
   getLogBacklinks,
@@ -59,7 +54,6 @@ import {
   getSafeLogBySlug,
   listPublishedVersions,
 } from "@/lib/logs";
-import { Markdown } from "@/lib/markdown";
 import { estimateReadingMinutes } from "@/lib/reading-time";
 import { siteName, siteUrl } from "@/lib/site";
 import { extractToc } from "@/lib/toc";
@@ -159,7 +153,9 @@ export default async function LogDetailPage({
         gitTag: null,
         verdict: log.verdict,
       };
-  const versions = await listPublishedVersions(slug, handle);
+  // Phase 4：版本清单直接按 getSafeLogBySlug 已取回的 log.id 查询，不再传 slug/handle 触发函数内部的
+  // findFirst 取 id 往返；versions 恒为数组，?? [] 仅作类型兜底，行形状与排序不变
+  const versions = await listPublishedVersions(log.id);
   const versionNumbers = (versions ?? []).map((item) => item.version).sort((a, b) => a - b);
 
   // B2：前后篇与相关阅读共用一次列表查询；阅读时长是纯函数，不碰数据库
@@ -290,274 +286,34 @@ export default async function LogDetailPage({
             : undefined
         }
       >
-        <article
-          className={
-            hasRail
-              ? "mx-auto w-full max-w-[720px] lg:mx-0"
-              : "mx-auto w-full max-w-[720px]"
-          }
-        >
-          <Breadcrumbs
-            items={[
-              { label: "档案", href: "/" },
-              { label: "开发日志", href: "/logs" },
-              {
-                label: log.project.name,
-                href: `/u/${handle}/projects/${log.project.slug}`,
-              },
-              // 末项=当前页，但截断到 20 字：完整标题紧挨 H1 会重复，长标题还会把面包屑撑成两行
-              {
-                label:
-                  view.title.length > 20
-                    ? `${view.title.slice(0, 20)}…`
-                    : view.title,
-              },
-            ]}
-          />
-
-          <header className="mt-3 pb-5 rule-double">
-            <h1 className="text-[32px] font-medium leading-[1.2] tracking-tight max-md:text-[30px]">
-              {view.title}
-            </h1>
-            <div className="@container mt-3">
-              <Timeline
-                beforeDate={log.beforeDate}
-                afterDate={log.afterDate}
-                variant="inline"
-              />
-            </div>
-            {(view.tags.length > 0 || minutes > 0 || context.seriesInfo) && (
-              <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                {log.tags.length > 0 && (
-                  <p className="font-mono text-xs text-ink-soft">
-                    {view.tags.map((item, i) => (
-                      <span key={item}>
-                        {i > 0 && " · "}
-                        <Link href={`/tags/${encodeURIComponent(item)}`} className="hover:text-ink hover:underline hover:decoration-1 hover:underline-offset-4">{item}</Link>
-                      </span>
-                    ))}
-                  </p>
-                )}
-                {minutes > 0 && (
-                  <p className="font-sans text-xs text-ink-soft">约 <span className="font-mono">{minutes}</span> 分钟读完</p>
-                )}
-                {context.seriesInfo && (
-                  <p className="font-sans text-xs text-ink-soft">
-                    系列 ·{" "}
-                    <Link href={`/u/${handle}/series/${encodeURIComponent(context.seriesInfo.name)}`} className="text-ink hover:underline hover:decoration-1 hover:underline-offset-4">{context.seriesInfo.name}</Link>{" "}
-                    · 第 <span className="font-mono">{context.seriesInfo.position}</span> / <span className="font-mono">{context.seriesInfo.total}</span> 篇
-                  </p>
-                )}
-              </div>
-            )}
-          </header>
-
-          {view.version !== undefined && (
-            <div className="mt-6 border border-brown px-4 py-2 font-sans text-xs text-ink">
-              当前显示第 <span className="font-mono">v{view.version}</span> 版（历史发布快照）。
-              <Link href={logPath} className="ml-3 border-b border-brown text-brown">
-                返回当前版
-              </Link>
-            </div>
-          )}
-
-          <ZoomableArticle>
-            <section className="mt-6">
-              <SectionHead index="01" title="BEFORE" mono />
-              <div className="mt-6">
-                <Markdown
-                  source={view.beforeContent}
-                  tocIdPrefix={showToc ? "before" : undefined}
-                  logLinks={logLinks}
-                />
-              </div>
-            </section>
-
-            {evidence && (
-              <div className="mt-8 lg:hidden print:hidden">
-                <EvidencePanel
-                  variant="mobile"
-                  contentHash={evidence.contentHash}
-                  publishedAt={evidence.publishedAt}
-                  sourceCommitSha={log.sourceCommitSha}
-                  repoUrl={log.project.repoUrl}
-                  title={view.title}
-                  path={logPath}
-                  version={evidence.version}
-                  hashVersion={evidence.hashVersion}
-                  gitSha={evidence.gitSha}
-                  gitTag={evidence.gitTag}
-                  verdict={evidence.verdict}
-                  versions={versionNumbers}
-                />
-                {verify && (
-                  <div className="mt-4">
-                    <VerifyPanel {...verify} />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {showToc && <ArticleTocPanel groups={tocGroups} />}
-
-            {view.afterContent && (
-              <section className="mt-16">
-                <SectionHead index="02" title="AFTER" mono />
-                <div className="mt-6">
-                  <Markdown
-                    source={view.afterContent}
-                    tocIdPrefix={showToc ? "after" : undefined}
-                    logLinks={logLinks}
-                  />
-                </div>
-              </section>
-            )}
-
-            {view.lessonLearned && (
-              <section className="mt-16">
-                <SectionHead
-                  index={view.afterContent ? "03" : "02"}
-                  title="经验总结"
-                />
-                <blockquote className="mt-6 border-l-2 border-brown pl-5">
-                  <Markdown source={view.lessonLearned} logLinks={logLinks} />
-                </blockquote>
-              </section>
-            )}
-          </ZoomableArticle>
-
-          {log.isAiAssisted && (
-            <p className="mt-10 font-mono text-[10px] text-ink-soft">
-              [ AI 辅助生成 · 作者审校 ]
-            </p>
-          )}
-
-          {evidence ? (
-            <Stamp publishedAt={evidence.publishedAt} />
-          ) : (
-            // 前台只渲染已发布日志，走到这里说明摘要字段缺失——宁可显式告警，也不能"安静地没有印章"
-            <div className="mt-16 border border-ink p-5 font-mono text-[11px] leading-relaxed text-ink">
-              <p className="tracking-[0.2em]">摘要缺失</p>
-              <p className="mt-3 text-ink-soft">
-                这条日志已发布，但库中缺少正文摘要或发布时间记录，因此无法核对内容是否被改动。
-                请在后台重新发布一次补齐；缺失期间，本页不构成内容未被篡改的证明。
-              </p>
-            </div>
-          )}
-
-          {(context.older || context.newer) && (
-            <nav
-              aria-label="相邻日志"
-              className="no-print mt-10 grid gap-6 border-t border-ink pt-6 sm:grid-cols-2"
-            >
-              {context.older ? (
-                <Link
-                  href={`/u/${handle}/logs/${context.older.slug}`}
-                  className="group block"
-                >
-                  <span className="font-mono text-xs tracking-[0.16em] text-ink-soft">
-                    ← 上一篇
-                  </span>
-                  <span className="mt-1 block text-sm font-medium group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
-                    {context.older.title}
-                  </span>
-                </Link>
-              ) : (
-                <span aria-hidden />
-              )}
-
-              {context.newer ? (
-                <Link
-                  href={`/u/${handle}/logs/${context.newer.slug}`}
-                  className="group block sm:text-right"
-                >
-                  <span className="font-mono text-xs tracking-[0.16em] text-ink-soft">
-                    下一篇 →
-                  </span>
-                  <span className="mt-1 block text-sm font-medium group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
-                    {context.newer.title}
-                  </span>
-                </Link>
-              ) : (
-                <span aria-hidden />
-              )}
-            </nav>
-          )}
-
-          {context.related.length > 0 && (
-            <section className="no-print mt-10 border-t border-hairline pt-5">
-              <h2 className="font-mono text-xs tracking-[0.18em] text-ink-soft">
-                {relatedLabel}
-              </h2>
-              <ul className="mt-2">
-                {context.related.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-hairline py-2.5"
-                  >
-                    <Link
-                      href={`/u/${handle}/logs/${item.slug}`}
-                      className="text-sm hover:underline hover:decoration-1 hover:underline-offset-4"
-                    >
-                      {item.title}
-                    </Link>
-                    <span className="font-mono text-[10px] text-ink-soft">
-                      {item.beforeDate.toISOString().slice(0, 10)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {backlinks.length > 0 && (
-            <section className="no-print mt-10 border-t border-hairline pt-5">
-              <h2 className="font-mono text-[9px] tracking-[0.18em] text-ink-soft">
-                被引用
-              </h2>
-              <ul className="mt-2">
-                {backlinks.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-hairline py-2.5"
-                  >
-                    <Link
-                      href={`/u/${handle}/logs/${item.slug}`}
-                      className="text-sm hover:underline hover:decoration-1 hover:underline-offset-4"
-                    >
-                      {item.title}
-                    </Link>
-                    <span className="font-mono text-[10px] text-ink-soft">
-                      {item.beforeDate.toISOString().slice(0, 10)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </article>
+        <LogDetailArticle
+          handle={handle}
+          log={log}
+          view={view}
+          context={context}
+          minutes={minutes}
+          logLinks={logLinks}
+          logPath={logPath}
+          tocGroups={tocGroups}
+          showToc={showToc}
+          evidence={evidence}
+          versionNumbers={versionNumbers}
+          verify={verify}
+          hasRail={hasRail}
+          relatedLabel={relatedLabel}
+          backlinks={backlinks}
+        />
         {hasRail && (
           <aside className="hidden lg:block print:block">
             {evidence && (
-              <EvidencePanel
-                contentHash={evidence.contentHash}
-                publishedAt={evidence.publishedAt}
-                sourceCommitSha={log.sourceCommitSha}
-                repoUrl={log.project.repoUrl}
-                title={view.title}
-                path={logPath}
-                version={evidence.version}
-                hashVersion={evidence.hashVersion}
-                gitSha={evidence.gitSha}
-                gitTag={evidence.gitTag}
-                verdict={evidence.verdict}
-                versions={versionNumbers}
+              <LogDetailRailEvidence
+                evidence={evidence}
+                log={log}
+                view={view}
+                logPath={logPath}
+                versionNumbers={versionNumbers}
+                verify={verify}
               />
-            )}
-            {verify && (
-              <div className="mt-4">
-                <VerifyPanel {...verify} />
-              </div>
             )}
             {showToc && <ArticleTocRail groups={tocGroups} />}
           </aside>

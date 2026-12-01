@@ -30,6 +30,7 @@
  *               新增 retryGitAnchorAction——对指定版本行重试 Git 锚定（成功回填 gitSha/gitTag/gitSyncedAt + 审计，
  *               失败回 SYNC_003 不阻断页面）；模型改名 Log→Trace（@@map 表名不变）
  * - 2026-11-24: 权限收口 P1：所有动作改为第一行 requireAdminSession，参数读取全部移到鉴权之后
+ * - 2026-11-30: Phase 3：登录回调、backTo、非法 id 与结果错误回跳收敛到纯函数，动作顺序与 URL 不变
  */
 "use server";
 
@@ -42,6 +43,16 @@ import { db } from "@/lib/db";
 import type { LogField } from "@/lib/error-text";
 import { ID_PATTERN, LIMITS, SLUG_PATTERN, parseTagList, readField } from "@/lib/forms";
 import { anchorGitEvidence } from "@/lib/git-evidence";
+import {
+  adminLoginUrl,
+  invalidLogIdUrl,
+  isValidLogId,
+  logAdminBackTo,
+  logEditBackTo,
+  logHistoryBackTo,
+  resultErrorUrl,
+  validationErrorUrl,
+} from "@/lib/log-action-routes";
 import { listProjectIds } from "@/lib/projects";
 import {
   deleteLog,
@@ -169,13 +180,8 @@ async function assertProjectExists(projectId: string, userId: string, backTo: st
   const ids = await listProjectIds(userId);
 
   if (!ids.includes(projectId)) {
-    redirect(`${backTo}?error=VAL_001&field=project`);
+    redirect(validationErrorUrl(backTo, "project"));
   }
-}
-
-// 校验失败时把出错字段一起带回去：页面据此标住那一个控件，而不是把整张表单的规则念一遍
-function reject(backTo: string, field: LogField): never {
-  redirect(`${backTo}?error=VAL_001&field=${field}`);
 }
 
 // 页面全部请求期取数（instant=false + 直接查库），revalidate 只对缓存壳有意义；
@@ -190,16 +196,16 @@ export async function saveLogAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin/logs/new";
+  const backTo = logEditBackTo(id);
 
   const parsed = parseInput(formData);
 
   if (!parsed.ok) {
-    reject(backTo, parsed.field);
+    redirect(validationErrorUrl(backTo, parsed.field));
   }
 
   const { input } = parsed;
@@ -209,7 +215,7 @@ export async function saveLogAction(formData: FormData) {
   const result = await saveLog(input, session.userId);
 
   if (!result.ok) {
-    redirect(`${backTo}?error=${result.code}`);
+    redirect(resultErrorUrl(backTo, result.code));
   }
 
   refreshLogViews();
@@ -224,14 +230,14 @@ export async function importLogAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs%2Fimport");
+    redirect(adminLoginUrl("/admin/logs/import"));
   }
 
   const backTo = "/admin/logs/import";
   const parsed = parseInput(formData);
 
   if (!parsed.ok) {
-    reject(backTo, parsed.field);
+    redirect(validationErrorUrl(backTo, parsed.field));
   }
 
   await assertProjectExists(parsed.input.projectId, session.userId, backTo);
@@ -239,7 +245,7 @@ export async function importLogAction(formData: FormData) {
   const result = await saveLog(parsed.input, session.userId);
 
   if (!result.ok) {
-    redirect(`${backTo}?error=${result.code}`);
+    redirect(resultErrorUrl(backTo, result.code));
   }
 
   refreshLogViews();
@@ -250,14 +256,14 @@ export async function publishLogAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin/logs/new";
+  const backTo = logEditBackTo(id);
 
-  if (!ID_PATTERN.test(id)) {
-    reject(backTo, "id");
+  if (!isValidLogId(id)) {
+    redirect(invalidLogIdUrl(backTo));
   }
 
   // 先存再发：发布按钮与表单字段同在一张表单（per-button formAction），
@@ -266,7 +272,7 @@ export async function publishLogAction(formData: FormData) {
   const parsed = parseInput(formData);
 
   if (!parsed.ok) {
-    reject(backTo, parsed.field);
+    redirect(validationErrorUrl(backTo, parsed.field));
   }
 
   const { input } = parsed;
@@ -276,7 +282,7 @@ export async function publishLogAction(formData: FormData) {
   const saved = await saveLog({ ...input, id }, session.userId);
 
   if (!saved.ok) {
-    redirect(`${backTo}?error=${saved.code}`);
+    redirect(resultErrorUrl(backTo, saved.code));
   }
 
   const result = await publishLog(saved.id, session.userId, {
@@ -285,7 +291,7 @@ export async function publishLogAction(formData: FormData) {
   });
 
   if (!result.ok) {
-    redirect(`${backTo}?error=${result.code}`);
+    redirect(resultErrorUrl(backTo, result.code));
   }
 
   refreshLogViews();
@@ -314,17 +320,17 @@ export async function retryGitAnchorAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const id = readField(formData, "id");
   const revId = readField(formData, "rev");
 
-  if (!ID_PATTERN.test(id) || !ID_PATTERN.test(revId)) {
-    redirect("/admin/logs?error=VAL_001&field=id");
+  if (!isValidLogId(id) || !isValidLogId(revId)) {
+    redirect(invalidLogIdUrl("/admin/logs"));
   }
 
-  const backTo = `/admin/logs/${id}/history`;
+  const backTo = logHistoryBackTo(id);
 
   const revision = await db.traceRevision.findFirst({
     where: { id: revId, trace: { userId: session.userId } },
@@ -341,11 +347,11 @@ export async function retryGitAnchorAction(formData: FormData) {
   });
 
   if (!revision) {
-    redirect(`${backTo}?error=LOG_002`);
+    redirect(resultErrorUrl(backTo, "LOG_002"));
   }
 
   if (!revision.trace.userId) {
-    redirect(`${backTo}?error=SYNC_001`);
+    redirect(resultErrorUrl(backTo, "SYNC_001"));
   }
 
   const result = await anchorGitEvidence({
@@ -362,7 +368,7 @@ export async function retryGitAnchorAction(formData: FormData) {
   });
 
   if (!result.ok) {
-    redirect(`${backTo}?error=SYNC_003`);
+    redirect(resultErrorUrl(backTo, "SYNC_003"));
   }
 
   await db.traceRevision.update({
@@ -386,20 +392,20 @@ export async function unpublishLogAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin";
+  const backTo = logAdminBackTo(id);
 
-  if (!ID_PATTERN.test(id)) {
-    reject(backTo, "id");
+  if (!isValidLogId(id)) {
+    redirect(invalidLogIdUrl(backTo));
   }
 
   const result = await unpublishLog(id, session.userId);
 
   if (!result.ok) {
-    redirect(`${backTo}?error=${result.code}`);
+    redirect(resultErrorUrl(backTo, result.code));
   }
 
   refreshLogViews();
@@ -417,20 +423,20 @@ export async function deleteLogAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const id = readField(formData, "id");
-  const backTo = ID_PATTERN.test(id) ? `/admin/logs/${id}/edit` : "/admin";
+  const backTo = logAdminBackTo(id);
 
-  if (!ID_PATTERN.test(id)) {
-    reject(backTo, "id");
+  if (!isValidLogId(id)) {
+    redirect(invalidLogIdUrl(backTo));
   }
 
   const result = await deleteLog(id, session.userId, readField(formData, "confirmSlug"));
 
   if (!result.ok) {
-    redirect(`${backTo}?error=${result.code}`);
+    redirect(resultErrorUrl(backTo, result.code));
   }
 
   refreshLogViews();
@@ -450,13 +456,13 @@ export async function quickPublishAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const id = readField(formData, "id");
 
-  if (!ID_PATTERN.test(id)) {
-    redirect("/admin/logs?error=VAL_001&field=id");
+  if (!isValidLogId(id)) {
+    redirect(invalidLogIdUrl("/admin/logs"));
   }
 
   const result = await publishLog(id, session.userId, {
@@ -464,7 +470,7 @@ export async function quickPublishAction(formData: FormData) {
   });
 
   if (!result.ok) {
-    redirect(`/admin/logs?error=${result.code}`);
+    redirect(resultErrorUrl("/admin/logs", result.code));
   }
 
   refreshLogViews();
@@ -482,19 +488,19 @@ export async function quickUnpublishAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const id = readField(formData, "id");
 
-  if (!ID_PATTERN.test(id)) {
-    redirect("/admin/logs?error=VAL_001&field=id");
+  if (!isValidLogId(id)) {
+    redirect(invalidLogIdUrl("/admin/logs"));
   }
 
   const result = await unpublishLog(id, session.userId);
 
   if (!result.ok) {
-    redirect(`/admin/logs?error=${result.code}`);
+    redirect(resultErrorUrl("/admin/logs", result.code));
   }
 
   refreshLogViews();
@@ -514,18 +520,18 @@ export async function bulkUnpublishAction(formData: FormData) {
   const session = await requireAdminSession();
 
   if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin%2Flogs");
+    redirect(adminLoginUrl("/admin/logs"));
   }
 
   const ids = formData
     .getAll("id")
     .filter(
       (value): value is string =>
-        typeof value === "string" && ID_PATTERN.test(value),
+        typeof value === "string" && isValidLogId(value),
     );
 
   if (ids.length === 0) {
-    redirect("/admin/logs?error=VAL_001&field=id");
+    redirect(invalidLogIdUrl("/admin/logs"));
   }
 
   let done = 0;

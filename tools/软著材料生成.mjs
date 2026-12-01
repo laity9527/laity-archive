@@ -132,6 +132,8 @@
  * - 2026-11-24: 权限收口 P2：新增 src/lib/media-scope.ts（Media 所有权查询条件纯函数）登记进 ③
  * - 2026-11-24: V5 P0 crypto拆分：新增 src/lib/canonical-hash-server.ts 登记进 ②，
  *               与 canonical-hash.ts 同属存证口径核心逻辑；HTML 材料延后单独批次重出
+ * - 2026-11-30: 补录 global-error.tsx 与 FallbackPage.tsx，修复 assertComplete 既有缺项；
+ *               OpenAPI 路径迁移触发材料重出
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -270,6 +272,15 @@ const BANDS = [
       // logs.ts 是数据访问层（DAL），取数逻辑的调用方（页面/动作）都在 ③④ 可见；
       // 2026-11-10 第十六次配平：与 github-sync 一同让位，确保 auth/proxy/publish/projects/content-hash 整份在前窗口
       "src/lib/logs.ts",
+      // 2026-11-30 Phase 3：logs.ts 按查询域拆分为七个子模块，本文件仅保留兼容 re-export；
+      // 七个子模块随本段登记（DAL 调用方页面/动作均在 ③④ 可见）
+      "src/lib/log-queries/query-contract.ts",
+      "src/lib/log-queries/list-query.ts",
+      "src/lib/log-queries/search-query.ts",
+      "src/lib/log-queries/facet-query.ts",
+      "src/lib/log-queries/detail-query.ts",
+      "src/lib/log-queries/series-query.ts",
+      "src/lib/log-queries/admin-query.ts",
       // projects.ts 2026-11-13（D39）自 ② 平移至此：cache()/pickFeatured 的新增行把 ①+② 顶过前窗口，
       // proxy.ts 被 1500 切口切开；与本段的 logs.ts 同为 DAL，调用方页面均在 ④ 可见
       "src/lib/projects.ts",
@@ -424,6 +435,12 @@ const BANDS = [
       "src/app/admin/projects/page.tsx",
       "src/app/admin/logs/new/page.tsx",
       "src/app/admin/logs/[id]/edit/page.tsx",
+      // 2026-11-30 Phase 3：编辑页拆出头部/表单/生命周期三组组件，页面只保留鉴权与数据计算；
+      // 新组件随本段登记（后台排版层）
+      "src/components/admin/LogEditHeader.tsx",
+      "src/components/admin/LogEditForm.tsx",
+      "src/components/admin/LogEditLifecycle.tsx",
+      "src/lib/log-action-routes.ts",
       // 导入 Markdown（2026-11-16 G10）：文件在浏览器本地读取，服务端动作复用 parseInput/saveLog，
       // 只建草稿、slug 冲突不覆盖；登记 ③（后台排版与动作层）
       "src/app/admin/logs/import/page.tsx",
@@ -479,6 +496,10 @@ const BANDS = [
       // 错误边界只有一句提示与一个重试按钮，渲染真逻辑在 globals.css/布局里；
       // 挪进折走段是为了把 ④ 段整体推后，让 globals.css 的头部回到后窗口内（本轮加进出口令模块后窗口差 20 行）
       "src/app/error.tsx",
+      // 2026-11-30 补录：根布局全局兜底与共享品牌兜底组件，属错误边界 UI 外壳；
+      // 与 error.tsx 同类放折走段，assertComplete 要求 src 下文件全部登记
+      "src/app/global-error.tsx",
+      "src/components/site/FallbackPage.tsx",
       // 404 外壳与 error.tsx 同类：一句文案 + 两个出口链接，没有算法；
       // 本轮为把 /about 留在后窗口可见而由它让位（收录不减，assertComplete 核过）
       "src/app/not-found.tsx",
@@ -521,6 +542,12 @@ const BANDS = [
       // 本页是列表排版外壳：取数在 logs.ts、主题映射在 topics.ts、时间轴在 Timeline.tsx，
       // 均已在前窗口或可见载体；按“折排版不折逻辑”让位，④ 保留外壳/首页/详情三块。
       "src/app/logs/page.tsx",
+      // 2026-11-30 Phase 3：大厅页拆出筛选/结果/骨架三组组件，页面只保留编排；
+      // 新组件随本段登记（排版外壳，取数仍在 log-queries 可见）
+      "src/components/trace/LogHallModel.ts",
+      "src/components/trace/LogHallFilters.tsx",
+      "src/components/trace/LogHallResults.tsx",
+      "src/components/trace/LogHallFallback.tsx",
       // 租户主页 / 关于页 / 登录页自 ④ 平移进来（F23/D34，负责人裁定 Option 2，见 ④ 段注释）：
       // 与 projects 大厅同类——租户主页复用看板取数（②）、关于页静态文案、登录页是后台交互层外壳，
       // 折走的是排版与外壳，不是逻辑；移入后 ④ 从 1879 回到 1439 行，装进后窗口 1498
@@ -606,6 +633,11 @@ const BANDS = [
       // 取数/主题/时间轴均在窗口内，折走的是列表排版；首页与详情页仍整份保留在后窗口。
       // V2.0 Step 3 阶段一：日志详情路由迁至 /u/[handle]/logs/[slug]，收录路径随目录迁移
       "src/app/u/[handle]/logs/[slug]/page.tsx",
+      // 2026-11-30 Phase 3：详情页拆出文章/证据/反链三组组件，页面只保留查询编排与 JSON-LD；
+      // 新组件随 ③ 登记（排版外壳，核验与证据口径调用方在 ②③ 可见）
+      "src/components/trace/LogDetailArticle.tsx",
+      "src/components/trace/LogDetailEvidence.tsx",
+      "src/components/trace/LogDetailRelated.tsx",
       // 标签聚合页（F26）已于 2026-11-13 平移进折走段 ③（Commit 10 A1，见 ③ 段末注释）：
       // 它占 121 行；A1 前后后窗口余量由 42 行回到 163 行，差值正好是这 121 行。不再登记在此。
       // 租户主页 / 关于页 / 登录页于本轮（F23/D34，负责人裁定 Option 2）自 ④ 平移进折走段 ③：

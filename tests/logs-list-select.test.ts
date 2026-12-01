@@ -13,7 +13,7 @@ import { test } from "node:test";
 import ts from "typescript";
 
 function parseLogsSource() {
-  const file = path.join(process.cwd(), "src/lib/logs.ts");
+  const file = path.join(process.cwd(), "src/lib/log-queries/list-query.ts");
   return ts.createSourceFile(
     file,
     fs.readFileSync(file, "utf8"),

@@ -1,5 +1,7 @@
 # P0 crypto 拆分：构建与 Lighthouse 前后对比报告
 
+> 状态：历史快照
+
 - 日期：2026-11-24
 - 基线 commit：`96f1805a3a15164b4ef4f3bfd5323d3f5c7f2a9f`
 - 优化后 build ID：`uVOi8md7Ce8IG1YQtJWLT`

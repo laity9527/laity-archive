@@ -1,24 +1,26 @@
-
 # Laity 项目档案库
+
+> 状态：现行
+> 更新：2026-11-30
 
 **一句话定位**：多租户的开发者数字档案库——用极简纸白排版展示成果，用 Before/After 开发日志承载复盘，发布时自动写入 SHA-256 内容摘要，并支持 GitHub 提交自动同步与 AI 辅助撰写。
 
 数字档案，记录每一次工程决策。收集项目作品与开发复盘，构建一份可信的数字履历。
 
-当前形态：**V2.2 多租户 + V3/V3.1 阅读与写作升级 + V4 P1–P3**（GitHub OAuth 一键登录，各账号读写独立隔离；无自建注册、无 UGC；含 GitHub 提交自动同步、AI 辅助生成、系列/快照/反向引用、Markdown 导入与 RSS 订阅；V4 已落证据层、修订历史与审计）。现行事实见 [docs/现状说明书.md](docs/现状说明书.md)，文档地图见 [docs/README.md](docs/README.md)。
+当前形态：**V2.2 多租户 + V3/V3.1 阅读与写作升级 + V4 P1–P3 + V5 判断轨迹证据站**（GitHub OAuth 一键登录，白名单单管理员准入；无自建注册、无 UGC；含 GitHub 提交自动同步、AI 辅助生成、系列/快照/反向引用、Markdown 导入与 RSS 订阅；V5 已落权限、Media、Lead/Service/FAQ、global-error 与错误契约收口）。现行事实见 [docs/现状说明书.md](docs/现状说明书.md)，文档地图见 [docs/README.md](docs/README.md)。
 
-## 当前状态快照（2026-11-18）
+## 当前状态快照（2026-11-30）
 
 | 维度 | 状态 |
 |---|---|
-| 阶段进度 | **V2.2 多租户 + V3 界面/后台升级 + V3.1 写作闭环 + V4 P1–P3**：多租户、GitHub 同步、AI 辅助、搜索/导出/标签/RSS 已上线；V3 完成令牌、首页/详情、后台与发现路径；V3.1 完成系列（字段/系列页/索引/联想）、上次发布快照、正文内链与“被引用”、Markdown 导入与公开预览链接；V4 已落证据层、发布回执、修订历史与审计 |
-| 回归测试 | `npm test` **257 条全绿**（Node 自带 test runner，只测纯逻辑）；另本地 `npm run test:e2e` **11 条 smoke**（Playwright + 本机 Edge，不进 CI） |
+| 阶段进度 | **V2.2 多租户 + V3 界面/后台升级 + V3.1 写作闭环 + V4 P1–P3 + V5 分阶段实施**：多租户、GitHub 同步、AI 辅助、搜索/导出/标签/RSS 已上线；V5 已完成权限收口 P1–P5、Media 全链路归属、共享资源准入、FORM-RISK-01～10 与 ERR-RISK-01～04；性能与查询预算仍有存量技术债 |
+| 回归测试 | `npm test` **402 条全绿**（Node 自带 test runner，只测纯逻辑）；另本地 `npm run test:e2e` **11 条 smoke**（Playwright + 本机 Edge，不进 CI） |
 | 四道门禁 | `npm run lint` / `npx tsc --noEmit` / `npm run build` / `npm test` 全 0；CI 同序代跑 |
-| 数据实况 | 生产环境已接入多账号 GitHub 登录，数据物理隔离；第一条真实数据为本项目自身 |
-| 数据库迁移 | 本地已应用 **12 条迁移**，最近四条：`add_revision`、`add_audit_event`、`add_series_entity`；服务器随部署执行 `prisma migrate deploy` |
+| 数据实况 | 生产环境已接入 GitHub 登录与白名单准入，作者资源按 `userId` 隔离；共享实体仅白名单管理员可管理；第一条真实数据为本项目自身 |
+| 数据库迁移 | 本地已应用 **16 条迁移**，最近四条：`add_series_entity`、`v5_phase0_baseline`、`v5_phase1_trace_evidence`、`v5_phase2_lead_deleted_at`；服务器随部署执行 `prisma migrate deploy` |
 | 依赖审计 | 2026-11-17 经批准升级 `next@16.4.6`、eslint 链与 **Prisma 7.10.1（含 `@prisma/adapter-pg`）** 后复查：**0 漏洞**（moderate/high 均清零） |
 | 自动化交付 | 已接入 **GitHub Actions 自动部署**：push 到 `main` 且门禁通过后，自动 SSH 至服务器备份、构建、迁移与健康校验 |
-| 文档体系 | 现行事实为 `docs/现状说明书.md`；旧 SPEC / DESIGN / ISSUES 已封存到 `docs/archive/2026-11-16-旧编号体系/`（仅查历史，不作实现依据） |
+| 文档体系 | 现行事实为 `docs/现状说明书.md`；V5 为当前实施方案；旧 SPEC / DESIGN / ISSUES 已封存到 `docs/archive/2026-11-16-旧编号体系/`（仅查历史，不作实现依据） |
 
 ## 技术栈
 
@@ -70,11 +72,13 @@ GitHub Actions 包含两条工作流：
 | 1 | [AGENTS.md](AGENTS.md) | **事实基座（每次开工必读）** | 技术栈锁定、视觉铁律、环境变量总表、常见变更操作手册、已知坑速查 |
 | 2 | [docs/README.md](docs/README.md) | **文档地图** | 哪份文档该看、哪份已作废、新文档怎么写 |
 | 3 | [docs/现状说明书.md](docs/现状说明书.md) | **现行事实** | 系统是什么、数据与口径、页面与路由、工程与运维；除 AGENTS 外只看这一份 |
-| 4 | [docs/05-重构方案/重构方案V4-完整版-2026-11-17.md](docs/05-重构方案/重构方案V4-完整版-2026-11-17.md) | **唯一执行稿** | 下一轮做什么、怎么验收、哪些不做 |
-| 5 | [docs/05-重构方案/重构方案V3-总览.md](docs/05-重构方案/重构方案V3-总览.md) | 已交付底稿 | 为什么这样改、B0–B5 进度、裁定的取舍（含附录 A/B/C） |
-| 6 | [docs/archive/README.md](docs/archive/README.md) | 封存边界 | 旧 SPEC / DESIGN / ISSUES、历史原型与未采纳探索稿，仅用于查历史，不作实现依据 |
+| 4 | [docs/05-重构方案/重构方案V5-判断轨迹证据站-2026-11-18.md](docs/05-重构方案/重构方案V5-判断轨迹证据站-2026-11-18.md) | **当前实施方案** | 判断轨迹证据站要做什么、分哪些 Phase、如何验收 |
+| 5 | [docs/05-重构方案/重构方案V4-完整版-2026-11-17.md](docs/05-重构方案/重构方案V4-完整版-2026-11-17.md) | 已实施执行稿 | V4 已交付范围、验收记录与历史目标口径 |
+| 6 | [docs/05-重构方案/重构方案V3-总览.md](docs/05-重构方案/重构方案V3-总览.md) | 已交付底稿 | V3 为什么这样改、B0–B5 进度、裁定的取舍（含附录 A/B/C） |
+| 7 | [docs/06-阶段性归档/](docs/06-阶段性归档/) | 阶段验收与技术债 | 各阶段验收材料、技术债排期与闭环证据 |
+| 8 | [docs/archive/README.md](docs/archive/README.md) | 封存边界 | 旧 SPEC / DESIGN / ISSUES、历史原型、量测报告与未采纳探索稿，仅用于查历史，不作实现依据 |
 
-冲突判定顺序：**代码与运行时实测 > AGENTS.md > docs/现状说明书.md > 重构方案 V4 > 重构方案 V3 > 封存文档**；README 只作入口，发现冲突一律回报。
+冲突判定顺序：**代码与运行时实测 > AGENTS.md > docs/现状说明书.md > 重构方案 V5 > 已实施的 V4 > 已交付的 V3 > 封存文档**；README 只作入口，发现冲突一律回报。
 
 ## 项目结构
 
@@ -102,6 +106,7 @@ laity-archive/
 - **公开预览**：编辑页点“生成 24 小时预览链接”，把 `/preview/<token>` 发给未登录读者；可随时“撤销全部”。
 - **GitHub 同步与 AI**：后台点击 `[ 从 GitHub 同步 ]` 拉取提交；在编辑页点 `[ AI 帮我写 ]` 调用通义千问自动生成复盘。
 - **重出软著材料**：`node tools/软著材料生成.mjs`（窗口容量按整页折算，不要绕过 `assertWindowFit()`）。
+- **改公开 API 契约**：只改 `docs/contracts/openapi.yaml`，并与路由实现、错误码文案同批更新。
 - **生产部署**：本地 `git push origin main` 即可，GitHub Actions 会自动接管后续流程（需在仓库 Secrets 配置好服务器 SSH 凭据）。
 
 ## 工作方式

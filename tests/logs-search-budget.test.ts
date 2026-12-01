@@ -115,10 +115,10 @@ function searchSelect(source: ts.SourceFile, query: ts.ObjectLiteralExpression) 
   return select;
 }
 
-const logsSource = parse("src/lib/logs.ts");
+const logsSource = parse("src/lib/log-queries/search-query.ts");
 const pageSource = parse("src/app/logs/page.tsx");
 const searchBody = functionBody(logsSource, "searchLogsLimited");
-const facetsBody = functionBody(logsSource, "getLogFacets");
+const facetsBody = functionBody(parse("src/lib/log-queries/facet-query.ts"), "getLogFacets");
 const boardBody = functionBody(pageSource, "LogBoard");
 
 test("搜索首屏 Prisma 调用总数锁定为 3：搜索 2 + facets 1 + 页面直查 0", () => {

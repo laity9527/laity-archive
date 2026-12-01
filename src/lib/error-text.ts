@@ -25,6 +25,7 @@
  * - 2026-11-26: FORM-RISK-08：补 VERIFY_002（核验摘要格式错误）
  * - 2026-11-26: FORM-RISK-09：日志 slug 文案允许小写字母或数字开头，与 SLUG_SOURCE 一致
  * - 2026-11-27: ERR-RISK-01：补 SEARCH_001（搜索词超长）
+ * - 2026-11-30: 契约路径由 docs/openapi.yaml 迁移至 docs/contracts/openapi.yaml
  */
 
 export const ERROR_TEXT: Record<string, string> = {
@@ -60,7 +61,7 @@ export const ERROR_TEXT: Record<string, string> = {
   FAQ_002: "问题必填且不超过 200 字，回答不超过 20000 字，排序必须是整数。",
   FAQ_003: "问答不存在，可能已被删除。",
   FAQ_004: "问答状态不能这样变更，或删除前未勾选确认。",
-  // V5 Phase 1：/verify 核验接口与页面（实现时登记，契约见 docs/openapi.yaml）
+  // V5 Phase 1：/verify 核验接口与页面（实现时登记，契约见 docs/contracts/openapi.yaml）
   VERIFY_001: "未找到该摘要对应的已发布版本。",
   VERIFY_002: "摘要格式不合法：请提供 64 位小写十六进制内容摘要。",
   PRJ_001: "该项目下还有日志，禁止删除。",

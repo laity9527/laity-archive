@@ -5,11 +5,12 @@
  * 作者：张磊
  * 创建日期：2026-11-19
  * 修改记录：
- * - 2026-11-19: 初始创建（V5 Phase 2 任务 1.4，契约见 docs/openapi.yaml LEAD_001）。
+ * - 2026-11-19: 初始创建（V5 Phase 2 任务 1.4，契约见 docs/contracts/openapi.yaml LEAD_001）。
  * - 2026-11-19: V5 Phase 2 收尾自检（负责人确认补齐②）：蜜罐 website 非空即静默成功不入库；
  *               最短填写时长 <3s 拒收（LEAD_005）。nginx 边缘限流为第一层双保险（deploy/nginx.conf）。
  *               失败码 LEAD_001（限流 429，带 Retry-After）/ LEAD_002（校验 400）经 error-text.ts 单源
  * - 2026-11-26: FORM-RISK-03：LEAD_002 响应保留 validator 返回的 field 归因
+ * - 2026-11-30: 契约路径由 docs/openapi.yaml 迁移至 docs/contracts/openapi.yaml
  */
 import { NextResponse } from "next/server";
 import { computeIpHash, createLead } from "@/lib/lead-admin";
