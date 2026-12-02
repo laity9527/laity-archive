@@ -1,20 +1,20 @@
 # Laity 项目档案库
 
 > 状态：现行
-> 更新：2026-12-01
+> 更新：2026-12-02
 
 **一句话定位**：多租户的开发者数字档案库——用极简纸白排版展示成果，用 Before/After 能力案例承载复盘，发布时自动写入 SHA-256 内容摘要，并支持 GitHub 提交自动同步与 AI 辅助撰写。
 
 数字档案，记录每一次工程决策。收集项目作品与开发复盘，构建一份可信的数字履历。
 
-当前形态：**V2.2 多租户 + V3/V3.1 阅读与写作升级 + V4 P1–P3 + V5 判断轨迹证据站**（GitHub OAuth 一键登录，白名单单管理员准入；无自建注册、无 UGC；含 GitHub 提交自动同步、AI 辅助生成、系列/快照/反向引用、Markdown 导入与 RSS 订阅；V5 已落权限、Media、Lead/Service/FAQ、global-error 与错误契约收口）。现行事实见 [docs/现状说明书.md](docs/现状说明书.md)，文档地图见 [docs/README.md](docs/README.md)。
+当前形态：**V2.2 多租户 + V3/V3.1 阅读与写作升级 + V4 P1–P3 + V5 判断轨迹证据站 + V6 官网视觉升级**（GitHub OAuth 一键登录，白名单单管理员准入；无自建注册、无 UGC；含 GitHub 提交自动同步、AI 辅助生成、系列/快照/反向引用、Markdown 导入与 RSS 订阅；V5 已落权限、Media、Lead/Service/FAQ、global-error 与错误契约收口；V6 完成首页卡片化、日志页层级增强与站内搜索结构化数据）。现行事实见 [docs/现状说明书.md](docs/现状说明书.md)，文档地图见 [docs/README.md](docs/README.md)。
 
-## 当前状态快照（2026-11-30）
+## 当前状态快照（2026-12-02）
 
 | 维度 | 状态 |
 |---|---|
-| 阶段进度 | **V2.2 多租户 + V3 界面/后台升级 + V3.1 写作闭环 + V4 P1–P3 + V5 分阶段实施**：多租户、GitHub 同步、AI 辅助、搜索/导出/标签/RSS 已上线；V5 已完成权限收口 P1–P5、Media 全链路归属、共享资源准入、FORM-RISK-01～10 与 ERR-RISK-01～04；性能与查询预算仍有存量技术债 |
-| 回归测试 | `npm test` **451 条全绿**（Node 自带 test runner，只测纯逻辑；2026-12-01 实测对拍）；另本地 `npm run test:e2e` **32 条**（Playwright + 本机 Edge，不进 CI；公开页 12 条通过，后台用例依赖本地白名单配置） |
+| 阶段进度 | **V2.2 多租户 + V3 界面/后台升级 + V3.1 写作闭环 + V4 P1–P3 + V5 分阶段实施 + V6 官网视觉升级**：多租户、GitHub 同步、AI 辅助、搜索/导出/标签/RSS 已上线；V5 已完成权限收口 P1–P5、Media 全链路归属、共享资源准入、FORM-RISK-01～10 与 ERR-RISK-01～04；Phase 5 CJK 首屏子集已入库（86,476B + 系统宋体回退）；V6 完成首页卡片化与日志页层级增强；剩余为外部前置项与按触发条件启动的 backlog |
+| 回归测试 | `npm test` **464 条全绿**（Node 自带 test runner，只测纯逻辑；2026-12-02 实测对拍）；另本地 `npm run test:e2e` **32 条**（Playwright + 本机 Edge，不进 CI；公开页 12 条通过，后台用例依赖本地白名单配置） |
 | 四道门禁 | `npm run lint` / `npx tsc --noEmit` / `npm run build` / `npm test` 全 0；CI 同序代跑 |
 | 数据实况 | 生产环境已接入 GitHub 登录与白名单准入，作者资源按 `userId` 隔离；共享实体仅白名单管理员可管理；第一条真实数据为本项目自身 |
 | 数据库迁移 | 本地已应用 **16 条迁移**，最近四条：`add_series_entity`、`v5_phase0_baseline`、`v5_phase1_trace_evidence`、`v5_phase2_lead_deleted_at`；服务器随部署执行 `prisma migrate deploy` |
