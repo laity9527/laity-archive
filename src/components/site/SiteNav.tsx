@@ -24,6 +24,9 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——导航改双行结构，菜单收敛为「作品 / 案例 / 归档 / 标签 / 关于」，
  *               首行加入搜索与后台入口；保留全部快捷键、焦点交还与 aria-current 语义。
+ * - 2026-12-02: V7 前台全可控——导航项改由后台 appearance.nav 驱动（名称/顺序/显隐可配），
+ *               默认含首页/作品/案例/服务/问答/归档/标签/关于；公告条接 appearance.announcement；
+ *               activeKey 由路径匹配动态判定，快捷键与焦点交还语义未动。
  */
 "use client";
 
@@ -34,6 +37,7 @@ import { usePathname } from "next/navigation";
 import { IconSearch } from "@/components/ui/icons";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { isPublicRoute } from "@/lib/routes";
+import type { NavItem } from "@/lib/site-config-data";
 
 // 面板按需加载：未打开时不进首屏包（只多一个按钮上的图标）
 const CommandPalette = dynamic(
@@ -41,25 +45,21 @@ const CommandPalette = dynamic(
   { ssr: false },
 );
 
-const SECTIONS = [
-  { key: "projects", href: "/projects", label: "作品" },
-  { key: "logs", href: "/logs", label: "案例" },
-  { key: "archive", href: "/archive", label: "归档" },
-  { key: "tags", href: "/tags", label: "标签" },
-  { key: "about", href: "/about", label: "关于" },
-] as const;
-
-function activeKeyOf(pathname: string): string | null {
-  if (pathname === "/") return "home";
-  if (pathname === "/about" || pathname.startsWith("/about/")) return "about";
-  if (pathname.startsWith("/logs")) return "logs";
-  if (pathname.startsWith("/archive")) return "archive";
-  if (pathname.startsWith("/tags")) return "tags";
-  if (pathname.startsWith("/projects")) return "projects";
-  return null;
+/** 当前项判定：精确匹配或按路径段前缀匹配（首页只精确匹配，避免所有页都高亮） */
+function isActiveHref(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteNav({ brandMark = "LAITY" }: { brandMark?: string }) {
+type SiteNavProps = {
+  brandMark?: string;
+  /** 后台配置的导航项（已过滤 visible） */
+  items?: NavItem[];
+  /** 顶部公告文案，空则不渲染 */
+  announcement?: string;
+};
+
+export function SiteNav({ brandMark = "LAITY", items, announcement = "" }: SiteNavProps) {
   const pathname = usePathname();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // a11y：面板关闭后把焦点交还触发按钮，键盘用户不丢焦点
@@ -90,18 +90,24 @@ export function SiteNav({ brandMark = "LAITY" }: { brandMark?: string }) {
     return null;
   }
 
-  const activeKey = activeKeyOf(pathname);
+  const navItems = items ?? [];
+  const homeActive = pathname === "/";
   const brandInitial = (brandMark.trim()[0] ?? "L").toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 border-b border-hairline bg-paper/95 backdrop-blur">
+      {announcement && (
+        <div className="site-announce" role="status">
+          <span className="mx-auto max-w-[1200px] px-6">{announcement}</span>
+        </div>
+      )}
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex min-h-[64px] items-center justify-between gap-4 border-b border-hairline">
           <Link
             href="/"
-            aria-current={activeKey === "home" ? "page" : undefined}
+            aria-current={homeActive ? "page" : undefined}
             className={`flex items-center gap-3 border-b-2 py-1 ${
-              activeKey === "home" ? "border-brown" : "border-transparent"
+              homeActive ? "border-brown" : "border-transparent"
             }`}
           >
             <span
@@ -146,22 +152,25 @@ export function SiteNav({ brandMark = "LAITY" }: { brandMark?: string }) {
 
         <nav
           aria-label="站点导航"
-          className="flex gap-1 overflow-x-auto py-2 md:justify-end md:gap-7 md:py-2.5"
+          className="site-nav flex gap-1 overflow-x-auto py-2 md:justify-end md:gap-1 md:py-2.5"
         >
-          {SECTIONS.map((section) => (
-            <Link
-              key={section.key}
-              href={section.href}
-              aria-current={activeKey === section.key ? "page" : undefined}
-              className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap border-b-2 px-2 font-sans text-xs tracking-[0.08em] ${
-                activeKey === section.key
-                  ? "border-brown text-brown"
-                  : "border-transparent text-ink-soft hover:border-ink hover:text-ink"
-              }`}
-            >
-              {section.label}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const active = isActiveHref(pathname, item.href);
+            return (
+              <Link
+                key={`${item.href}-${item.label}`}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap border-b-2 px-3 font-sans text-[13px] transition-colors ${
+                  active
+                    ? "border-brown text-brown"
+                    : "border-transparent text-ink-soft hover:border-ink hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
       </div>
 

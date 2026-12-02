@@ -15,6 +15,8 @@
  *               html 加 suppressHydrationWarning（dataset 由脚本在 hydrate 前改写）
  * - 2026-12-01: Noto Serif SC 改为仓库内 500 字 CJK 子集 + 系统宋体回退，移除 next/font 注入；Inter / JetBrains Mono 不变
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——站点描述下传页脚，页脚改三栏结构；元信息与鉴权未动
+ * - 2026-12-02: V7 前台全可控——从站点配置取 appearance：导航项/公告下传 SiteNav，页脚分组下传 SiteFooter，
+ *               强调色以内联 CSS 变量注入 body（仅覆盖 --accent / --color-brown），元数据与鉴权未动
  */
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
@@ -95,6 +97,11 @@ export const themeScript = `(function(){try{var s=localStorage.getItem("laity-th
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const config = await getSiteConfig();
+  const appearance = config.appearance;
+  // 强调色由后台下发：validateAppearance 已校验为 #rrggbb，无注入风险。
+  // 只覆盖浅色主题的两处令牌；暗色保留自身提亮值 #c08a5a（对比 6.21:1，已验证），
+  // 避免把默认棕色 #7a5a3a 套到暗底上导致对比不足。
+  const accentCss = `html[data-theme="light"]{--accent:${appearance.accentColor};--color-brown:${appearance.accentColor}}`;
   // 根级结构化数据，与后台站点标识同源：
   // Organization 描述站点主体；WebSite + SearchAction 让搜索引擎理解站内搜索入口（/logs?q=）。
   // 2026-12-02 V6 SEO 增量，均不引入额外查询。
@@ -146,7 +153,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           跳到正文
         </a>
-        <SiteNav brandMark={config.brandMark} />
+        <style dangerouslySetInnerHTML={{ __html: accentCss }} />
+        <SiteNav
+          brandMark={config.brandMark}
+          items={appearance.nav.filter((item) => item.visible)}
+          announcement={appearance.announcement}
+        />
         <div className="flex-1">{children}</div>
         <SiteFooter
           brandMark={config.brandMark}
@@ -155,6 +167,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           icp={config.icp}
           policeIcp={config.policeIcp}
           contactEmail={config.contactEmail}
+          groups={appearance.footer}
         />
       </body>
     </html>

@@ -21,6 +21,7 @@ import { SITE_CONFIG_CACHE_TAG } from "@/lib/site-config";
 import {
   SITE_CONFIG_FIELDS,
   SITE_CONFIG_ID,
+  validateAppearance,
   validateSiteConfig,
 } from "@/lib/site-config-data";
 
@@ -45,10 +46,15 @@ export async function updateSiteConfigAction(formData: FormData) {
     redirect(`/admin/settings?error=VAL_001&field=${result.field}&section=site`);
   }
 
+  // appearance 由独立的 updateAppearanceAction 写入（JSON 列）；这里只挑站点文案白名单字段
+  const siteFields: Record<string, string | null> = {};
+  for (const field of SITE_CONFIG_FIELDS) {
+    siteFields[field] = result.data[field];
+  }
   await db.siteConfig.upsert({
     where: { id: SITE_CONFIG_ID },
-    create: { id: SITE_CONFIG_ID, ...result.data },
-    update: result.data,
+    create: { id: SITE_CONFIG_ID, ...siteFields },
+    update: siteFields,
   });
 
   // 读侧 "use cache" + cacheTag：这里必须按 tag 失效，revalidatePath 只负责路径缓存
@@ -57,6 +63,44 @@ export async function updateSiteConfigAction(formData: FormData) {
   revalidatePath("/", "layout");
   revalidatePath("/admin/settings");
   redirect("/admin/settings?saved=site");
+}
+
+/**
+ * 保存前台外观配置（导航/首页区块/页脚/页头/主题色/公告）。
+ * 表单提交一个 appearanceJson 文本域；解析与收敛统一走 validateAppearance 纯函数，
+ * 坏 JSON 或非法链接被降级为默认值，不会让后台写入前台渲染不出的脏数据。
+ */
+export async function updateAppearanceAction(formData: FormData) {
+  const session = await requireAdminSession();
+
+  if (!session) {
+    redirect("/login?callbackUrl=%2Fadmin%2Fsettings");
+  }
+
+  const rawJson = typeof formData.get("appearanceJson") === "string"
+    ? (formData.get("appearanceJson") as string)
+    : "";
+
+  let parsed: unknown;
+  try {
+    parsed = rawJson.trim().length > 0 ? JSON.parse(rawJson) : {};
+  } catch {
+    redirect("/admin/settings?error=APPEARANCE_JSON&section=appearance");
+  }
+
+  const appearance = validateAppearance(parsed);
+
+  await db.siteConfig.upsert({
+    where: { id: SITE_CONFIG_ID },
+    create: { id: SITE_CONFIG_ID, appearance: JSON.stringify(appearance) },
+    // 已存在行只更新 appearance 列，不动站点文案字段
+    update: { appearance: JSON.stringify(appearance) },
+  });
+
+  revalidateTag(SITE_CONFIG_CACHE_TAG, "max");
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?saved=appearance#appearance");
 }
 
 // 与表单 maxLength 同一口径；不做第二处上限

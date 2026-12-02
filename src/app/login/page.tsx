@@ -71,17 +71,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </p>
 
           <dl className="mt-10 grid gap-3 border-t border-line pt-6 sm:grid-cols-3">
-            <div>
-              <dt className="ui-section-index">01</dt>
-              <dd className="mt-1 font-sans text-xs text-ink-soft">项目档案</dd>
+            <div className="flex items-center gap-2">
+              <dt aria-hidden className="text-brown">◆</dt>
+              <dd className="font-sans text-xs text-ink-soft">项目档案</dd>
             </div>
-            <div>
-              <dt className="ui-section-index">02</dt>
-              <dd className="mt-1 font-sans text-xs text-ink-soft">能力案例</dd>
+            <div className="flex items-center gap-2">
+              <dt aria-hidden className="text-brown">◆</dt>
+              <dd className="font-sans text-xs text-ink-soft">能力案例</dd>
             </div>
-            <div>
-              <dt className="ui-section-index">03</dt>
-              <dd className="mt-1 font-sans text-xs text-ink-soft">存证与导出</dd>
+            <div className="flex items-center gap-2">
+              <dt aria-hidden className="text-brown">◆</dt>
+              <dd className="font-sans text-xs text-ink-soft">存证与导出</dd>
             </div>
           </dl>
 

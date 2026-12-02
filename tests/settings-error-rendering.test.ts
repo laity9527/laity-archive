@@ -35,6 +35,7 @@ const fakeAuthUrl = `data:text/javascript,${encodeURIComponent(`
 const fakeSettingsActionsUrl = `data:text/javascript,${encodeURIComponent(`
   export async function updateDisplayNameAction() {}
   export async function updateSiteConfigAction() {}
+  export async function updateAppearanceAction() {}
 `)}`;
 const fakeDbUrl = `data:text/javascript,${encodeURIComponent(`
   export const db = {
@@ -75,6 +76,11 @@ const fakeSiteConfigUrl = `data:text/javascript,${encodeURIComponent(`
       authorLocation: null,
       githubUrl: null,
       repoUrl: null,
+      appearance: {
+        nav: [], heroActions: [], quickIndex: [],
+        sections: {}, footer: [], pageIntros: {},
+        accentColor: "#7a5a3a", announcement: "",
+      },
     };
   }
 `)}`;

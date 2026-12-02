@@ -30,6 +30,8 @@
  * - 2026-12-02: V6 官网视觉升级（授权突破视觉铁律）——Hero 加真实数据指标条与双按钮行动区，
  *               入口索引/案例/服务/FAQ/表单改卡片化并接圆角与柔和阴影层；取数新增 getLogFacets 供指标条，
  *               数据链路、LeadForm 提交契约与 stats-core 接线 marker 全部保留。
+ * - 2026-12-02: V7 前台全可控——Hero 按钮/快捷索引/指标条、四个区块显隐与标题全部读后台 appearance；
+ *               取消区块 01/02 序号（index 传空并由 CSS 隐藏），样式与取数链路不变。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -49,18 +51,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const HERO_LINKS = [
-  { href: "/logs", label: "浏览案例", primary: true },
-  { href: "/projects", label: "作品档案" },
-  { href: "/archive", label: "归档索引" },
-];
-
-const QUICK_INDEX = [
-  { href: "/logs", label: "能力案例", note: "按判断与验证成对的复盘" },
-  { href: "/projects", label: "作品档案", note: "按项目聚合的档案入口" },
-  { href: "/archive", label: "归档索引", note: "按年月回看全部记录" },
-] as const;
-
 export default async function HomePage() {
   await connection();
   const [services, faqs, latestLogs, config, facets] = await Promise.all([
@@ -75,6 +65,10 @@ export default async function HomePage() {
   const caseCount = facets.projects.reduce((sum, item) => sum + item.count, 0);
   const projectCount = facets.projects.length;
   const topicCount = facets.topics.length;
+  const appearance = config.appearance;
+  const heroLinks = appearance.heroActions.filter((item) => item.visible);
+  const quickIndex = appearance.quickIndex.filter((item) => item.visible);
+  const sec = appearance.sections;
 
   return (
     <main id="main" className="site-shell site-main">
@@ -85,9 +79,9 @@ export default async function HomePage() {
             <h1 className="site-hero__title">{config.heroTitle}</h1>
             <p className="site-hero__lede">{config.heroSubtitle}</p>
             <nav aria-label="档案区入口" className="site-hero__actions">
-              {HERO_LINKS.map((item) => (
+              {heroLinks.map((item) => (
                 <Link
-                  key={item.href}
+                  key={`${item.href}-${item.label}`}
                   href={item.href}
                   className={item.primary ? "ui-btn ui-btn--primary" : "ui-btn ui-btn--quiet"}
                 >
@@ -98,29 +92,28 @@ export default async function HomePage() {
           </div>
 
           <div>
-            <div className="metric-strip" aria-label="档案概览">
-              <div className="metric">
-                <span className="metric__value">{caseCount}</span>
-                <span className="metric__label">能力案例</span>
+            {sec.metrics.visible && (
+              <div className="metric-strip" aria-label="档案概览">
+                <div className="metric">
+                  <span className="metric__value">{caseCount}</span>
+                  <span className="metric__label">能力案例</span>
+                </div>
+                <div className="metric">
+                  <span className="metric__value">{projectCount}</span>
+                  <span className="metric__label">项目档案</span>
+                </div>
+                <div className="metric">
+                  <span className="metric__value">{topicCount}</span>
+                  <span className="metric__label">主题</span>
+                </div>
               </div>
-              <div className="metric">
-                <span className="metric__value">{projectCount}</span>
-                <span className="metric__label">项目档案</span>
-              </div>
-              <div className="metric">
-                <span className="metric__value">{topicCount}</span>
-                <span className="metric__label">主题</span>
-              </div>
-            </div>
+            )}
             <nav className="entry-list" aria-label="档案区快捷索引">
-              {QUICK_INDEX.map((item, index) => (
-                <Link key={item.href} href={item.href} className="entry-link">
-                  <span aria-hidden className="entry-link__num">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
+              {quickIndex.map((item) => (
+                <Link key={`${item.href}-${item.label}`} href={item.href} className="entry-link">
                   <span className="min-w-0 flex-1">
                     <span className="block">{item.label}</span>
-                    <span className="entry-link__note">{item.note}</span>
+                    {item.note && <span className="entry-link__note">{item.note}</span>}
                   </span>
                   <span aria-hidden className="entry-link__arrow">↗</span>
                 </Link>
@@ -130,11 +123,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {latestLogs.length > 0 && (
+      {sec.latest.visible && latestLogs.length > 0 && (
         <section className="site-section">
           <SectionHead
-            index="01"
-            title="最近更新"
+            index=""
+            title={sec.latest.title}
             action={<Link href="/logs" className="ui-action">全部案例 →</Link>}
           />
           <ul className="case-grid">
@@ -158,10 +151,11 @@ export default async function HomePage() {
         </section>
       )}
 
+      {sec.services.visible && (
       <section className="site-section">
         <SectionHead
-          index="02"
-          title="服务"
+          index=""
+          title={sec.services.title}
           action={<Link href="/services" className="ui-action">全部服务 →</Link>}
         />
         {services.length === 0 ? (
@@ -170,7 +164,6 @@ export default async function HomePage() {
           <ul className="feature-grid">
             {services.map((service) => (
               <li key={service.id} className="feature-card">
-                <span className="feature-card__num">{String(service.sort).padStart(2, "0")} / SERVICE</span>
                 <h3 className="feature-card__title">{service.title}</h3>
                 {service.summary && <p className="feature-card__desc">{service.summary}</p>}
               </li>
@@ -178,11 +171,13 @@ export default async function HomePage() {
           </ul>
         )}
       </section>
+      )}
 
+      {sec.faq.visible && (
       <section className="site-section">
         <SectionHead
-          index="03"
-          title="常见问题"
+          index=""
+          title={sec.faq.title}
           action={<Link href="/faq" className="ui-action">全部问答 →</Link>}
         />
         {faqs.length === 0 ? (
@@ -198,15 +193,18 @@ export default async function HomePage() {
           </div>
         )}
       </section>
+      )}
 
+      {sec.lead.visible && (
       <section id="lead" className="site-section">
-        <SectionHead index="04" title="合作线索" />
+        <SectionHead index="" title={sec.lead.title} />
         <div className="lead-panel">
           <Suspense fallback={<p className="font-sans text-xs text-ink-soft">表单加载中…</p>}>
             <LeadForm />
           </Suspense>
         </div>
       </section>
+      )}
     </main>
   );
 }

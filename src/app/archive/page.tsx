@@ -92,7 +92,7 @@ async function ArchiveHall() {
         {featured.length > 0 && (
           <div className={featured.length >= 2 ? "lg:w-1/2" : ""}>
             <SectionHead
-              index="01"
+              index=""
               title="精选项目"
               action={
                 <Link href="/projects" className={actionClass}>
@@ -101,17 +101,11 @@ async function ArchiveHall() {
               }
             />
             <ul>
-              {featured.map((project, index) => (
+              {featured.map((project) => (
                 <li
                   key={project.slug}
                   className="flex gap-6 border-b border-hairline py-6"
                 >
-                  <span
-                    aria-hidden
-                    className="pt-1 font-mono text-[10px] text-ink-soft"
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
                       <Link
@@ -145,7 +139,7 @@ async function ArchiveHall() {
           }`}
         >
           <section>
-            <SectionHead index="02" title="档案状态" />
+            <SectionHead index="" title="档案状态" />
             <div className="mt-4">
               <StatusBoard entries={board} />
             </div>
@@ -153,7 +147,7 @@ async function ArchiveHall() {
 
           <section className={featured.length >= 2 ? "mt-16" : "mt-16 lg:mt-0"}>
             <SectionHead
-              index="03"
+              index=""
               title="最新案例"
               action={
                 <Link href="/logs" className={actionClass}>
@@ -205,7 +199,7 @@ async function ArchiveHall() {
 
       <section className="mt-16">
         <SectionHead
-          index="04"
+          index=""
           title="按主题"
           action={
             <Link href="/logs" className={actionClass}>
@@ -248,7 +242,7 @@ async function ArchiveByMonth() {
 
   return (
     <section className="mt-16">
-      <SectionHead index="05" title="按年月回看" />
+      <SectionHead index="" title="按年月回看" />
       {years.length === 0 ? (
         <p className="mt-4 border-t border-ink py-6 font-sans text-sm text-ink-soft">
           还没有已发布案例

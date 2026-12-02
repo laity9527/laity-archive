@@ -12,12 +12,15 @@
  * - 2026-12-01: 全站页脚补「返回顶部」（此前只有详情页 Seal 内有），点击区随移动端升级到 44px
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——页脚改三栏结构，站点说明来自后台配置；
  *               菜单名收敛为「浏览 / 资料 / 联系」，备案与版权保留原有降级口径。
+ * - 2026-12-02: V7 前台全可控——页脚两组链接改由后台 appearance.footer 驱动（分组名/链接/显隐可配），
+ *               备案与版权保留原有降级口径；RSS/邮件入口按配置出现。
  */
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isPublicRoute } from "@/lib/routes";
+import type { FooterGroup } from "@/lib/site-config-data";
 
 type SiteFooterProps = {
   brandMark: string;
@@ -26,6 +29,7 @@ type SiteFooterProps = {
   icp: string | null;
   policeIcp: string | null;
   contactEmail: string | null;
+  groups?: FooterGroup[];
 };
 
 export function SiteFooter({
@@ -35,6 +39,7 @@ export function SiteFooter({
   icp,
   policeIcp,
   contactEmail,
+  groups = [],
 }: SiteFooterProps) {
   const pathname = usePathname();
 
@@ -70,54 +75,32 @@ export function SiteFooter({
             )}
           </div>
 
-          <nav aria-label="页脚导航">
-            <p className="ui-panel-title">浏览</p>
-            <ul className="mt-4 space-y-2">
-              <li>
-                <Link href="/projects" className="ui-link">作品档案</Link>
-              </li>
-              <li>
-                <Link href="/logs" className="ui-link">能力案例</Link>
-              </li>
-              <li>
-                <Link href="/archive" className="ui-link">归档索引</Link>
-              </li>
-              <li>
-                <Link href="/tags" className="ui-link">标签主题</Link>
-              </li>
-              <li>
-                <Link href="/about" className="ui-link">关于站主</Link>
-              </li>
-            </ul>
-          </nav>
-
-          <div>
-            <p className="ui-panel-title">资料与联系</p>
-            <ul className="mt-4 space-y-2">
-              <li>
-                <Link href="/privacy" className="ui-link">隐私说明</Link>
-              </li>
-              <li>
-                <Link href="/licenses" className="ui-link">开源许可</Link>
-              </li>
-              <li>
-                <a href="/feed.xml" className="ui-link">RSS 订阅</a>
-              </li>
-              {contactEmail && (
-                <li>
-                  <a
-                    href={`mailto:${contactEmail}?subject=${encodeURIComponent("侵权投诉/联系")}`}
-                    className="ui-link"
-                  >
-                    联系与投诉
-                  </a>
-                </li>
-              )}
-              <li>
-                <a href="#main" className="ui-link">返回顶部 ↑</a>
-              </li>
-            </ul>
-          </div>
+          {groups.map((group) => (
+            <nav key={group.title} aria-label={`页脚导航：${group.title}`}>
+              <p className="ui-panel-title">{group.title}</p>
+              <ul className="mt-4 space-y-2">
+                {group.links.filter((item) => item.visible).map((item) => (
+                  <li key={`${item.href}-${item.label}`}>
+                    {item.href.startsWith("/") ? (
+                      <Link href={item.href} className="ui-link">{item.label}</Link>
+                    ) : (
+                      <a href={item.href} className="ui-link">{item.label}</a>
+                    )}
+                  </li>
+                ))}
+                {contactEmail && group.title.includes("联系") && (
+                  <li>
+                    <a
+                      href={`mailto:${contactEmail}?subject=${encodeURIComponent("侵权投诉/联系")}`}
+                      className="ui-link"
+                    >
+                      联系与投诉
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          ))}
         </div>
 
         <div className="mt-10 flex flex-wrap items-baseline gap-x-8 gap-y-3 border-t border-hairline pt-5 font-sans text-xs text-ink-soft">
@@ -143,6 +126,7 @@ export function SiteFooter({
               <span className="sr-only">（新窗口打开）</span>
             </a>
           )}
+          <a href="#main" className="ui-link">返回顶部 ↑</a>
           <span className="ml-auto font-mono text-[11px] tracking-[0.18em]" title={siteName}>
             © 2026 {brandMark}
           </span>

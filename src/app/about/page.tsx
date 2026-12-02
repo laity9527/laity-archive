@@ -102,9 +102,9 @@ export default async function AboutPage() {
 
       <PageHeader
         className="mt-6"
-        eyebrow="COLOPHON"
-        title="关于"
-        lede="站主 · 这个档案库记什么 · 用什么做 · 怎么联系"
+        eyebrow={config.appearance.pageIntros.about.eyebrow}
+        title={config.appearance.pageIntros.about.title}
+        lede={config.appearance.pageIntros.about.lede}
       />
 
       <section className="mt-12">

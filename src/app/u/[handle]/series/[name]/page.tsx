@@ -63,14 +63,11 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
       </header>
 
       <ol className="mt-12 border-t border-ink">
-        {rows.map((row, index) => (
+        {rows.map((row) => (
           <li
             key={row.id}
             className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-b border-hairline py-4"
           >
-            <span className="font-mono text-[11px] text-ink-soft">
-              {String(index + 1).padStart(2, "0")}
-            </span>
             <span className="font-mono text-[11px] text-ink-soft">
               {row.beforeDate.toISOString().slice(0, 10)}
             </span>

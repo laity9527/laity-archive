@@ -14,6 +14,7 @@ import { connection } from "next/server";
 import { PageHeader } from "@/components/site/SectionHead";
 import { listEnabledFaqs } from "@/lib/faq-admin";
 import { incrementFaqVisit } from "@/lib/stats-admin";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "常见问题",
@@ -25,7 +26,11 @@ export const instant = false;
 export default async function FaqPage() {
   await connection();
   incrementFaqVisit();
-  const faqs = await listEnabledFaqs();
+  const [faqs, config] = await Promise.all([
+    listEnabledFaqs(),
+    getSiteConfig(),
+  ]);
+  const intro = config.appearance.pageIntros.faq;
 
   return (
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
@@ -37,9 +42,9 @@ export default async function FaqPage() {
       </Link>
 
       <PageHeader
-        eyebrow="FAQ"
-        title="常见问题"
-        lede="以下是常被问到的问题，按排序依次展开。"
+        eyebrow={intro.eyebrow}
+        title={intro.title}
+        lede={intro.lede}
       />
 
       {faqs.length === 0 ? (

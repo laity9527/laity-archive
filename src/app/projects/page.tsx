@@ -22,6 +22,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { kindLabel, logsCountLabel, statusLabel } from "@/lib/labels";
 import { listPublicProjects } from "@/lib/projects";
+import { getSiteConfig } from "@/lib/site-config";
 import { PageHeader } from "@/components/site/SectionHead";
 
 export const metadata: Metadata = {
@@ -35,7 +36,11 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function ProjectsPage() {
-  const projects = await listPublicProjects();
+  const [projects, config] = await Promise.all([
+    listPublicProjects(),
+    getSiteConfig(),
+  ]);
+  const intro = config.appearance.pageIntros.projects;
 
   return (
     <main id="main" className="mx-auto max-w-[1080px] px-6 py-16 max-md:py-10">
@@ -46,8 +51,8 @@ export default async function ProjectsPage() {
         ← 首页
       </Link>
 
-      <PageHeader className="mt-8" eyebrow="ARCHIVE" meta={`${projects.length} 个项目`} title="作品档案"
-        lede="按作品维度看档案：一个项目下的判断与验证，都收在同一页里。" />
+      <PageHeader className="mt-8" eyebrow={intro.eyebrow} meta={`${projects.length} 个项目`} title={intro.title}
+        lede={intro.lede} />
 
       {projects.length === 0 ? (
         <p className="border-t border-ink py-6 font-sans text-xs text-ink-soft">
@@ -55,18 +60,11 @@ export default async function ProjectsPage() {
         </p>
       ) : (
         <ul className="border-t border-ink">
-          {projects.map((project, index) => (
+          {projects.map((project) => (
             <li
               key={project.slug}
-              className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-hairline py-8 md:grid-cols-[40px_minmax(0,1fr)_170px] md:gap-8"
+              className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-hairline py-8 md:grid-cols-[minmax(0,1fr)_170px] md:gap-8"
             >
-              <span
-                aria-hidden
-                className="pt-1 font-mono text-[10px] text-ink-soft"
-              >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <h2 className="text-xl font-medium">

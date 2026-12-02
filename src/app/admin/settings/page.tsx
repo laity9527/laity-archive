@@ -11,6 +11,9 @@
  *               前台 metadata、首页、关于页、页脚从同一份配置读取。保留显示名表单与集成状态区
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——配置表单改双栏工作台：左侧分区面板 + 吸顶保存条，
  *               右侧快速跳转与集成状态；字段 id、错误提示、aria 契约与写入动作一字未动。
+ * - 2026-12-02: V7 前台全可控——本页新增「外观与导航」独立表单：导航/首页区块/快捷索引/页脚/
+ *               页头文案/主题色/公告以 JSON 编辑，解析收敛走 site-config-data.ts 纯函数。
+ *               右侧快速跳转去掉 01/02 序号；原有站点文案表单与字段契约未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -18,6 +21,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import {
+  updateAppearanceAction,
   updateDisplayNameAction,
   updateSiteConfigAction,
 } from "@/app/admin/settings-actions";
@@ -42,6 +46,7 @@ type SettingsPageProps = {
     field?: string | string[];
     saved?: string | string[];
   }>;
+
 };
 
 type FieldProps = {
@@ -122,6 +127,7 @@ function SectionTitle({
 }
 
 const JUMP_LINKS = [
+  { href: "#appearance", label: "外观与导航" },
   { href: "#settings-brand", label: "站点标识" },
   { href: "#settings-hero", label: "首屏文案" },
   { href: "#settings-contact", label: "联系与合规" },
@@ -136,6 +142,7 @@ export default async function AdminSettingsPage({
   const errorCode = pickParam(params.error);
   const errorField = pickParam(params.field);
   const saved = pickParam(params.saved);
+  const appearanceJsonError = errorCode === "APPEARANCE_JSON";
   await connection();
   const session = await requireAdminSession();
 
@@ -200,9 +207,63 @@ export default async function AdminSettingsPage({
           站点配置已保存，前台页面、标题与分享信息已同步更新。
         </p>
       )}
+      {saved === "appearance" && (
+        <p role="status" className="ui-alert mt-6">
+          外观配置已保存，导航、首页区块、页脚与主题色已在前台生效。
+        </p>
+      )}
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
-        <form action={updateSiteConfigAction} className="min-w-0">
+        <div className="min-w-0">
+          {/* V7 前台外观配置：导航 / 首页区块 / 页脚 / 页头 / 主题色 / 公告 */}
+          <section id="appearance" className="ui-panel mb-6 scroll-mt-6 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="ui-kicker">APPEARANCE · 前台外观</p>
+                <h2 className="admin-section-title mt-2">外观与导航</h2>
+                <p className="mt-3 max-w-[68ch] font-sans text-xs leading-relaxed text-ink-soft">
+                  这里控制前台全部菜单与版块：顶部导航、首页按钮与快捷入口、首页区块显隐与标题、
+                  各索引页页头、页脚链接、强调色与顶部公告。保存后立即在前台生效。
+                  非法链接（外链 / javascript:）会被自动过滤，区块留空会回落到默认配置。
+                </p>
+              </div>
+              <Link href="/" className="ui-btn ui-btn--quiet">查看前台 ↗</Link>
+            </div>
+
+            {appearanceJsonError && (
+              <p role="alert" className="ui-alert mt-4">
+                外观配置不是合法的 JSON，请检查括号与引号后重试；本次未保存任何改动。
+              </p>
+            )}
+
+            <form action={updateAppearanceAction} className="mt-5">
+              <label htmlFor="appearance-json" className="ui-field-label">
+                外观配置（JSON）
+              </label>
+              <textarea
+                id="appearance-json"
+                name="appearanceJson"
+                defaultValue={JSON.stringify(config.appearance, null, 2)}
+                rows={22}
+                spellCheck={false}
+                aria-invalid={appearanceJsonError || undefined}
+                aria-describedby="appearance-json-hint"
+                className="ui-input mt-2 font-mono text-xs leading-relaxed"
+              />
+              <p id="appearance-json-hint" className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">
+                字段说明：<code>nav</code> 顶部导航（label / href / visible）、<code>heroActions</code> 首页按钮（含 primary）、
+                <code>quickIndex</code> 快捷入口（含 note）、<code>sections</code> 首页区块显隐与标题、
+                <code>pageIntros</code> 索引页页头、<code>footer</code> 页脚分组、
+                <code>accentColor</code> 强调色（#rrggbb）、<code>announcement</code> 顶部公告（留空不显示）。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button type="submit" className="ui-btn ui-btn--primary">保存外观配置</button>
+                <span className="font-sans text-xs text-ink-soft">保存后前台导航与首页立即更新。</span>
+              </div>
+            </form>
+          </section>
+
+          <form action={updateSiteConfigAction} className="min-w-0">
           <div className="ui-panel sticky top-3 z-10 mb-6 flex flex-wrap items-center justify-between gap-3 p-3">
             <div>
               <p className="ui-panel-title">站点配置</p>
@@ -347,16 +408,16 @@ export default async function AdminSettingsPage({
               />
             </div>
           </section>
-        </form>
+          </form>
+        </div>
 
         <aside className="space-y-6 lg:sticky lg:top-3">
           <nav className="ui-panel p-4" aria-label="设置分区导航">
             <p className="ui-panel-title">快速跳转</p>
             <ul className="mt-3 space-y-1">
-              {JUMP_LINKS.map((item, index) => (
+              {JUMP_LINKS.map((item) => (
                 <li key={item.href}>
-                  <a href={item.href} className="ui-link flex items-center gap-2 py-1">
-                    <span className="ui-section-index">{String(index + 1).padStart(2, "0")}</span>
+                  <a href={item.href} className="ui-link block py-1">
                     {item.label}
                   </a>
                 </li>

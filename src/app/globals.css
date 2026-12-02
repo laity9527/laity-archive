@@ -1129,7 +1129,10 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .logs-route form input[type=search]{border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface-raised);padding:.6rem .85rem;min-height:44px}
 .logs-route form input[type=search]:focus{border-color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.case-card{transition:none}.case-card:hover{transform:none}}
-
+/* V7 2026-12-02 前台全可控：公告条 + 去序号（空 span 不占位）+ 导航间距 */
+.site-announce{display:block;background:var(--accent);color:var(--accent-contrast);font-family:var(--font-sans);font-size:13px;line-height:2.2;text-align:center}
+.site-nav{gap:.25rem}.site-nav a{min-width:0}
+.ui-section-index:empty{display:none}
 /* ── B0：打印（存证场景拿走的正式那一页） ───────────────────── */
 
 @media print {

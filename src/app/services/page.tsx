@@ -15,6 +15,7 @@ import { connection } from "next/server";
 import { PageHeader } from "@/components/site/SectionHead";
 import { listEnabledServices } from "@/lib/service-admin";
 import { incrementServiceVisit } from "@/lib/stats-admin";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "服务",
@@ -26,7 +27,11 @@ export const instant = false;
 export default async function ServicesPage() {
   await connection();
   incrementServiceVisit();
-  const services = await listEnabledServices();
+  const [services, config] = await Promise.all([
+    listEnabledServices(),
+    getSiteConfig(),
+  ]);
+  const intro = config.appearance.pageIntros.services;
 
   return (
     <main id="main" className="mx-auto max-w-[1080px] px-6 py-24">
@@ -38,9 +43,9 @@ export default async function ServicesPage() {
       </Link>
 
       <PageHeader
-        eyebrow="SERVICES"
-        title="服务"
-        lede="以下是当前提供的服务，按交付顺序排列。"
+        eyebrow={intro.eyebrow}
+        title={intro.title}
+        lede={intro.lede}
       />
 
       {services.length === 0 ? (
@@ -49,10 +54,9 @@ export default async function ServicesPage() {
         </p>
       ) : (
         <ul className="mt-8 border-t border-ink">
-          {services.map((service, index) => (
+          {services.map((service) => (
             <li key={service.id} className="border-b border-hairline py-6">
               <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-ink-soft">{String(index + 1).padStart(2, "0")}</span>
                 <h2 className="text-xl font-medium tracking-tight text-ink">{service.title}</h2>
               </div>
               {service.summary && (

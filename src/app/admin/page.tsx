@@ -185,7 +185,6 @@ export default async function AdminHomePage({
       <section className="ui-section">
         <div className="ui-section-head">
           <h2 className="ui-section-title">
-            <span aria-hidden className="ui-section-index">01</span>
             待处理草稿
           </h2>
           <Link href="/admin/logs?status=draft" className="ui-action">
@@ -199,7 +198,6 @@ export default async function AdminHomePage({
           <ul className="ui-panel mt-5 px-4">
             {recentDrafts.map((log) => (
               <li key={log.id} className="ui-row">
-                <span aria-hidden className="ui-section-index">○</span>
                 <div className="min-w-0 flex-1">
                   <p className="font-serif text-base font-medium text-ink">{log.title}</p>
                   <p className="mt-1 font-mono text-xs text-ink-soft">{log.project.name}</p>
@@ -217,7 +215,6 @@ export default async function AdminHomePage({
       <section className="ui-section">
         <div className="ui-section-head">
           <h2 className="ui-section-title">
-            <span aria-hidden className="ui-section-index">02</span>
             数据工具
           </h2>
           <span className="font-mono text-xs text-ink-soft">DATA & PUBLISH</span>

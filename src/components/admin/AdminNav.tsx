@@ -18,6 +18,8 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——菜单名改为「工作台 / 内容管理 / 运营 / 洞察 / 系统」，
  *               子项补编号与快捷入口；保留全部路由、鉴权与 aria-current 语义。
+ * - 2026-12-02: V7 去菜单序号——移除全部 01–12 数字与 +/↗ 前缀，新增「外观」入口直达设置页外观区；
+ *               路由、鉴权与 aria-current 语义未动。
  */
 "use client";
 
@@ -28,36 +30,36 @@ import { SignOutButton } from "@/components/admin/SignOutButton";
 const GROUPS = [
   {
     label: "工作台",
-    items: [{ href: "/admin", label: "总览", exact: true, num: "01" }],
+    items: [{ href: "/admin", label: "总览", exact: true }],
   },
   {
     label: "内容管理",
     items: [
-      { href: "/admin/logs", label: "案例", exact: false, num: "02" },
-      { href: "/admin/projects", label: "项目", exact: false, num: "03" },
-      { href: "/admin/series", label: "系列", exact: false, num: "04" },
-      { href: "/admin/topics", label: "主题", exact: false, num: "05" },
+      { href: "/admin/logs", label: "案例", exact: false },
+      { href: "/admin/projects", label: "项目", exact: false },
+      { href: "/admin/series", label: "系列", exact: false },
+      { href: "/admin/topics", label: "主题", exact: false },
     ],
   },
   {
     label: "运营",
     items: [
-      { href: "/admin/leads", label: "线索箱", exact: false, num: "06" },
-      { href: "/admin/services", label: "服务", exact: false, num: "07" },
-      { href: "/admin/faqs", label: "问答", exact: false, num: "08" },
-      { href: "/admin/media", label: "媒体库", exact: false, num: "09" },
+      { href: "/admin/leads", label: "线索箱", exact: false },
+      { href: "/admin/services", label: "服务", exact: false },
+      { href: "/admin/faqs", label: "问答", exact: false },
+      { href: "/admin/media", label: "媒体库", exact: false },
     ],
   },
   {
     label: "洞察",
     items: [
-      { href: "/admin/stats", label: "统计", exact: false, num: "10" },
-      { href: "/admin/audit", label: "审计", exact: false, num: "11" },
+      { href: "/admin/stats", label: "统计", exact: false },
+      { href: "/admin/audit", label: "审计", exact: false },
     ],
   },
   {
     label: "系统",
-    items: [{ href: "/admin/settings", label: "设置", exact: false, num: "12" }],
+    items: [{ href: "/admin/settings", label: "外观与设置", exact: false }],
   },
 ] as const;
 
@@ -102,7 +104,6 @@ export function AdminNav({ userName }: { userName: string }) {
                     active ? "" : "border-b-2 border-b-transparent md:border-b-0"
                   }`}
                 >
-                  <span className="admin-nav-num">{item.num}</span>
                   <span className="whitespace-nowrap">{item.label}</span>
                 </Link>
               );
@@ -115,11 +116,9 @@ export function AdminNav({ userName }: { userName: string }) {
             快捷操作
           </p>
           <Link href="/admin/logs/new" className="admin-nav-item shrink-0">
-            <span className="admin-nav-num">+</span>
             <span className="whitespace-nowrap">新建案例</span>
           </Link>
           <Link href="/" className="admin-nav-item shrink-0">
-            <span className="admin-nav-num">↗</span>
             <span className="whitespace-nowrap">查看前台</span>
           </Link>
         </div>

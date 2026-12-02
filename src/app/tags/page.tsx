@@ -62,10 +62,10 @@ export default async function TagsPage() {
           还没有标签
         </p>
       ) : (
-        groups.map((group, index) => (
+        groups.map((group) => (
           <section key={group.key} className="mt-12">
             <SectionHead
-              index={String(index + 1).padStart(2, "0")}
+              index=""
               title={group.label}
               action={
                 <span className="flex items-baseline gap-4">

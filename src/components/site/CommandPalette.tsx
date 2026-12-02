@@ -266,7 +266,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
               <>
                 <p className="ui-kicker">QUICK ACCESS · 快捷前往</p>
                 <nav aria-label="快捷前往" className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {QUICK_LINKS.map((item, index) => (
+                  {QUICK_LINKS.map((item) => (
                     <button
                       key={item.href}
                       type="button"
@@ -276,7 +276,6 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
                       }}
                       className="ui-panel flex min-h-[52px] items-center gap-3 px-3 text-left hover:border-line-strong"
                     >
-                      <span className="ui-section-index">{String(index + 1).padStart(2, "0")}</span>
                       <span className="font-sans text-sm text-ink">{item.label}</span>
                       <span aria-hidden className="ml-auto font-mono text-xs text-ink-soft">→</span>
                     </button>

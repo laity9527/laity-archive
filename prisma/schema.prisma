@@ -426,5 +426,9 @@ model SiteConfig {
   authorLocation  String?
   githubUrl       String?
   repoUrl         String?
+  // V7：前台外观配置 JSON（导航/首页区块/快捷索引/页脚/强调色/公告），后台统一编辑。
+  // 用 TEXT 存序列化 JSON 而非 Json 列：解析与校验集中在 site-config-data.ts 纯函数，
+  // 测试无需 Prisma 运行时；留空时前台回落 DEFAULT_APPEARANCE。
+  appearance      String?
   updatedAt       DateTime @updatedAt
 }

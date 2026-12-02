@@ -13,6 +13,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/site/SectionHead";
 import { LeadForm } from "@/components/home/LeadForm";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "合作线索",
@@ -23,6 +24,8 @@ export const instant = false;
 
 export default async function LeadPage() {
   await connection();
+  const config = await getSiteConfig();
+  const intro = config.appearance.pageIntros.lead;
 
   return (
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
@@ -34,9 +37,9 @@ export default async function LeadPage() {
       </Link>
 
       <PageHeader
-        eyebrow="LEAD"
-        title="合作线索"
-        lede="想聊聊项目合作、需求咨询或媒体采访，把联系方式与需求留在这里。提交后我会尽快回复。"
+        eyebrow={intro.eyebrow}
+        title={intro.title}
+        lede={intro.lede}
       />
 
       <LeadForm />

@@ -7,6 +7,9 @@
  * - 2026-12-01: 初始创建。后台可编辑的站点配置单源。默认值与 src/lib/site.ts 的同步基线一致；
  *               所有字段可空，DAL 读取时用本文件回填，允许管理员只改其中一部分。
  *               校验规则只在这里定义一次，后台 action 与测试共用，避免两处口径漂移。
+ * - 2026-12-02: V7 前台全可控——新增 Appearance 外观配置（导航/首页区块/快捷索引/页脚/
+ *               强调色/公告），独立存 SiteConfig.appearance JSON 列。纯函数解析与校验集中在
+ *               本文件，原有 14 字段与 SiteConfigData 基线一字未动（只在末尾追加可选字段）。
  */
 
 /** 单例配置行的固定主键 */
@@ -28,7 +31,274 @@ export type SiteConfigData = {
   authorLocation: string | null;
   githubUrl: string | null;
   repoUrl: string | null;
+  /** V7 外观配置：DB 里没有或解析失败时回落 DEFAULT_APPEARANCE */
+  appearance: AppearanceData;
 };
+
+/* ─────────────── V7 前台外观配置（导航 / 区块 / 页脚 / 主题） ─────────────── */
+
+/** 导航项：label 展示名、href 站内路径、visible 是否在前台渲染 */
+export type NavItem = { label: string; href: string; visible: boolean };
+/** 首页行动按钮：主按钮（primary）决定实心/描边样式 */
+export type HeroAction = NavItem & { primary: boolean };
+/** 首页区块开关：visible=false 时不渲染该区块，title 可改 */
+export type SectionToggle = { visible: boolean; title: string };
+/** 页脚分组 */
+export type FooterGroup = { title: string; links: NavItem[] };
+/** 索引页页头文案 */
+export type PageIntro = { eyebrow: string; title: string; lede: string };
+
+export type AppearanceData = {
+  /** 顶部主导航（顺序即渲染顺序） */
+  nav: NavItem[];
+  /** 首页行动按钮 */
+  heroActions: HeroAction[];
+  /** 首页快捷索引：note 为副标题 */
+  quickIndex: Array<{ label: string; note: string; href: string; visible: boolean }>;
+  /** 首页区块显隐与标题 */
+  sections: {
+    latest: SectionToggle;
+    services: SectionToggle;
+    faq: SectionToggle;
+    lead: SectionToggle;
+    /** 数据指标条是否显示 */
+    metrics: { visible: boolean };
+  };
+  /** 页脚链接分组 */
+  footer: FooterGroup[];
+  /** 各索引页页头文案（案例大厅有 DOM 基线，不在此列） */
+  pageIntros: {
+    projects: PageIntro;
+    services: PageIntro;
+    faq: PageIntro;
+    about: PageIntro;
+    lead: PageIntro;
+  };
+  /** 强调色（#rrggbb），留空回落默认 */
+  accentColor: string;
+  /** 顶部公告条文案，留空不渲染 */
+  announcement: string;
+};
+
+/** 未配置或解析失败时的外观基线——与当前前台硬编码值一致 */
+export const DEFAULT_APPEARANCE: AppearanceData = {
+  nav: [
+    { label: "首页", href: "/", visible: true },
+    { label: "作品", href: "/projects", visible: true },
+    { label: "案例", href: "/logs", visible: true },
+    { label: "服务", href: "/services", visible: true },
+    { label: "问答", href: "/faq", visible: true },
+    { label: "归档", href: "/archive", visible: true },
+    { label: "标签", href: "/tags", visible: true },
+    { label: "关于", href: "/about", visible: true },
+  ],
+  heroActions: [
+    { label: "浏览案例", href: "/logs", visible: true, primary: true },
+    { label: "作品档案", href: "/projects", visible: true, primary: false },
+    { label: "归档索引", href: "/archive", visible: true, primary: false },
+  ],
+  quickIndex: [
+    { label: "能力案例", note: "按判断与验证成对的复盘", href: "/logs", visible: true },
+    { label: "作品档案", note: "按项目聚合的档案入口", href: "/projects", visible: true },
+    { label: "归档索引", note: "按年月回看全部记录", href: "/archive", visible: true },
+  ],
+  sections: {
+    latest: { visible: true, title: "最近更新" },
+    services: { visible: true, title: "服务" },
+    faq: { visible: true, title: "常见问题" },
+    lead: { visible: true, title: "合作线索" },
+    metrics: { visible: true },
+  },
+  footer: [
+    {
+      title: "浏览",
+      links: [
+        { label: "作品档案", href: "/projects", visible: true },
+        { label: "能力案例", href: "/logs", visible: true },
+        { label: "归档索引", href: "/archive", visible: true },
+        { label: "标签主题", href: "/tags", visible: true },
+        { label: "关于站主", href: "/about", visible: true },
+      ],
+    },
+    {
+      title: "资料与联系",
+      links: [
+        { label: "隐私说明", href: "/privacy", visible: true },
+        { label: "开源许可", href: "/licenses", visible: true },
+        { label: "RSS 订阅", href: "/feed.xml", visible: true },
+        { label: "合作线索", href: "/lead", visible: true },
+      ],
+    },
+  ],
+  pageIntros: {
+    projects: { eyebrow: "ARCHIVE", title: "作品档案", lede: "按项目聚合的工程档案——从客户委托到自主产品，每个项目都留下可追溯的决策记录。" },
+    services: { eyebrow: "SERVICES", title: "服务", lede: "把工程方法沉淀成可交付的服务，先界定范围，再谈结果。" },
+    faq: { eyebrow: "FAQ", title: "常见问题", lede: "关于档案库、证据链与协作方式的集中回答。" },
+    about: { eyebrow: "ABOUT", title: "关于", lede: "记录方法、工具与判断，让每次工程决策都有据可查。" },
+    lead: { eyebrow: "CONTACT", title: "合作线索", lede: "留下你的需求与联系方式，我会尽快回复。" },
+  },
+  accentColor: "#7a5a3a",
+  announcement: "",
+};
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const HREF_RE = /^\/(?:[A-Za-z0-9\-._~/?#[\]@!$&'()*+,;=%]|\/)*$/;
+const MAX_ITEMS = 12;
+const MAX_LABEL = 24;
+const MAX_HREF = 120;
+const MAX_NOTE = 60;
+const MAX_TITLE = 40;
+const MAX_ANNOUNCEMENT = 160;
+
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value.trim() : fallback;
+}
+
+function bool(value: unknown, fallback = true): boolean {
+  if (typeof value === "boolean") return value;
+  if (value === "1" || value === "true" || value === "on") return true;
+  if (value === "0" || value === "false" || value === "off") return false;
+  return fallback;
+}
+
+function clampList<T>(value: unknown, max: number): T[] {
+  return Array.isArray(value) ? (value.slice(0, max) as T[]) : [];
+}
+
+/** 校验单个链接项：站点内路径、长度合法；非法项直接丢弃而非让坏数据进前台 */
+function parseNavItem(raw: unknown): NavItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+  const label = str(item.label);
+  const href = str(item.href);
+  if (!label || label.length > MAX_LABEL || !HREF_RE.test(href) || href.length > MAX_HREF) {
+    return null;
+  }
+  return { label, href, visible: bool(item.visible) };
+}
+
+function parseSection(raw: unknown, fallback: SectionToggle): SectionToggle {
+  if (!raw || typeof raw !== "object") return fallback;
+  const item = raw as Record<string, unknown>;
+  const title = str(item.title, fallback.title).slice(0, MAX_TITLE);
+  return { title: title || fallback.title, visible: bool(item.visible, fallback.visible) };
+}
+
+/**
+ * 把表单/DB 里的未知对象收敛为合法 AppearanceData。原则：
+ * 1) 结构缺失走默认值；2) 单项非法丢弃；3) 列表超长截断；4) 强调色只收 #rrggbb。
+ * 这样后台即使写入坏 JSON，前台也不会渲染出 javascript: 链接或错乱布局。
+ */
+export function validateAppearance(raw: unknown): AppearanceData {
+  if (!raw || typeof raw !== "object") return structuredClone(DEFAULT_APPEARANCE);
+  const input = raw as Record<string, unknown>;
+
+  const nav = clampList<unknown>(input.nav, MAX_ITEMS)
+    .map(parseNavItem)
+    .filter((item): item is NavItem => item !== null);
+
+  const heroActions = clampList<unknown>(input.heroActions, MAX_ITEMS)
+    .map((raw) => {
+      const item = parseNavItem(raw);
+      if (!item) return null;
+      const primary =
+        raw && typeof raw === "object" && "primary" in raw
+          ? bool((raw as Record<string, unknown>).primary, false)
+          : false;
+      return { ...item, primary };
+    })
+    .filter((item): item is HeroAction => item !== null);
+
+  const quickIndex = clampList<unknown>(input.quickIndex, MAX_ITEMS)
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") return null;
+      const e = entry as Record<string, unknown>;
+      const label = str(e.label);
+      const href = str(e.href);
+      const note = str(e.note).slice(0, MAX_NOTE);
+      if (!label || label.length > MAX_LABEL || !HREF_RE.test(href) || href.length > MAX_HREF) {
+        return null;
+      }
+      return { label, href, note, visible: bool(e.visible) };
+    })
+    .filter((item): item is { label: string; note: string; href: string; visible: boolean } => item !== null);
+
+  const sectionsRaw =
+    input.sections && typeof input.sections === "object"
+      ? (input.sections as Record<string, unknown>)
+      : {};
+
+  const footer = clampList<unknown>(input.footer, 4)
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") return null;
+      const g = entry as Record<string, unknown>;
+      const title = str(g.title).slice(0, MAX_TITLE);
+      if (!title) return null;
+      const links = clampList<unknown>(g.links, MAX_ITEMS)
+        .map(parseNavItem)
+        .filter((item): item is NavItem => item !== null);
+      return { title, links };
+    })
+    .filter((item): item is FooterGroup => item !== null);
+
+  const introsRaw =
+    input.pageIntros && typeof input.pageIntros === "object"
+      ? (input.pageIntros as Record<string, unknown>)
+      : {};
+  const parseIntro = (key: keyof AppearanceData["pageIntros"]): PageIntro => {
+    const fallback = DEFAULT_APPEARANCE.pageIntros[key];
+    const raw = introsRaw[key];
+    if (!raw || typeof raw !== "object") return { ...fallback };
+    const item = raw as Record<string, unknown>;
+    return {
+      eyebrow: str(item.eyebrow, fallback.eyebrow).slice(0, MAX_TITLE) || fallback.eyebrow,
+      title: str(item.title, fallback.title).slice(0, MAX_TITLE) || fallback.title,
+      lede: str(item.lede, fallback.lede).slice(0, 300) || fallback.lede,
+    };
+  };
+
+  const color = str(input.accentColor, DEFAULT_APPEARANCE.accentColor);
+  const announcement = str(input.announcement).slice(0, MAX_ANNOUNCEMENT);
+
+  return {
+    nav: nav.length > 0 ? nav : structuredClone(DEFAULT_APPEARANCE.nav),
+    heroActions:
+      heroActions.length > 0 ? heroActions : structuredClone(DEFAULT_APPEARANCE.heroActions),
+    quickIndex:
+      quickIndex.length > 0 ? quickIndex : structuredClone(DEFAULT_APPEARANCE.quickIndex),
+    sections: {
+      latest: parseSection(sectionsRaw.latest, DEFAULT_APPEARANCE.sections.latest),
+      services: parseSection(sectionsRaw.services, DEFAULT_APPEARANCE.sections.services),
+      faq: parseSection(sectionsRaw.faq, DEFAULT_APPEARANCE.sections.faq),
+      lead: parseSection(sectionsRaw.lead, DEFAULT_APPEARANCE.sections.lead),
+      metrics: {
+        visible: sectionsRaw.metrics && typeof sectionsRaw.metrics === "object"
+          ? bool((sectionsRaw.metrics as Record<string, unknown>).visible)
+          : true,
+      },
+    },
+    footer: footer.length > 0 ? footer : structuredClone(DEFAULT_APPEARANCE.footer),
+    pageIntros: {
+      projects: parseIntro("projects"),
+      services: parseIntro("services"),
+      faq: parseIntro("faq"),
+      about: parseIntro("about"),
+      lead: parseIntro("lead"),
+    },
+    accentColor: HEX_COLOR_RE.test(color) ? color : DEFAULT_APPEARANCE.accentColor,
+    announcement,
+  };
+}
+
+/** DB 里的 JSON 字符串 → AppearanceData；空值或坏 JSON 回落默认 */
+export function parseAppearance(json: string | null | undefined): AppearanceData {
+  if (!json) return structuredClone(DEFAULT_APPEARANCE);
+  try {
+    return validateAppearance(JSON.parse(json));
+  } catch {
+    return structuredClone(DEFAULT_APPEARANCE);
+  }
+}
 
 /** 可编辑字段集合（与后台表单 name 一一对应） */
 export const SITE_CONFIG_FIELDS = [
@@ -73,6 +343,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   authorLocation: null,
   githubUrl: null,
   repoUrl: null,
+  appearance: structuredClone(DEFAULT_APPEARANCE),
 };
 
 /** 必填字段的最大长度；超限即拒绝，不静默截断 */
@@ -181,7 +452,7 @@ export function validateSiteConfig(input: Record<string, unknown>): ValidationRe
 export function mergeSiteConfig(row: SiteConfigRow | null): SiteConfigData {
   if (!row) return { ...DEFAULT_SITE_CONFIG };
 
-  const merged = { ...DEFAULT_SITE_CONFIG } as Record<string, string | null>;
+  const merged = { ...DEFAULT_SITE_CONFIG } as Record<string, unknown>;
 
   for (const field of SITE_CONFIG_FIELDS) {
     const value = row[field];
@@ -189,6 +460,9 @@ export function mergeSiteConfig(row: SiteConfigRow | null): SiteConfigData {
       merged[field] = value.trim();
     }
   }
+
+  // V7：外观配置独立解析，坏 JSON 不拖垮整站配置
+  merged.appearance = parseAppearance((row as SiteConfigRow & { appearance?: string | null }).appearance);
 
   return merged as unknown as SiteConfigData;
 }
