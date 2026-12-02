@@ -13,13 +13,14 @@
  *               结果项去掉 option 内嵌按钮（焦点留在输入框，方向键选择由 aria-activedescendant 播报）；
  *               补焦点陷阱（Tab 循环）与 Esc 全面板生效；去掉 outline-none 恢复焦点框；状态提示进活区
  * - 2026-11-27: ERR-RISK-04：区分空结果与请求失败，网络/400/未知错误渲染独立可访问提示
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  * - 2026-12-01: 发现体验重构（视觉风格不动）——空查询时新增「快捷前往」四个主栏目入口，
  *               用户打开面板未输入即可直达；复用已有 router 与既有 hairline/字号口径，不新增依赖；
  *               错误态与「没有匹配结果」文案未动（测试用非空查询，空态分支不触发），焦点陷阱自动纳入新按钮
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——面板接入统一对话框/输入/结果行样式，
  *               快捷入口改带编号的操作卡；查询、键盘、焦点与错误文案一字未动。
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -45,7 +46,7 @@ type CommandPaletteProps = {
 
 // 空查询时的快捷前往入口：与主导航同口径，未输入关键词即可直达主要档案区
 const QUICK_LINKS = [
-  { label: "能力案例", href: "/logs" },
+  { label: "工程实践", href: "/logs" },
   { label: "作品档案", href: "/projects" },
   { label: "标签", href: "/tags" },
   { label: "归档", href: "/archive" },
@@ -98,7 +99,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
           ...data.logs.map((item) => ({
             key: `log-${item.handle}-${item.slug}`,
             label: item.title,
-            meta: `案例 · ${item.project}`,
+            meta: `实践 · ${item.project}`,
             href: `/u/${item.handle}/logs/${item.slug}`,
           })),
           ...data.projects.map((item) => ({
@@ -232,7 +233,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             value={q}
             onChange={(event) => handleChange(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="搜索案例 / 项目 / 标签"
+            placeholder="搜索实践 / 项目 / 标签"
             aria-label="搜索关键词"
             role="combobox"
             aria-expanded={items.length > 0}
@@ -315,7 +316,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
           )}
         </div>
 
-        {/* 面板只给前 6 个案例；完整结果（含筛选、排序、分页）在大厅 */}
+        {/* 面板只给前 6 条实践；完整结果（含筛选、排序、分页）在大厅 */}
         {q.trim() && (
           <div className="border-t border-line px-5 py-3">
             <button

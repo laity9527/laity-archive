@@ -5,7 +5,8 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 初始创建；拆分前先运行，提取 server components 后原样复跑
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -65,9 +66,9 @@ type RenderTag = {
 // 下列摘要由拆分前的 page.tsx 静态展开结果逐字固化；组件迁移只允许改变文件边界，不得改变 HTML 特征。
 const EXPECTED_BASELINE = {
   dom: "da5e3c454118f586c9de9559348bcc77b4084f8b96178d7652983c8ba10bc9bc",
-  attributes: "ea4dbbcfa234470cf38f6944f4ca082dd927f748e1b09bc9d5b6d2e88d4826a6",
+  attributes: "ab3e2de9db7447fe1b8bccb0a9970ac60a5023ed2c070a9762e19ba613a4fe51",
   classNames: "cb8cf68b28d2dd1b13c22158e07651a970843e3e272f615f2c3261d73f21fe82",
-  texts: "b6b31613d5e604d109ae01df174293712aa6697f234272fe3fd72ab8fc1e05f2",
+  texts: "63972773f40272a68ec5033fc58093dc5ac2d2a6ceaee771d661c7bceac1e855",
   suspense: "f7a9f9e3536c5031061d15dd920f3c1e95fc4341ea50634e42d728ae2aade6e8",
 };
 
@@ -367,7 +368,7 @@ test("展开后的 className 与拆分前完全一致", () => {
 test("展开后的静态文案与拆分前完全一致", () => {
   assert.equal(baseline().texts, EXPECTED_BASELINE.texts);
   const text = render.texts.join(" ");
-  for (const copy of ["没有符合条件的案例", "还没有案例", "清除全部筛选 ×", "加载中…"]) {
+  for (const copy of ["没有符合条件的实践", "还没有实践", "清除全部筛选 ×", "加载中…"]) {
     assert.ok(text.includes(copy), `缺少既有文案：${copy}`);
   }
   const search = render.tags.find((tag) => tag.name === "input" && attributeString(tag.node, "id") === "log-search");
@@ -386,7 +387,7 @@ test("日志大厅元数据与页面外壳保持原值", () => {
       ts.isVariableStatement(statement) &&
       statement.declarationList.declarations.some((item) => ts.isIdentifier(item.name) && item.name.text === "metadata"),
   );
-  assert.match(normalize(metadata?.getText(page) ?? ""), /title: "能力案例"/);
+  assert.match(normalize(metadata?.getText(page) ?? ""), /title: "工程实践"/);
   assert.match(normalize(metadata?.getText(page) ?? ""), /description: LOGS_HALL_DESCRIPTION/);
   const main = render.tags.find((tag) => tag.name === "main");
   assert.ok(main);

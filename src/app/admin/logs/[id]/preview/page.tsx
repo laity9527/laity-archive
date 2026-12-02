@@ -10,8 +10,9 @@
  *               与 G7（公开预览链接）的区别：本页不产生 token、不出登录态，属后台自查工具。
  * - 2026-11-20: a11y 二期 L6：主分支文章标题 h1 降级为 h2（源码中第二个 h1），视觉 className 不变
  * - 2026-11-20: a11y 二期回归 F-2：正常分支页级标签 p 改 h1（补齐页面唯一 h1，className 不变、视觉零变化）
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -53,13 +54,13 @@ export default async function PreviewLogPage({ params }: PreviewLogPageProps) {
       <>
         <h1 className="text-3xl font-medium tracking-tight">预览</h1>
         <p className="mt-6 border-t border-ink py-6 font-sans text-xs text-ink-soft">
-          这个案例不存在，或已被彻底删除。
+          这条实践不存在，或已被彻底删除。
         </p>
         <Link
           href="/admin/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          ← 返回案例列表
+          ← 返回实践列表
         </Link>
       </>
     );

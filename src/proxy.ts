@@ -36,9 +36,10 @@
  * - 2026-11-16: V3.1 G2 补：matcher 增 /u/:handle/series（系列索引），至少一个已发布系列才放行
  * - 2026-11-16: G7：matcher 增 /preview/:token；哈希命中且未过期才放行，无效/过期/撤销回预览专用 404
  * - 2026-11-24: 权限收口 P1：/admin 前置守卫改用 hasAdminAccess，userId + githubHandle
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               同时命中 STUDIO_GITHUB_ALLOWLIST 才放行；匿名跳转保持原样
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
@@ -65,11 +66,11 @@ export const config = {
 // 文案全部是常量，请求里的 slug 不会拼进 HTML
 const NOT_FOUND_COPY = {
   log: {
-    title: "404 · 案例不存在",
-    heading: "这个案例不存在",
+    title: "404 · 实践不存在",
+    heading: "这条实践不存在",
     hint: "它可能还没有发布，或者链接已经失效。",
     backHref: "/logs",
-    backText: "← 返回案例列表",
+    backText: "← 返回实践列表",
   },
   project: {
     title: "404 · 项目不存在",
@@ -81,23 +82,23 @@ const NOT_FOUND_COPY = {
   tag: {
     title: "404 · 标签不存在",
     heading: "这个标签不存在",
-    hint: "它可能还没有已发布的案例，或者链接已经失效。",
+    hint: "它可能还没有已发布的实践，或者链接已经失效。",
     backHref: "/logs",
-    backText: "← 返回案例列表",
+    backText: "← 返回实践列表",
   },
   series: {
     title: "404 · 系列不存在",
     heading: "这个系列不存在",
-    hint: "它可能还没有已发布的案例，或者链接已经失效。",
+    hint: "它可能还没有已发布的实践，或者链接已经失效。",
     backHref: "/logs",
-    backText: "← 返回案例列表",
+    backText: "← 返回实践列表",
   },
   preview: {
     title: "404 · 预览链接无效",
     heading: "这个预览链接不存在或已过期",
     hint: "预览链接 24 小时后自动失效，也可能已被作者撤销。",
     backHref: "/logs",
-    backText: "← 返回已发布案例",
+    backText: "← 返回已发布实践",
   },
 };
 

@@ -5,7 +5,7 @@
  * 创建日期：2026-10-30
  * 修改记录：
  * - 2026-10-30: 初始创建
- * - 2026-10-30: 最近动态加编辑链接、底部加新建案例入口（Phase 4，经批准改本清单外文件）
+ * - 2026-10-30: 最近动态加编辑链接、底部加新建实践入口（Phase 4，经批准改本清单外文件）
  * - 2026-11-02: 补 instant 注释（false 是退出即时导航校验，不改变渲染方式）
  * - 2026-11-03: 接收 ?deleted=1，删除后回概览时给出结果提示
  * - 2026-11-04: 概览状态横幅补 role=alert（D27）
@@ -17,13 +17,14 @@
  * - 2026-11-10: V2.0 Step 5 Commit 3：概览加 [ 从 GitHub 同步 ] 按钮与结果横幅（?synced/skipped/SYNC_001）
  * - 2026-11-12: F25：概览加 [ 导出所有数据 ] 下载入口（与同步按钮同一行）与 EXPORT_001 横幅
  * - 2026-11-12: F25 收口：导出入口由客户端按钮改为锚点指向 /admin/export 路由处理器
- * - 2026-11-13: Phase C 概览重排：标题区补「新建案例」主入口；三项计数改卡片；「最近动态」改「继续处理」只列草稿；同步/导出/项目入口收进「数据与发布」区
+ * - 2026-11-13: Phase C 概览重排：标题区补「新建实践」主入口；三项计数改卡片；「最近动态」改「继续处理」只列草稿；同步/导出/项目入口收进「数据与发布」区
  * - 2026-11-16: 评审 G12：四张计数卡下加「近 12 周发布」纯 CSS 柱状条（周一起算、UTC 切桶），只展示发布节奏，不引图表库
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：补页级 metadata 标题"概览"
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——概览改为面板化统计台，区块名改「发布节奏 / 待处理草稿 / 数据工具」，
  *               取数、同步/导出动作与全部回执语义未动。
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -40,6 +41,16 @@ export const metadata: Metadata = {
 };
 
 export const instant = false;
+
+/** 后台模块导览：让每个配置项对应的前台位置一眼可见 */
+const MODULE_GUIDE = [
+  { title: "工程实践", admin: "/admin/logs", front: "/logs", note: "Before/After 判断复盘；发布后写入 SHA-256 摘要，前台出现在案例大厅与首页最近更新。" },
+  { title: "作品档案", admin: "/admin/projects", front: "/projects", note: "按项目聚合的档案，前台出现在项目页、首页精选与归档索引。" },
+  { title: "服务", admin: "/admin/services", front: "/services", note: "只展示已启用条目，前台出现在服务页与首页服务卡片。" },
+  { title: "常见问题", admin: "/admin/faqs", front: "/faq", note: "只展示已启用条目，前台出现在问答页与首页问答区。" },
+  { title: "联系线索", admin: "/admin/leads", front: "/lead", note: "前台联系表单的提交收件箱，不对访客公开。" },
+  { title: "前台外观", admin: "/admin/settings#appearance", front: "/", note: "菜单、公告、首页区块、页脚与主题色统一在此配置。" },
+] as const;
 
 type AdminHomePageProps = {
   searchParams: Promise<{
@@ -100,13 +111,13 @@ export default async function AdminHomePage({
           </p>
         </div>
         <Link href="/admin/logs/new" className="ui-btn ui-btn--primary">
-          新建案例
+          新建实践
         </Link>
       </header>
 
       {deleted && (
         <p role="alert" className="ui-alert mt-6">
-          该案例已彻底删除，正文与摘要都不再保留
+          该实践已彻底删除，正文与摘要都不再保留
         </p>
       )}
 
@@ -142,6 +153,25 @@ export default async function AdminHomePage({
           </div>
         ))}
       </div>
+
+      <section className="ui-section" aria-labelledby="module-guide-title">
+        <div className="ui-section-head">
+          <h2 id="module-guide-title" className="ui-section-title">内容模块导览</h2>
+          <Link href="/admin/settings#appearance" className="ui-action">编辑前台菜单 →</Link>
+        </div>
+        <div className="ui-panel mt-5 p-5 module-guide">
+          {MODULE_GUIDE.map((item) => (
+            <div key={item.title} className="module-guide__item">
+              <p className="module-guide__title">{item.title}</p>
+              <p className="module-guide__note">{item.note}</p>
+              <p className="module-guide__links">
+                <Link href={item.admin}>后台管理 →</Link>
+                <Link href={item.front}>前台查看 →</Link>
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="ui-panel mt-6" aria-labelledby="publish-trend-title">
         <div className="ui-panel-head">
@@ -193,7 +223,7 @@ export default async function AdminHomePage({
         </div>
 
         {recentDrafts.length === 0 ? (
-          <p className="ui-empty">暂无草稿。新案例保存后会先落在这里。</p>
+          <p className="ui-empty">暂无草稿。新实践保存后会先落在这里。</p>
         ) : (
           <ul className="ui-panel mt-5 px-4">
             {recentDrafts.map((log) => (
@@ -233,7 +263,7 @@ export default async function AdminHomePage({
             <Link href="/admin/settings" className="ui-action">站点设置 →</Link>
           </div>
           <p className="mt-4 max-w-2xl font-sans text-xs leading-relaxed text-ink-soft">
-            同步会拉取公开仓库的提交生成草稿，挂在 github-sync 项目下；导出包含当前账号全部项目与案例（含草稿）。
+            同步会拉取公开仓库的提交生成草稿，挂在 github-sync 项目下；导出包含当前账号全部项目与实践（含草稿）。
             草稿对外不可见，发布后前台立即可见。
           </p>
         </div>

@@ -6,7 +6,8 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 3.2）。排序用 sort 表单项（与主题页同口径），软删除只翻 deletedAt
  * - 2026-11-20: a11y 二期 L3：启用/确认两个复选框补 aria-label（带上条目标题，满足 Label in Name）
- */
+  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,6 +19,8 @@ import {
   saveServiceAction,
   setServiceEnabledAction,
 } from "@/lib/service-actions";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "服务",
@@ -76,6 +79,8 @@ export default async function AdminServicesPage({ searchParams }: Props) {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="services" />
 
       {error && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">

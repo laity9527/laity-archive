@@ -6,9 +6,10 @@
  * 修改记录：
  * - 2026-11-30: 从日志详情页提取文章头部与正文，保持 DOM、className、文案及 Markdown/证据/目录 props 原样
  * - 2026-12-01: Phase 4.5-B：DetailLog 由 getSafeLogBySlug 返回类型派生，随 revisions include 自动带上
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               版本清单字段；本组件不消费该字段，DOM/props 口径不变，无需改类型代码
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import Link from "next/link";
 import { ArticleTocPanel, type TocGroup } from "@/components/trace/ArticleToc";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
@@ -80,7 +81,7 @@ export function LogDetailArticle({
       <Breadcrumbs
         items={[
           { label: "档案", href: "/" },
-          { label: "能力案例", href: "/logs" },
+          { label: "工程实践", href: "/logs" },
           {
             label: log.project.name,
             href: `/u/${handle}/projects/${log.project.slug}`,
@@ -205,7 +206,7 @@ export function LogDetailArticle({
         <div className="mt-16 border border-ink p-5 font-mono text-[11px] leading-relaxed text-ink">
           <p className="tracking-[0.2em]">摘要缺失</p>
           <p className="mt-3 text-ink-soft">
-            这个案例已发布，但库中缺少正文摘要或发布时间记录，因此无法核对内容是否被改动。
+            这条实践已发布，但库中缺少正文摘要或发布时间记录，因此无法核对内容是否被改动。
             请在后台重新发布一次补齐；缺失期间，本页不构成内容未被篡改的证明。
           </p>
         </div>

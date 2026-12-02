@@ -13,7 +13,8 @@
  * - 2026-11-20: a11y 二期 L1：「打开文件」外链 target=_blank 补 sr-only「新窗口打开」提示
  * - 2026-11-20: a11y 二期 L3：证据/确认两个复选框补 aria-label（带上文件名，满足 Label in Name）
  * - 2026-11-24: 权限收口 P2：媒体列表传入 session.userId，traceId 筛选与所有权条件叠加
- */
+  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -30,6 +31,8 @@ import {
   setMediaEvidenceAction,
   unbindMediaAction,
 } from "@/lib/media-actions";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "媒体库",
@@ -95,6 +98,8 @@ export default async function AdminMediaPage({ searchParams }: Props) {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="media" />
 
       <MediaUpload />
 

@@ -9,8 +9,9 @@
  * - 2026-11-11: 负责人完成上游 LICENSE 复核（I040 结案），移除"本次未联网复核上游 LICENSE 原文"免责提示，
  *               改记已确认的许可（Inter / Noto Serif SC = OFL 1.1，JetBrains Mono = Apache 2.0）与免费商用结论
  * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -97,7 +98,7 @@ export default async function LicensesPage() {
       </section>
 
       <p className="mt-16 border-t border-hairline pt-6 font-mono text-[10px] leading-relaxed text-ink-soft">
-        © 2026 {config.brandMark}。本站文字内容著作权归作者{config.authorName}所有；案例正文插图来自免版权图库或作者自制。
+        © 2026 {config.brandMark}。本站文字内容著作权归作者{config.authorName}所有；实践正文插图来自免版权图库或作者自制。
         数据与 Cookie 的处理方式见
         <Link href="/privacy" className="ml-1 border-b border-ink text-ink">
           隐私与数据说明

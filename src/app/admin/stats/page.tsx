@@ -10,13 +10,16 @@
  * - 2026-11-19: V5 Phase 4 任务 2：升级为看板——四块布局，状态分布与媒体占比用内联 SVG
  *               水平条形（fill 走既有颜色令牌，条宽按占最大值比例）；派生指标区
  *               （近 7 天发布/待锚定版本/反转率，null 显示 —）；鉴权与只读口径不变
- */
+  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { loadStats } from "@/lib/stats-admin";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "统计",
@@ -90,6 +93,8 @@ export default async function AdminStatsPage() {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="stats" />
 
       <section className="mt-8 border-y border-hairline py-6">
         <h2 className="font-sans text-sm text-ink">线索</h2>

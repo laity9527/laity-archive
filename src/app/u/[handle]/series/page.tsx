@@ -5,9 +5,10 @@
  * 创建日期：2026-11-16
  * 修改记录：
  * - 2026-11-16: 初始创建（V3.1 G2 补）。系列页解决“读一个系列”，索引解决“有哪些系列”；
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               只按 series 分组计数，不建系列表；空索引由 Proxy 前置判定 404
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,7 +28,7 @@ export async function generateMetadata({
 
   return {
     title: "系列",
-    description: `${handle} 的全部系列：按决策时间顺序阅读成组的案例。`,
+    description: `${handle} 的全部系列：按决策时间顺序阅读成组的实践。`,
   };
 }
 
@@ -84,13 +85,13 @@ export default async function SeriesIndexPage({
           href={`/u/${handle}`}
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          ← 该租户的案例
+          ← 该租户的实践
         </Link>
         <Link
           href="/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          全部案例 →
+          全部实践 →
         </Link>
       </p>
     </main>

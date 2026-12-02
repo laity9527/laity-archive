@@ -6,7 +6,8 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 4.2）。排序用 sort 表单项，软删除只翻 deletedAt
  * - 2026-11-20: a11y 二期 L3：启用/确认两个复选框补 aria-label（带上条目问题名，满足 Label in Name）
- */
+  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,6 +15,8 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { getFaq, listFaqs } from "@/lib/faq-admin";
 import { deleteFaqAction, saveFaqAction, setFaqEnabledAction } from "@/lib/faq-actions";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -72,6 +75,8 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="faqs" />
 
       {error && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">

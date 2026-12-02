@@ -6,7 +6,8 @@
  * 修改记录：
  * - 2026-11-30: 初始创建；拆分前先运行，提取 server components 后原样复跑
  * - 2026-12-01: Phase 4.5-B：版本清单并入 getSafeLogBySlug，queryCalls 顺序断言去掉 listPublishedVersions
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -133,13 +134,13 @@ const EXPECTED_TEXTS = [
   "返回当前版",
   "[ AI 辅助生成 · 作者审校 ]",
   "摘要缺失",
-  "这个案例已发布，但库中缺少正文摘要或发布时间记录，因此无法核对内容是否被改动。 请在后台重新发布一次补齐；缺失期间，本页不构成内容未被篡改的证明。",
+  "这条实践已发布，但库中缺少正文摘要或发布时间记录，因此无法核对内容是否被改动。 请在后台重新发布一次补齐；缺失期间，本页不构成内容未被篡改的证明。",
   "← 上一篇",
   "下一篇 →",
   "被引用",
 ];
 const EXPECTED_LEAF_PROPS = [
-  ["Breadcrumbs", "e4c52c3bfa1f803f"],
+  ["Breadcrumbs", "bfc0b9f7eb4bd0be"],
   ["Timeline", "762616aa388b322b"],
   ["Link", "42f17168550a732d"],
   ["Link", "7b1aeaa812a56517"],
@@ -410,7 +411,7 @@ test("相邻、相关与反链导航保留 no-print 与可访问名称", () => {
   assert.equal(noPrint.length, 3);
   const adjacent = render.tags.find((tag) => tag.name === "nav");
   assert.ok(adjacent);
-  assert.equal(attributeString(adjacent.node, "aria-label"), "相邻案例");
+  assert.equal(attributeString(adjacent.node, "aria-label"), "相邻实践");
   assert.match(attributeString(adjacent.node, "className") ?? "", /no-print/);
   assert.ok(render.texts.includes("← 上一篇"));
   assert.ok(render.texts.includes("下一篇 →"));

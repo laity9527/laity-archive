@@ -34,13 +34,8 @@ export default async function ServicesPage() {
   const intro = config.appearance.pageIntros.services;
 
   return (
-    <main id="main" className="mx-auto max-w-[1080px] px-6 py-24">
-      <Link
-        href="/"
-        className="font-sans text-xs text-ink-soft hover:text-ink"
-      >
-        ← 返回首页
-      </Link>
+    <main id="main" className="site-shell site-main pt-16">
+      <Link href="/" className="ui-action">← 返回首页</Link>
 
       <PageHeader
         eyebrow={intro.eyebrow}
@@ -49,21 +44,16 @@ export default async function ServicesPage() {
       />
 
       {services.length === 0 ? (
-        <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
-          暂无已启用的服务。
-        </p>
+        <p className="ui-empty mt-8">暂无已启用的服务。</p>
       ) : (
-        <ul className="mt-8 border-t border-ink">
-          {services.map((service) => (
-            <li key={service.id} className="border-b border-hairline py-6">
-              <div className="flex items-baseline gap-3">
-                <h2 className="text-xl font-medium tracking-tight text-ink">{service.title}</h2>
-              </div>
-              {service.summary && (
-                <p className="mt-2 font-sans text-sm text-ink-soft">{service.summary}</p>
-              )}
+        <ul className="feature-grid md:grid-cols-2">
+          {services.map((service, index) => (
+            <li key={service.id} className="feature-card">
+              <span className="feature-card__num">{String(index + 1).padStart(2, "0")}</span>
+              <h2 className="feature-card__title">{service.title}</h2>
+              {service.summary && <p className="feature-card__desc">{service.summary}</p>}
               {service.body && (
-                <p className="mt-3 font-serif text-sm leading-relaxed text-ink whitespace-pre-wrap">
+                <p className="mt-4 whitespace-pre-wrap font-serif text-sm leading-relaxed text-ink">
                   {service.body}
                 </p>
               )}
@@ -71,6 +61,11 @@ export default async function ServicesPage() {
           ))}
         </ul>
       )}
+
+      <div className="ui-panel mt-10 flex flex-wrap items-center justify-between gap-4 p-5">
+        <p className="font-sans text-sm text-ink-soft">需要定制方案？把需求发给我，我会先界定范围再谈结果。</p>
+        <Link href="/lead" className="ui-btn ui-btn--primary">联系我们 →</Link>
+      </div>
     </main>
   );
 }

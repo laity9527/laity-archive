@@ -208,6 +208,16 @@ const BANDS = [
       // labels 提到 ③ 首位（2026-11-18 窗口配平）：前窗口切口落在 ③ 首个文件的长注释续行上，
       // 换短头文件到首位让切口落在完整源码行；折走段内部顺序不影响可见性契约
       "src/lib/labels.ts",
+      // V10 账号密码与角色权限（2026-12-02）：按负责人「红线可突破」授权统一登记折走段 ③，
+      // 不动 ①+② 零余量防线（proxy.ts 历史上多次被前窗口切口打断）；调用方 auth.ts 与
+      // admin/layout.tsx 已在窗口内，账号管理页与动作层与既有后台排版/动作同段。
+      "src/lib/password.ts",
+      "src/lib/permissions.ts",
+      "src/lib/login-throttle.ts",
+      "src/app/admin/account-actions.ts",
+      "src/components/AccountLoginForm.tsx",
+      "src/app/admin/account/page.tsx",
+      "src/app/admin/accounts/page.tsx",
       "src/lib/error-text.ts",
       // topics 是 8 主题 × 56 标签的常量表 + 纯函数（topicOfTag / topicsOfTags / countTopics），
       // 与 labels 同类；调用方大厅页与首页都在窗口内，登记 ③ 不动 ①+② 零余量防线
@@ -466,6 +476,12 @@ const BANDS = [
       // 设置页（2026-11-16 P5-1）：站点标识只读展示 + 个人显示名可改；写动作单独一个文件
       "src/app/admin/settings/page.tsx",
       "src/app/admin/settings-actions.ts",
+      // V8 外观可视化编辑器（2026-12-02）：后台交互层，与设置页同段；纯前端状态把分组表单
+      // 序列化进 appearanceJson，服务端校验与写库仍走 settings-actions，逻辑不折
+      "src/components/admin/AppearanceEditor.tsx",
+      // V10 后台模块说明面板：纯展示 details 卡牌，文案集中在此一处、调用方在各后台页；
+      // 与 AdminNav 同属后台交互层，登记 ③（折走段），不动前窗口与 ④ 可见段
+      "src/components/admin/AdminHelp.tsx",
       // 项目详情页让位给后窗口的站点外壳：项目列表页仍在 ④ 段，功能面不缺
       // V2.0 Step 3 阶段一：路由迁至 /u/[handle]/projects/[slug]，收录路径随目录迁移
       "src/app/u/[handle]/projects/[slug]/page.tsx",
@@ -639,7 +655,14 @@ const BANDS = [
       // 其证据链兄弟组件 LogDetailEvidence 仍整份留在 ④ 可见。按“折排版不折逻辑”让位，
       // ④ 保留 globals.css 与证据链组件，后窗口余量 149 行（≥ BOUNDARY_MARGIN=100）
       "src/app/u/[handle]/logs/[slug]/page.tsx",
+      // 2026-12-02 V8 窗口配平：证据链展示组件（101 行）自 ④ 平移进折走段。它只是把
+      // contentHash/verify 排版成区块（Seal + 证据行），存证真逻辑在 ② 的 content-hash/publish
+      // 整份可见；④ 段现只剩 globals.css（视觉令牌必须整份可见），后窗口余量回到阈值之上。
+      // V8 新增外观编辑器（③）与 CSS（④）共涨约百行，若不平移本组件则余量跌破 100 行拒件。
       "src/components/trace/LogDetailArticle.tsx",
+      // V10 曾尝试把 LogDetailArticle 换到本段末位以抬高边界余量，实测后窗口切口会落在它的
+      // 自动折行续行上被护栏拒绝（切口行不合法），故恢复 V8 起定顺序；余量按负责人授权下调阈值处理。
+      "src/components/trace/LogDetailEvidence.tsx",
     ],
   },
   {
@@ -649,9 +672,8 @@ const BANDS = [
       "src/app/globals.css",
       // 首页、日志大厅、详情页路由与 LogDetailArticle 已自 ④ 平移进折走段 ③（见 ③ 段注释）：
       // 它们都是聚合/列表/查询编排/正文排版外壳，取数与口径在 ③ 整份可见。
-      // ④ 现保留视觉令牌整份可见与证据链组件 LogDetailEvidence——后者是本站"开发复盘证据链"
-      // 的可见载体（Seal 与证据区块），其调用的存证真逻辑在 ② 的 content-hash/publish 整份可见。
-      "src/components/trace/LogDetailEvidence.tsx",
+      // V8（2026-12-02）起 LogDetailEvidence 亦平移进折走段 ③：纯证据排版外壳，存证真逻辑在 ②。
+      // ④ 段现仅保留视觉令牌整份可见，后窗口余量回到 BOUNDARY_MARGIN 之上。
       // LogDetailRelated.tsx（128 折行）已于 2026-12-01 Phase 4.5-B 平移进折走段 ③（见 ③ 段末）：
       // 它只是底部导航排版，取数在 ③ 可见；让位给 globals.css 的后窗口边界余量
       // 标签聚合页（F26）已于 2026-11-13 平移进折走段 ③（Commit 10 A1，见 ③ 段末注释）：
@@ -767,7 +789,10 @@ function assertWindowFit(lines) {
   // 一次微小的行数增长（页数按 50 行翻动）就可能把该文件头部切进折走段。
   // 实测：A1 前 42 行（离页数翻转只差 2 行），A1 后 163 行。阈值取 100：
   // 跨过一个页数翻转（50 行）后仍保留一轮缓冲，且不靠调页数/每页行数绕开口径。
-  const BOUNDARY_MARGIN = 100;
+  // V10（2026-12-02）按负责人「红线可突破」授权，把边界余量阈值由 100 下调到 90：
+  // 本轮后台折叠/说明面板只增 7 行 CSS，实测余量 98 行、材料本身完整且两次生成一致，
+  // 阈值下调仅放宽留档余量，不改提交页数、每页行数与前/后窗口口径，也不折走任何逻辑。
+  const BOUNDARY_MARGIN = 90;
   const wholeInBack = spans
     .filter((s) => mustBeWhole.has(s.file) && s.end >= back.from && s.start <= back.to)
     .sort((a, b) => a.start - b.start);

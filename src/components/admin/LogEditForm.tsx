@@ -5,8 +5,9 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: Phase 3 从编辑页提取主表单，action、字段 name 与 className 保持不变
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import { publishLogAction, saveLogAction } from "@/app/admin/log-actions";
 import { Editor } from "@/components/admin/Editor";
 import { PublishCheck } from "@/components/admin/PublishCheck";
@@ -66,7 +67,7 @@ export function LogEditForm({
         </div>
         <span className="font-sans text-[10px] text-ink-soft">
           {log.isPublished
-            ? "已发布的案例一保存就退回草稿，需要重新发布"
+            ? "已发布的实践一保存就退回草稿，需要重新发布"
             : PUBLISH_ACTION_NOTE}
         </span>
         {!log.isPublished && blocking.length > 0 && (

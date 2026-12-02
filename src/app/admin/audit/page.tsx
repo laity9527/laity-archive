@@ -6,7 +6,8 @@
  * 修改记录：
  * - 2026-11-17: 初始创建（V4 P3 §7.7）。审计写入在 src/lib/audit.ts，动作层尽力而为；
  *               本页只读展示时间 / 动作 / 对象 / 操作者 / 非敏感 meta，不展示正文或 token。
- */
+  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -16,6 +17,8 @@ import {
   AUDIT_ACTION_LABELS,
   listAuditEvents,
 } from "@/lib/audit";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "审计",
@@ -66,6 +69,8 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="audit" />
 
       <nav aria-label="按动作筛选" className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2 border-y border-hairline py-3 font-sans text-xs">
         <Link

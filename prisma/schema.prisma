@@ -57,6 +57,15 @@ model User {
   // GitHub access_token 的 AES-256-GCM 密文（V2.0 Step 5）：只在服务端由 token-crypto.ts 解密使用，
   // 不进 JWT、不进 session、不打日志；可空——存量会话需退出重登一次才补上
   githubAccessToken String?
+  // V10 账号密码登录：scrypt 哈希（格式 scrypt$salt$hex）；空表示只允许 GitHub 登录
+  passwordHash String?
+  // V10 角色权限：OWNER / ADMIN / EDITOR / VIEWER；存量账号由迁移置为 OWNER，新账号默认 EDITOR
+  role      String   @default("EDITOR")
+  // V10 账号资料：姓名沿用 name，这里补单位与联系方式
+  company   String?
+  phone     String?
+  // V10 停用开关：停用后密码与 GitHub 登录都拒绝进入后台
+  active    Boolean  @default(true)
   name      String?
   // V1 遗留布尔位：Step 4-B 起会话与准入都不再读它（判据改 userId），字段保留不迁移，避免动库
   isAdmin   Boolean  @default(false)

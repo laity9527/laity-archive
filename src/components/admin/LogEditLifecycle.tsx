@@ -5,8 +5,9 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: Phase 3 从编辑页提取敏感命中与发布生命周期操作，DOM 保持不变
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import { deleteLogAction, unpublishLogAction } from "@/app/admin/log-actions";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import type { AdminLogForEdit } from "@/components/admin/LogEditHeader";
@@ -68,7 +69,7 @@ export function LogEditLifecycle({ log }: { log: AdminLogForEdit }) {
           <input
             name="confirmSlug"
             placeholder={`原样输入 ${log.slug}`}
-            aria-label={`删除确认：原样输入这个案例的标识 ${log.slug}`}
+            aria-label={`删除确认：原样输入这条实践的标识 ${log.slug}`}
             className="border border-ink bg-transparent px-3 py-2 font-mono text-[11px] text-ink"
           />
           <SubmitButton

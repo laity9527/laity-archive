@@ -12,8 +12,9 @@
  *               git 锚定状态；待锚定版本提供重试锚定按钮（retryGitAnchorAction，写审计）
  * - 2026-11-20: a11y 二期 L6：主分支文章标题 h1 降级为 h2（源码中第二个 h1），视觉 className 不变
  * - 2026-11-20: a11y 二期回归 F-2：正常分支页级标签 p 改 h1（补齐页面唯一 h1，className 不变、视觉零变化）
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -101,11 +102,11 @@ export default async function HistoryPage({ params, searchParams }: HistoryPageP
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <h1 className="text-3xl font-medium tracking-tight">修订历史</h1>
           <Link href="/admin/logs" className="border-b border-ink font-sans text-xs text-ink">
-            ← 案例列表
+            ← 实践列表
           </Link>
         </div>
         <p className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">
-          LOG_002 · 这个案例不存在，可能已被删除。
+          LOG_002 · 这条实践不存在，可能已被删除。
         </p>
       </>
     );

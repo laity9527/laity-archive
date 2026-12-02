@@ -20,9 +20,11 @@ import { useState } from "react";
 
 type SignInButtonProps = {
   callbackUrl: string;
+  /** V10：账号设置页复用同一 OAuth 入口做 GitHub 绑定，文案可覆盖 */
+  label?: string;
 };
 
-export function SignInButton({ callbackUrl }: SignInButtonProps) {
+export function SignInButton({ callbackUrl, label = "使用 GitHub 登录" }: SignInButtonProps) {
   const [pending, setPending] = useState(false);
 
   async function onClick() {
@@ -50,7 +52,7 @@ export function SignInButton({ callbackUrl }: SignInButtonProps) {
       aria-busy={pending ? true : undefined}
       className="ui-btn ui-btn--primary min-h-[48px] w-full"
     >
-      {pending ? "登录中…" : "使用 GitHub 登录"}
+      {pending ? "登录中…" : label}
     </button>
   );
 }

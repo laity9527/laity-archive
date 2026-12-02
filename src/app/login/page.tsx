@@ -16,14 +16,16 @@
  * - 2026-11-13: 显著升级 B3：单列居中改左右分栏（说明 + 登录卡），补「访客无需登录」与品牌收口
  * - 2026-11-13: 临时本地调试登录：仅当服务端启用 dev-admin（非 production + DEV_LOGIN_PASSWORD）时渲染账号密码表单
  * - 2026-11-24: 权限收口 P4：文案改为白名单准入，Proxy 的 denied=1 显示无权限提示
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  * - 2026-12-01: 负责人授权测试阶段放开后台：STUDIO_TEST_LOGIN=1 时右栏改一键登录，GitHub 按钮不渲染
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——登录页改编辑部式双栏 + 操作面板；
  *               回调校验、会话判定、错误文案与登录 provider 一字未动。
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { AccountLoginForm } from "@/components/AccountLoginForm";
 import { DevLoginForm } from "@/components/DevLoginForm";
 import { SignInButton } from "@/components/SignInButton";
 import { requireAdminSession } from "@/auth";
@@ -67,7 +69,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </span>
           </h1>
           <p className="ui-lede mt-6">
-            登录后可以新建项目与案例、从 GitHub 拉取提交草稿、导出全部数据。访客不需要账号，前台的案例与项目档案直接可读。
+            登录后可以新建项目与实践、从 GitHub 拉取提交草稿、导出全部数据。访客不需要账号，前台的实践与项目档案直接可读。
           </p>
 
           <dl className="mt-10 grid gap-3 border-t border-line pt-6 sm:grid-cols-3">
@@ -77,7 +79,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </div>
             <div className="flex items-center gap-2">
               <dt aria-hidden className="text-brown">◆</dt>
-              <dd className="font-sans text-xs text-ink-soft">能力案例</dd>
+              <dd className="font-sans text-xs text-ink-soft">工程实践</dd>
             </div>
             <div className="flex items-center gap-2">
               <dt aria-hidden className="text-brown">◆</dt>
@@ -88,15 +90,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p className="ui-kicker mt-10">LAITY ARCHIVE</p>
           <p className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">
             {testLoginEnabled
-              ? "测试模式已开启，一键即可进入后台；上线前请删除 STUDIO_TEST_LOGIN 环境变量。"
-              : "后台仅向白名单内的 GitHub 账号开放；登录信息不进入前台页面。"}
+              ? "测试模式已开启，右栏一键按钮可直接进入后台；上线前请删除 STUDIO_TEST_LOGIN 环境变量。"
+              : "后台账号由站主在「账号与权限」发放；账号密码与 GitHub 绑定均可登录。"}
           </p>
         </section>
 
         <section className="flex flex-col justify-center border-t border-line bg-surface-sunken p-8 md:border-l md:border-t-0">
           <p className="ui-panel-title">后台登录</p>
           <p className="mt-2 font-sans text-xs text-ink-soft">
-            {testLoginEnabled ? "本地验证环境 · 无需账号密码" : "白名单账号准入"}
+            支持账号密码与 GitHub 登录
           </p>
 
           {denied ? (
@@ -109,24 +111,28 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </p>
           ) : null}
 
-          {testLoginEnabled ? (
-            <div className="mt-6">
+          <div className="mt-6 font-sans text-xs text-ink-soft">账号密码登录</div>
+          <div className="mt-2">
+            <AccountLoginForm callbackUrl={callbackUrl} />
+          </div>
+
+          <div className="mt-6 border-t border-line pt-5">
+            <SignInButton callbackUrl={callbackUrl} />
+            <p className="mt-3 font-sans text-xs leading-relaxed text-ink-soft">
+              已绑定 GitHub 的账号可一键登录；未绑定账号的 GitHub 登录仍受白名单限制。
+            </p>
+          </div>
+
+          {testLoginEnabled && (
+            <div className="mt-6 border-t border-line pt-5">
               <DevLoginForm callbackUrl={callbackUrl} mode="test" />
             </div>
-          ) : (
-            <>
-              <div className="mt-6">
-                <SignInButton callbackUrl={callbackUrl} />
-              </div>
-              <p className="mt-4 font-sans text-xs leading-relaxed text-ink-soft">
-                为什么用 GitHub：本站不存密码，登录只用于确认白名单身份。
-              </p>
-              {devLoginEnabled && (
-                <div className="mt-6 border-t border-line pt-5">
-                  <DevLoginForm callbackUrl={callbackUrl} />
-                </div>
-              )}
-            </>
+          )}
+
+          {devLoginEnabled && !testLoginEnabled && (
+            <div className="mt-6 border-t border-line pt-5">
+              <DevLoginForm callbackUrl={callbackUrl} />
+            </div>
           )}
 
           <p className="mt-6 border-t border-line pt-4 font-sans text-xs leading-relaxed text-ink-soft">

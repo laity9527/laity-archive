@@ -15,8 +15,9 @@
  *               本行仅用于行数平移，不承载新事实
  * - 2026-11-17: P2 标签两列与主题出口；同轮为后窗口切口避开空行，补 1 行注释
  * - 2026-11-17: P2 触控目标：密集标签/筛选 32px、主导航移动端 40px；为避开自动折行续行再补 1 行注释
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader, SectionHead } from "@/components/site/SectionHead";
@@ -26,7 +27,7 @@ import { TOPICS, topicOfTag } from "@/lib/topics";
 export const metadata: Metadata = {
   title: "标签",
   description:
-    "按标签横切档案：同一个技术判断，可能散在不同项目与月份里。标签按主题分组，点开即为该标签的案例列表。",
+    "按标签横切档案：同一个技术判断，可能散在不同项目与月份里。标签按主题分组，点开即为该标签的实践列表。",
 };
 
 // 本页查库，导航进来必然阻塞。instant = false 只用于退出即时导航校验，不改变渲染方式
@@ -106,7 +107,7 @@ export default async function TagsPage() {
           href="/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          全部案例 →
+          全部实践 →
         </Link>
       </p>
     </main>

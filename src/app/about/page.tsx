@@ -8,10 +8,11 @@
  *               联系方式走 SITE_CONTACT_EMAIL（未配置不编造），仓库地址取仓库里已登记的那一个
  * - 2026-11-18: V5 Phase 0 常量单源：简介里的摘要子句改引 src/lib/evidence-constants.ts，措辞逐字未动
  * - 2026-11-20: a11y 二期 L1：仓库外链 target=_blank 补 sr-only「新窗口打开」提示
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  * - 2026-12-01: 按负责人授权突破原裁定——作者名/头衔/简介/所在地、邮箱、GitHub 主页与仓库地址
  *               全部改读后台站点配置；未配置的行不渲染，保留"不虚构联系方式"的口径
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/site/SectionHead";
@@ -28,8 +29,8 @@ export const metadata: Metadata = {
 function getProfileParagraphs(authorName: string): string[] {
   return [
     `我是${authorName}，这个站的主人与唯一的作者：代码、文案、发布与运维都是我一个人。后台用 GitHub 账号登录，只有站主一个账号，没有第二位作者。`,
-    `这里不是博客，也不放教程。它记的是判断过程——每个能力案例都成对写着 BEFORE（当时怎么判断、为什么这样做）与 AFTER（做完之后验证成什么、哪里不对），${ABOUT_DIGEST_CLAUSE}`,
-    "档案里的第一条记录就是这个项目自己：laity-archive 连同它自己的案例都在库里，用同一套后台录入、同一个口径发布。之所以先把自己收进去，是因为一份讲不出真实过程的档案库，不值得别人引用。",
+    `这里不是博客，也不放教程。它记的是判断过程——每个工程实践都成对写着 BEFORE（当时怎么判断、为什么这样做）与 AFTER（做完之后验证成什么、哪里不对），${ABOUT_DIGEST_CLAUSE}`,
+    "档案里的第一条记录就是这个项目自己：laity-archive 连同它自己的实践都在库里，用同一套后台录入、同一个口径发布。之所以先把自己收进去，是因为一份讲不出真实过程的档案库，不值得别人引用。",
     "工作方式写在仓库根目录的约定里：技术栈锁定不做漂移、四道门禁全 0 才算能发版、范围外的问题记账不顺手改、凭据不进仓库也不进对话。这个站是这个工作方式的产物，也是它的证据。",
   ];
 }
@@ -67,7 +68,7 @@ const STACK_GROUPS: {
   {
     label: "内容",
     items: [
-      { name: "react-markdown", note: "案例正文渲染，过 rehype-sanitize 消毒" },
+      { name: "react-markdown", note: "实践正文渲染，过 rehype-sanitize 消毒" },
     ],
   },
   {

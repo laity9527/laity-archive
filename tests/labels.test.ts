@@ -5,7 +5,8 @@
  * 创建日期：2026-11-05
  * 修改记录：
  * - 2026-11-05: 初始创建（映射被首页、看板与日志大厅共用，且未知值必须原样露出而不是编造一个中文词）
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { kindLabel, logsCountLabel, statusLabel } from "../src/lib/labels.ts";
@@ -32,7 +33,7 @@ test("未知取值原样输出，不编造中文词也不抛错", () => {
 });
 
 test("logsCountLabel 带量词且零也照实显示", () => {
-  assert.equal(logsCountLabel(1), "1 个案例");
-  assert.equal(logsCountLabel(0), "0 个案例");
-  assert.equal(logsCountLabel(12), "12 个案例");
+  assert.equal(logsCountLabel(1), "1 条实践");
+  assert.equal(logsCountLabel(0), "0 条实践");
+  assert.equal(logsCountLabel(12), "12 条实践");
 });

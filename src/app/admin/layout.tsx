@@ -57,7 +57,7 @@ export default async function AdminLayout({
 
   return (
     <div className="min-h-screen bg-surface md:flex">
-      <AdminNav userName={userName} />
+      <AdminNav userName={userName} permissions={session.permissions} />
       <div className="min-w-0 flex-1">
         <div className="admin-topbar">
           <div className="flex items-baseline gap-3">

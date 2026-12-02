@@ -33,13 +33,8 @@ export default async function FaqPage() {
   const intro = config.appearance.pageIntros.faq;
 
   return (
-    <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
-      <Link
-        href="/"
-        className="font-sans text-xs text-ink-soft hover:text-ink"
-      >
-        ← 返回首页
-      </Link>
+    <main id="main" className="site-shell site-main pt-16">
+      <Link href="/" className="ui-action">← 返回首页</Link>
 
       <PageHeader
         eyebrow={intro.eyebrow}
@@ -48,23 +43,25 @@ export default async function FaqPage() {
       />
 
       {faqs.length === 0 ? (
-        <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
-          暂无已启用的问答。
-        </p>
+        <p className="ui-empty mt-8">暂无已启用的问答。</p>
       ) : (
-        <div className="mt-8 border-t border-ink">
-          {faqs.map((faq) => (
-            <details key={faq.id} className="border-b border-hairline py-4">
-              <summary className="cursor-pointer font-sans text-sm text-ink">
+        <div className="faq-panel">
+          {faqs.map((faq, index) => (
+            <details key={faq.id} className="ui-faq border-b border-line last:border-b-0">
+              <summary className="cursor-pointer">
+                <span className="mr-3 font-mono text-xs text-ink-soft">{String(index + 1).padStart(2, "0")}</span>
                 {faq.question}
               </summary>
-              <p className="mt-2 font-serif text-sm leading-relaxed text-ink-soft whitespace-pre-wrap">
-                {faq.answer}
-              </p>
+              <p className="mt-3 whitespace-pre-wrap">{faq.answer}</p>
             </details>
           ))}
         </div>
       )}
+
+      <div className="ui-panel mt-10 flex flex-wrap items-center justify-between gap-4 p-5">
+        <p className="font-sans text-sm text-ink-soft">没找到答案？直接留下问题，我会补充到这里。</p>
+        <Link href="/lead" className="ui-btn ui-btn--primary">联系我们 →</Link>
+      </div>
     </main>
   );
 }

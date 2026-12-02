@@ -7,8 +7,10 @@
  * - 2026-11-18: 初始创建（V4 P2 Series 第三阶段）。slug 创建后不变；删除前必须勾选确认，
  *               有日志时由服务端拒绝（SERIES_003）。
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上条目系列名，满足 Label in Name）
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -16,6 +18,8 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { getAdminSeries, listAdminSeries } from "@/lib/series-admin";
 import { deleteSeriesAction, saveSeriesAction } from "@/app/admin/series-actions";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "系列",
@@ -40,7 +44,7 @@ function pick(value: string | string[] | undefined) {
 const ERROR_TEXT: Record<string, string> = {
   SERIES_001: "系列名称已存在或标识冲突。",
   SERIES_002: "名称必填且不超过 40 字，摘要不超过 120 字。",
-  SERIES_003: "该系列下仍有案例，先把案例解绑后才能删除。",
+  SERIES_003: "该系列下仍有实践，先把实践解绑后才能删除。",
   SERIES_004: "系列不存在，或删除前未勾选确认。",
 };
 
@@ -70,6 +74,8 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="series" />
 
       {error && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">
@@ -114,7 +120,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
 
       {list.length === 0 ? (
         <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
-          还没有系列。新建后，案例编辑器里可填同名系列。
+          还没有系列。新建后，实践编辑器里可填同名系列。
         </p>
       ) : (
         <ul className="mt-8 border-t border-ink">
@@ -124,7 +130,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
                 <Link href={`/admin/series?id=${item.id}`} className="text-base hover:underline hover:decoration-1 hover:underline-offset-4">
                   {item.name}
                 </Link>
-                <p className="mt-1 font-mono text-[11px] text-ink-soft">{item.slug} · {item.count} 个案例</p>
+                <p className="mt-1 font-mono text-[11px] text-ink-soft">{item.slug} · {item.count} 条实践</p>
                 {item.summary && <p className="mt-1 font-sans text-xs text-ink-soft">{item.summary}</p>}
               </div>
               <form action={deleteSeriesAction} className="flex items-baseline gap-3 font-sans text-xs">

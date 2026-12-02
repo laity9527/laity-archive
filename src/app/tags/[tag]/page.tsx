@@ -9,8 +9,9 @@
  *               Timeline 容器查询第六个调用点，ul 必须带 @container）
  * - 2026-11-16: 全站字号阶统一后，本页标题仍为 44px（B2 尚未轮到本页）；收尾时与作品页/租户页一并调到 32px
  * - 2026-11-18: V5 Phase 0 常量单源：metadata.description 改引 src/lib/evidence-constants.ts 的模板，措辞逐字未动
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -81,12 +82,12 @@ export default async function TagPage({ params }: PageProps<"/tags/[tag]">) {
     <main id="main" className="mx-auto max-w-[1080px] px-6 py-24">
       <h1 className="mb-12 text-[32px] font-medium tracking-tight">标签：{normalized}</h1>
       <p className="mb-12 font-sans text-sm text-ink-soft">
-        {logs.length} 个已发布案例 ·{" "}
+        {logs.length} 个已发布实践 ·{" "}
         <Link
           href="/logs"
           className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
         >
-          ← 返回案例大厅
+          ← 返回实践大厅
         </Link>
       </p>
       <ul className="@container border-t border-ink">

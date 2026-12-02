@@ -5,10 +5,11 @@
  * 创建日期：2026-11-16
  * 修改记录：
  * - 2026-11-16: 初始创建（V3.1 / G2）。不建系列表：series 字段同名即同系列；
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               系列页是“按写作计划读”的入口，排序与详情页的“第 n/m 篇”共用 beforeDate 升序口径。
  *               空系列由 Proxy 前置判定 404（与日志/项目/标签同口径）
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -89,7 +90,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
           href={`/u/${handle}`}
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          ← 该租户的案例
+          ← 该租户的实践
         </Link>
         <Link
           href={`/u/${handle}/series`}
@@ -101,7 +102,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
           href="/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          全部案例 →
+          全部实践 →
         </Link>
       </p>
     </main>

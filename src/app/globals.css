@@ -1133,6 +1133,98 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .site-announce{display:block;background:var(--accent);color:var(--accent-contrast);font-family:var(--font-sans);font-size:13px;line-height:2.2;text-align:center}
 .site-nav{gap:.25rem}.site-nav a{min-width:0}
 .ui-section-index:empty{display:none}
+/* V8 外观可视化编辑器：分组卡片、可增删行、显隐开关、配色 */
+.ae-root{border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface-raised);overflow:hidden}
+.ae-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;padding:.9rem 1.1rem;border-bottom:1px solid var(--line);background:var(--surface-sunken)}
+.ae-mode-title{margin:0;font-family:var(--font-sans);font-size:14px;font-weight:600;color:var(--foreground)}
+.ae-hint{margin:0;font-family:var(--font-sans);font-size:12px;line-height:1.7;color:var(--color-ink-soft)}
+.ae-toolbar .ae-hint{margin-top:.2rem}
+.ae-body{padding:.35rem 1.1rem 1.1rem}
+.ae-group{margin:1rem 0 0;border:1px solid var(--line);border-radius:var(--ui-radius);padding:.9rem 1rem 1rem;min-width:0}
+.ae-legend{display:flex;align-items:baseline;gap:.6rem;padding:0 .35rem;font-family:var(--font-sans);font-size:14px;font-weight:600;color:var(--foreground)}
+.ae-legend-count{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;color:var(--color-ink-soft)}
+.ae-list{display:grid;gap:.55rem}
+.ae-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.55rem .75rem;padding:.55rem 0;border-bottom:1px dashed var(--line)}
+.ae-row:last-child{border-bottom:0}
+.ae-cell{display:grid;gap:.28rem;min-width:0;flex:0 1 150px}
+.ae-cell--href{flex:1 1 190px}
+.ae-cell--grow{flex:1 1 260px}
+.ae-cell--color{flex:0 1 210px}
+.ae-cell>span{font-family:var(--font-sans);font-size:11px;color:var(--color-ink-soft)}
+.ae-cell .ui-input{min-height:38px;padding:.45rem .6rem}
+.ae-color-wrap{display:flex;align-items:center;gap:.5rem}
+.ae-color-wrap input[type=color]{width:42px;height:38px;flex:none;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface);padding:2px;cursor:pointer}
+.ae-color-wrap .ui-input{flex:1 1 auto;min-width:0}
+.ae-check{display:inline-flex;align-items:center;gap:.35rem;min-height:38px;font-family:var(--font-sans);font-size:12px;color:var(--color-ink-soft);cursor:pointer}
+.ae-check--fixed{flex:0 0 auto}
+.ae-check input{width:16px;height:16px;accent-color:var(--accent)}
+.ae-ops{display:inline-flex;gap:.25rem;margin-left:auto}
+.ae-op{width:30px;height:34px;border:1px solid var(--line);border-radius:var(--ui-radius);font-family:var(--font-mono);font-size:13px;color:var(--color-ink-soft);background:var(--surface)}
+.ae-op:hover:not(:disabled){border-color:var(--line-strong);color:var(--foreground);background:var(--surface-raised)}
+.ae-op:disabled{opacity:.35;cursor:not-allowed}
+.ae-op--danger:hover:not(:disabled){border-color:#b4463a;color:#b4463a}
+.ae-add{margin-top:.75rem;min-height:36px}
+.ae-intro{border-bottom:1px solid var(--line);padding:.6rem 0}
+.ae-intro:last-child{border-bottom:0}
+.ae-intro summary{display:flex;align-items:baseline;gap:.75rem;cursor:pointer;list-style:none;font-family:var(--font-sans);font-size:13px;font-weight:500;color:var(--foreground)}
+.ae-intro summary::-webkit-details-marker{display:none}
+.ae-intro summary::before{content:"▸";font-size:10px;color:var(--accent);transition:transform 120ms linear}
+.ae-intro[open] summary::before{transform:rotate(90deg)}
+.ae-intro-preview{margin-left:auto;font-family:var(--font-sans);font-size:12px;color:var(--color-ink-soft)}
+.ae-intro-body{display:grid;gap:.6rem;padding:.75rem 0 .25rem}
+.ae-footer-group{border:1px solid var(--line);border-radius:var(--ui-radius);padding:.75rem;margin-top:.75rem;background:var(--surface)}
+.ae-footer-group .ae-group{margin-top:.5rem;background:var(--surface-raised)}
+@media(prefers-reduced-motion:reduce){.ae-intro summary::before{transition:none}}
+/* ══ V8 前台视觉精致化 2026-12-02 ══
+   纯 CSS 层增强，不改任何 JSX/DOM 结构与类名（保护日志页哈希基线）；
+   所有颜色走语义令牌，浅/暗主题自动跟随。                            */
+/* 首屏：左侧强调竖条 + 更有层次的标题 */
+.site-hero__eyebrow{padding-left:.85rem;position:relative}
+.site-hero__eyebrow::after{content:"";position:absolute;left:0;top:50%;width:3px;height:1.05em;transform:translateY(-50%);background:var(--accent);border-radius:2px}
+.site-hero__title{letter-spacing:-.045em;font-weight:600;text-wrap:balance}
+.site-hero__lede{font-size:17px;line-height:1.9}
+/* 指标条：顶部三色渐层线 + 数值更醒目 */
+.metric-strip{position:relative}
+.metric-strip::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 45%,var(--line-strong)),var(--line-strong))}
+.metric__value{font-weight:600;letter-spacing:-.05em}
+/* 快捷入口：hover 左侧强调竖条滑入 */
+.entry-link{position:relative;transition:background-color 150ms ease,padding-left 150ms ease}
+.entry-link::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:0;transition:opacity 150ms ease}
+.entry-link:hover{padding-left:1.15rem;background:var(--surface-sunken)}
+.entry-link:hover::before{opacity:1}
+/* 案例卡片：顶部细线 + 标题 hover 上色 */
+.case-card{position:relative}
+.case-card::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--accent);opacity:0;transition:opacity 150ms ease;border-radius:var(--ui-radius-lg) var(--ui-radius-lg) 0 0}
+.case-card:hover::before{opacity:1}
+.case-card:hover .case-card__title{color:var(--accent)}
+.case-card__title{transition:color 150ms ease}
+/* 服务卡片：顶部强调圆点 + 呼吸更足 */
+.feature-card{position:relative;padding-top:1.7rem}
+.feature-card::before{content:"";position:absolute;top:1.35rem;left:1.5rem;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--ui-accent-soft)}
+.feature-card__title{margin-top:.5rem;padding-left:0}
+.feature-card__desc{line-height:1.85}
+/* FAQ：summary 左侧加号容器化 + 行距 */
+.faq-panel .ui-faq{padding-block:1.05rem}
+.faq-panel .ui-faq summary{list-style:none}
+.faq-panel .ui-faq summary::-webkit-details-marker{display:none}
+.faq-panel .ui-faq p{line-height:1.9}
+/* 区块间距与标题：更紧凑的节奏 */
+.site-section{margin-top:clamp(2.75rem,5vw,4rem)}
+.ui-section-index:empty{display:none}
+/* 日志大厅：标题/摘要/筛选可读性提升（DOM 哈希基线锁定，仅 CSS） */
+.logs-route ul>li>article>h2{font-size:24px;line-height:1.4;font-weight:600}
+.logs-route ul>li>article>p.line-clamp-2{font-size:15.5px;line-height:1.85}
+.logs-route ul>li{padding-block:1.5rem}
+.logs-route nav[aria-label="案例筛选"] a{border-radius:999px}
+/* 页脚：分组标题更清晰 */
+.site-footer-title{font-family:var(--font-sans);font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--foreground)}
+@media(prefers-reduced-motion:reduce){.entry-link,.case-card::before,.case-card__title{transition:none}.entry-link:hover{padding-left:1rem}}
+/* V9 后台模块导览：每个模块对应前台位置一眼可见 */
+.module-guide{display:grid;gap:1px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));background:var(--line)}
+.module-guide__item{background:var(--surface-raised);padding:1rem}
+.module-guide__title{font-family:var(--font-sans);font-size:14px;font-weight:600;color:var(--foreground)}
+.module-guide__note{margin-top:.35rem;font-size:12px;line-height:1.7;color:var(--color-ink-soft)}
+.module-guide__links{display:flex;gap:.75rem;margin-top:.6rem;font-size:12px;color:var(--accent)}
 /* ── B0：打印（存证场景拿走的正式那一页） ───────────────────── */
 
 @media print {
@@ -1190,3 +1282,10 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
     color: #444444;
   }
 }
+/* ══ V10 后台可用性：导航折叠 / 自定义 / 模块说明 2026-12-02 ══ */
+.admin-group-toggle{display:none;width:100%;align-items:center;justify-content:space-between;border:0;background:transparent;padding:.45rem 1.1rem .35rem;font-family:var(--font-sans);font-size:11px;letter-spacing:.14em;color:rgb(232 227 218/.6);text-align:left}.admin-group-toggle:hover{color:#fffaf2}
+.admin-nav-mini{border:1px solid rgb(232 227 218/.4);border-radius:4px;background:transparent;padding:.2rem .45rem;font-family:var(--font-sans);font-size:11px;color:#e8e3da}.admin-nav-mini:hover{color:#fffaf2;border-color:rgb(232 227 218/.7)}.admin-nav-custom{position:fixed;z-index:50;left:.5rem;right:.5rem;top:4.5rem;max-height:70vh;overflow:auto;border:1px solid rgb(232 227 218/.22);border-radius:8px;background:#1b1a17;padding:.75rem;box-shadow:0 12px 32px rgb(0 0 0/.35)}
+.admin-nav-check{display:flex;align-items:center;gap:.5rem;padding:.15rem 0;font-family:var(--font-sans);font-size:12px;color:#e8e3da}.admin-nav-check input{accent-color:#c08a5a}.admin-help{margin-top:1.25rem;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface-raised)}
+.admin-help summary{display:flex;align-items:center;gap:.6rem;cursor:pointer;list-style:none;padding:.75rem 1rem;font-family:var(--font-sans);font-size:13px;color:var(--foreground)}.admin-help summary::-webkit-details-marker{display:none}.admin-help__tag{border-radius:999px;background:var(--ui-accent-soft);padding:.1rem .55rem;font-size:11px;color:var(--accent)}
+.admin-help__chevron{margin-left:auto;color:var(--color-ink-soft);transition:transform .2s}.admin-help[open] .admin-help__chevron{transform:rotate(180deg)}.admin-help__body{border-top:1px solid var(--line);padding:.85rem 1rem 1rem;font-family:var(--font-sans);font-size:12px;line-height:1.8;color:var(--color-ink-soft)}.admin-help__body ol{margin:.5rem 0 0 .9rem;list-style:decimal}.admin-help__body li{margin-top:.25rem}.admin-help__front{margin-top:.6rem;color:var(--accent)}
+@media(min-width:768px){.admin-group-toggle{display:flex}.admin-nav-custom{position:static;max-height:none;border:0;border-top:1px solid rgb(232 227 218/.15);border-radius:0;background:transparent;box-shadow:none;padding:.5rem 1rem .75rem}}@media(prefers-reduced-motion:reduce){.admin-help__chevron{transition:none}}

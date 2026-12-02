@@ -30,7 +30,14 @@ const fakeNextLinkUrl = `data:text/javascript,${encodeURIComponent(`
   export default StubLink;
 `)}`;
 const fakeAuthUrl = `data:text/javascript,${encodeURIComponent(`
-  export async function requireAdminSession() { return { userId: "admin-1" }; }
+  export async function requireAdminSession() { return { userId: "admin-1", role: "OWNER", active: true, authMethod: "password", permissions: ["content:write","media:write","users:manage","settings:write","audit:read"] }; }
+`)}`;
+// V8 外观编辑器是客户端组件（useState）；本测试只断言显示名字段错误契约，
+// 用 stub 渲染一个等价的隐藏字段，避免把客户端 hooks 拉进纯 SSR 测试。
+const fakeAppearanceEditorUrl = `data:text/javascript,${encodeURIComponent(`
+  const s = JSON.stringify;
+  function AppearanceEditor() { return null; }
+  export { AppearanceEditor };
 `)}`;
 const fakeSettingsActionsUrl = `data:text/javascript,${encodeURIComponent(`
   export async function updateDisplayNameAction() {}
@@ -103,6 +110,7 @@ registerHooks({
     if (specifier === "next/server") return { url: fakeNextServerUrl, shortCircuit: true };
     if (specifier === "next/link") return { url: fakeNextLinkUrl, shortCircuit: true };
     if (specifier === "@/auth") return { url: fakeAuthUrl, shortCircuit: true };
+    if (specifier === "@/components/admin/AppearanceEditor") return { url: fakeAppearanceEditorUrl, shortCircuit: true };
     if (specifier === "@/app/admin/settings-actions") return { url: fakeSettingsActionsUrl, shortCircuit: true };
     if (specifier === "@/lib/db") return { url: fakeDbUrl, shortCircuit: true };
     if (specifier === "@/lib/site") return { url: fakeSiteUrl, shortCircuit: true };

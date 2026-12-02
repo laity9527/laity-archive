@@ -22,17 +22,18 @@
  * - 2026-11-13: 本轮升级：精选口径改调 pickFeatured（与租户主页同一实现），删掉页内重复的排序规则
  * - 2026-11-16: 重构 B0：Hero 重排（display 字号 + ink 收边线）、四个区块统一走 SectionHead、间距按十档收紧
  * - 2026-11-19: V5 Phase 3 改版（负责人确认方案 A）：页面重构为四区块——Hero 介绍、服务列表、FAQ、线索表单
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  * - 2026-12-01: 首屏功能重构（视觉风格不动）——Hero 与「服务」之间新增「最近更新」区块：
- *               getLatestLogs(2) 取两条最新已发布案例，展示标题/发布时间/两行摘要为访客提供真实内容锚点
+ *               getLatestLogs(2) 取两条最新已发布实践，展示标题/发布时间/两行摘要为访客提供真实内容锚点
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——Hero 改编辑部式双栏 + 右侧入口索引；
  *               最近更新、服务、FAQ、线索表单统一接入面板/行/卡片层，取数与提交链路一字未动。
  * - 2026-12-02: V6 官网视觉升级（授权突破视觉铁律）——Hero 加真实数据指标条与双按钮行动区，
- *               入口索引/案例/服务/FAQ/表单改卡片化并接圆角与柔和阴影层；取数新增 getLogFacets 供指标条，
+ *               入口索引/实践/服务/FAQ/表单改卡片化并接圆角与柔和阴影层；取数新增 getLogFacets 供指标条，
  *               数据链路、LeadForm 提交契约与 stats-core 接线 marker 全部保留。
  * - 2026-12-02: V7 前台全可控——Hero 按钮/快捷索引/指标条、四个区块显隐与标题全部读后台 appearance；
  *               取消区块 01/02 序号（index 传空并由 CSS 隐藏），样式与取数链路不变。
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -61,7 +62,7 @@ export default async function HomePage() {
     getLogFacets(),
   ]);
 
-  // 指标条取真实数据：案例数 = 各项目已发布日志之和；项目数 = 有档案的项目数；主题数 = facets.topics 长度
+  // 指标条取真实数据：实践数 = 各项目已发布日志之和；项目数 = 有档案的项目数；主题数 = facets.topics 长度
   const caseCount = facets.projects.reduce((sum, item) => sum + item.count, 0);
   const projectCount = facets.projects.length;
   const topicCount = facets.topics.length;
@@ -96,7 +97,7 @@ export default async function HomePage() {
               <div className="metric-strip" aria-label="档案概览">
                 <div className="metric">
                   <span className="metric__value">{caseCount}</span>
-                  <span className="metric__label">能力案例</span>
+                  <span className="metric__label">工程实践</span>
                 </div>
                 <div className="metric">
                   <span className="metric__value">{projectCount}</span>
@@ -128,7 +129,7 @@ export default async function HomePage() {
           <SectionHead
             index=""
             title={sec.latest.title}
-            action={<Link href="/logs" className="ui-action">全部案例 →</Link>}
+            action={<Link href="/logs" className="ui-action">全部实践 →</Link>}
           />
           <ul className="case-grid">
             {latestLogs.map((log) => (

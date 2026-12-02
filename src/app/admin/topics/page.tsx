@@ -7,8 +7,10 @@
  * - 2026-11-18: 初始创建（V5 Phase 1 任务 7）。排序用 sortOrder 整数表单项；删除前必须勾选确认，
  *               有关联日志时由服务端拒绝（TOPIC_003）
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上条目主题名，满足 Label in Name）
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -16,6 +18,8 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { getAdminTopic, listAdminTopics } from "@/lib/topic-admin";
 import { deleteTopicAction, saveTopicAction } from "@/app/admin/topic-actions";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "主题",
@@ -40,7 +44,7 @@ function pick(value: string | string[] | undefined) {
 const ERROR_TEXT: Record<string, string> = {
   TOPIC_001: "主题标识冲突，换一个名称。",
   TOPIC_002: "名称必填且不超过 40 字，描述不超过 120 字，排序必须是整数。",
-  TOPIC_003: "该主题仍关联着能力案例，先解绑再删除。",
+  TOPIC_003: "该主题仍关联着工程实践，先解绑再删除。",
   TOPIC_004: "主题不存在，或删除前未勾选确认。",
 };
 
@@ -70,6 +74,8 @@ export default async function AdminTopicsPage({ searchParams }: Props) {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="topics" />
 
       {error && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">
@@ -133,7 +139,7 @@ export default async function AdminTopicsPage({ searchParams }: Props) {
                 <Link href={`/admin/topics?id=${item.id}`} className="text-base hover:underline hover:decoration-1 hover:underline-offset-4">
                   {item.name}
                 </Link>
-                <p className="mt-1 font-mono text-[11px] text-ink-soft">{item.slug} · {item.count} 个案例 · 排序 {item.sortOrder}</p>
+                <p className="mt-1 font-mono text-[11px] text-ink-soft">{item.slug} · {item.count} 条实践 · 排序 {item.sortOrder}</p>
                 {item.description && <p className="mt-1 font-sans text-xs text-ink-soft">{item.description}</p>}
               </div>
               <form action={deleteTopicAction} className="flex items-baseline gap-3 font-sans text-xs">

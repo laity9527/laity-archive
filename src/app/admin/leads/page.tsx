@@ -6,7 +6,8 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1.3）。软删除只翻 deletedAt，列表照常可见并带「已删除」标记
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上线索名，满足 Label in Name）
- */
+  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,6 +15,8 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { listLeads, type LeadStatusFilter } from "@/lib/lead-admin";
 import { closeLeadAction, deleteLeadAction } from "@/lib/lead-actions";
+
+import { AdminHelp } from "@/components/admin/AdminHelp";
 
 export const metadata: Metadata = {
   title: "线索",
@@ -92,6 +95,8 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
           ← 概览
         </Link>
       </div>
+
+      <AdminHelp kind="leads" />
 
       <div className="mt-6 flex flex-wrap gap-3 font-sans text-xs">
         {STATUS_FILTERS.map((filter) => (

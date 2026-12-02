@@ -5,10 +5,11 @@
  * 创建日期：2026-11-16
  * 修改记录：
  * - 2026-11-16: 初始创建（评审 G10）。与「新建日志」的区别：新建是空白编辑器，
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               导入面向“已经写好的 .md 文件”。冲突只做“跳过”，不做覆盖——
  *               覆盖是破坏性动作，先让作者在编辑页看到差异再决定
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -66,7 +67,7 @@ export default async function ImportLogPage({ searchParams }: ImportPageProps) {
           href="/admin/logs"
           className="border-b border-ink font-sans text-xs text-ink"
         >
-          ← 案例列表
+          ← 实践列表
         </Link>
       </header>
 

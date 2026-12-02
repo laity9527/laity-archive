@@ -47,6 +47,13 @@ import {
   isTestLoginEnabled,
   verifyDevCredentials,
 } from "@/lib/dev-login";
+import {
+  clearLoginFailures,
+  isLoginLocked,
+  recordLoginFailure,
+} from "@/lib/login-throttle";
+import { normalizeRole, permissionsForRole } from "@/lib/permissions";
+import { verifyPassword } from "@/lib/password";
 import { encryptToken } from "@/lib/token-crypto";
 
 // 配置体检每个进程只做一次：只报"哪一项不合格"，不回显任何值
@@ -85,6 +92,51 @@ const providers: NextAuthOptions["providers"] = [
     },
   }),
 ];
+
+// V10 正式账号密码登录：与 GitHub provider 并存，凭据来自后台「账号与权限」创建的 User 行。
+// 限速按账号键在进程内兜底，生产第一道仍是 nginx；成功即清零失败计数。
+providers.push(
+  CredentialsProvider({
+    id: "account",
+    name: "账号密码",
+    credentials: {
+      account: { label: "账号或邮箱", type: "text" },
+      password: { label: "密码", type: "password" },
+    },
+    async authorize(credentials) {
+      const account =
+        typeof credentials?.account === "string" ? credentials.account.trim() : "";
+      const password =
+        typeof credentials?.password === "string" ? credentials.password : "";
+      if (!account || !password) return null;
+      if (isLoginLocked(account)) return null;
+
+      const user = await db.user.findFirst({
+        where: { OR: [{ handle: account }, { email: account }] },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          handle: true,
+          passwordHash: true,
+          active: true,
+        },
+      });
+
+      if (!user || user.active === false || !verifyPassword(password, user.passwordHash)) {
+        recordLoginFailure(account);
+        return null;
+      }
+
+      clearLoginFailures(account);
+      return {
+        id: user.id,
+        name: user.name ?? user.handle,
+        email: user.email ?? "",
+      };
+    },
+  }),
+);
 
 // 临时调试入口：生产环境不注册；密码不在源码里，必须由 .env 的 DEV_LOGIN_PASSWORD 提供。
 // 登录后仍落到真实的 zhanglei 账号，后台读写与 GitHub 登录同一条 userId 隔离链路。
@@ -185,14 +237,19 @@ export const authOptions: NextAuthOptions = {
       // githubHandle 取真实 User.handle，仍要过 STUDIO_GITHUB_ALLOWLIST 准入——白名单判定未绕过。
       if (
         user &&
-        (account?.provider === "dev-admin" || account?.provider === "test-admin")
+        (account?.provider === "dev-admin" ||
+          account?.provider === "test-admin" ||
+          account?.provider === "account")
       ) {
         const identity = await db.user.findUnique({
           where: { id: user.id },
-          select: { handle: true },
+          select: { handle: true, role: true, active: true },
         });
         token.userId = user.id;
         token.githubHandle = identity?.handle ?? "";
+        token.authMethod = account?.provider === "test-admin" ? "test" : "password";
+        token.role = normalizeRole(identity?.role);
+        token.active = identity?.active !== false;
         return token;
       }
 
@@ -215,6 +272,23 @@ export const authOptions: NextAuthOptions = {
             const accessToken =
               typeof account.access_token === "string" ? account.access_token : "";
             const encryptedToken = accessToken ? encryptToken(accessToken) : null;
+
+            // V10：已用账号密码登录时再点 GitHub，是「绑定 GitHub」而不是换账号登录——
+            // 把 githubId 与 token 写回当前 userId，保持会话身份与 authMethod 不变。
+            if (typeof token.userId === "string" && token.authMethod === "password") {
+              const bound = await db.user.update({
+                where: { id: token.userId },
+                data: {
+                  githubId,
+                  ...(encryptedToken ? { githubAccessToken: encryptedToken } : {}),
+                },
+                select: { role: true, active: true },
+              });
+              token.githubHandle = gh.login;
+              token.role = normalizeRole(bound.role);
+              token.active = bound.active !== false;
+              return token;
+            }
 
             let found = await db.user.findFirst({ where: { githubId } });
 
@@ -247,6 +321,11 @@ export const authOptions: NextAuthOptions = {
 
             token.userId = row.id;
             token.githubHandle = gh.login;
+            // 已设密码的账号属于后台发放的正式账号，GitHub 登录按角色判据放行；
+            // 仅 GitHub 来源的存量账号仍走白名单判据。
+            token.authMethod = row.passwordHash ? "password" : "github";
+            token.role = normalizeRole(row.role);
+            token.active = row.active !== false;
           } catch (error) {
             // 落日志后原样上抛：让 NextAuth 走 error=Callback，而不是静默发一个没有 userId 的会话
             console.error("[auth] GitHub 认领/建号失败：", error);
@@ -261,9 +340,14 @@ export const authOptions: NextAuthOptions = {
     },
     // 把同一个 userId 与 GitHub handle 带到会话对象上，后台准入才能统一按白名单判定
     session({ session, token }) {
+      const role = normalizeRole(token.role);
       Object.assign(session, {
         userId: token.userId,
         githubHandle: token.githubHandle,
+        authMethod: token.authMethod ?? "github",
+        role,
+        permissions: permissionsForRole(role),
+        active: token.active !== false,
       });
 
       return session;
@@ -273,7 +357,14 @@ export const authOptions: NextAuthOptions = {
 
 // 写动作与后台布局唯一该用的会话判定：V5 白名单单管理员模型，
 // userId 证明已登录，githubHandle 必须命中 STUDIO_GITHUB_ALLOWLIST 才放行
-export type ConsoleSession = Session & { userId: string; githubHandle: string };
+export type ConsoleSession = Session & {
+  userId: string;
+  githubHandle: string;
+  authMethod: "github" | "password" | "test";
+  role: string;
+  permissions: readonly string[];
+  active: boolean;
+};
 
 export async function requireAdminSession(): Promise<ConsoleSession | null> {
   const session = await getServerSession(authOptions);

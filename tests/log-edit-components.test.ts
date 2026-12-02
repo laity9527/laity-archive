@@ -5,7 +5,8 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 初始创建；拆分前在原页面跑通，拆分后跨页面与 LogEdit 组件采集
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -210,7 +211,7 @@ test("字段级 aria-invalid 与 aria-describedby 始终成对且指向 form-err
   );
   assert.equal(
     attributeText(confirmation, "aria-label"),
-    "`删除确认：原样输入这个案例的标识 ${log.slug}`",
+    "`删除确认：原样输入这条实践的标识 ${log.slug}`",
   );
 });
 
@@ -294,7 +295,7 @@ test("编辑页两个 DOM 标题与关键表单样式保持原值", () => {
   );
   assert.equal(headings.length, 2, "正常页与不存在分支应各有一个 h1");
   for (const heading of headings) {
-    assert.equal(jsxText(heading), "编辑案例");
+    assert.equal(jsxText(heading), "编辑实践");
     assert.equal(
       attributeText(
         onlyElement(

@@ -10,7 +10,8 @@
  * - 2026-12-02: V7 前台全可控——新增 Appearance 外观配置（导航/首页区块/快捷索引/页脚/
  *               强调色/公告），独立存 SiteConfig.appearance JSON 列。纯函数解析与校验集中在
  *               本文件，原有 14 字段与 SiteConfigData 基线一字未动（只在末尾追加可选字段）。
- */
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 
 /** 单例配置行的固定主键 */
 export const SITE_CONFIG_ID = "default";
@@ -48,7 +49,12 @@ export type FooterGroup = { title: string; links: NavItem[] };
 /** 索引页页头文案 */
 export type PageIntro = { eyebrow: string; title: string; lede: string };
 
+/** 外观配置结构版本；旧 JSON 读取时一次性升级到 2，不依赖手工迁移数据库 */
+export const APPEARANCE_VERSION = 3;
+
 export type AppearanceData = {
+  /** 结构版本，3 = 工程实践 + 常见问题/联系一级菜单（默认顺序） */
+  schemaVersion?: number;
   /** 顶部主导航（顺序即渲染顺序） */
   nav: NavItem[];
   /** 首页行动按钮 */
@@ -66,7 +72,7 @@ export type AppearanceData = {
   };
   /** 页脚链接分组 */
   footer: FooterGroup[];
-  /** 各索引页页头文案（案例大厅有 DOM 基线，不在此列） */
+  /** 各索引页页头文案（实践大厅有 DOM 基线，不在此列） */
   pageIntros: {
     projects: PageIntro;
     services: PageIntro;
@@ -82,31 +88,34 @@ export type AppearanceData = {
 
 /** 未配置或解析失败时的外观基线——与当前前台硬编码值一致 */
 export const DEFAULT_APPEARANCE: AppearanceData = {
+  schemaVersion: APPEARANCE_VERSION,
   nav: [
     { label: "首页", href: "/", visible: true },
     { label: "作品", href: "/projects", visible: true },
-    { label: "案例", href: "/logs", visible: true },
+    { label: "实践", href: "/logs", visible: true },
     { label: "服务", href: "/services", visible: true },
-    { label: "问答", href: "/faq", visible: true },
+    { label: "常见问题", href: "/faq", visible: true },
+    { label: "联系", href: "/lead", visible: true },
     { label: "归档", href: "/archive", visible: true },
     { label: "标签", href: "/tags", visible: true },
     { label: "关于", href: "/about", visible: true },
   ],
   heroActions: [
-    { label: "浏览案例", href: "/logs", visible: true, primary: true },
+    { label: "浏览实践", href: "/logs", visible: true, primary: true },
+    { label: "联系我们", href: "/lead", visible: true, primary: false },
     { label: "作品档案", href: "/projects", visible: true, primary: false },
-    { label: "归档索引", href: "/archive", visible: true, primary: false },
   ],
   quickIndex: [
-    { label: "能力案例", note: "按判断与验证成对的复盘", href: "/logs", visible: true },
+    { label: "工程实践", note: "Before → After 的判断与验证", href: "/logs", visible: true },
     { label: "作品档案", note: "按项目聚合的档案入口", href: "/projects", visible: true },
-    { label: "归档索引", note: "按年月回看全部记录", href: "/archive", visible: true },
+    { label: "常见问题", note: "集中回答协作与存证疑问", href: "/faq", visible: true },
+    { label: "联系我们", note: "留下需求，我尽快回复", href: "/lead", visible: true },
   ],
   sections: {
     latest: { visible: true, title: "最近更新" },
     services: { visible: true, title: "服务" },
     faq: { visible: true, title: "常见问题" },
-    lead: { visible: true, title: "合作线索" },
+    lead: { visible: true, title: "联系我们" },
     metrics: { visible: true },
   },
   footer: [
@@ -114,7 +123,7 @@ export const DEFAULT_APPEARANCE: AppearanceData = {
       title: "浏览",
       links: [
         { label: "作品档案", href: "/projects", visible: true },
-        { label: "能力案例", href: "/logs", visible: true },
+        { label: "工程实践", href: "/logs", visible: true },
         { label: "归档索引", href: "/archive", visible: true },
         { label: "标签主题", href: "/tags", visible: true },
         { label: "关于站主", href: "/about", visible: true },
@@ -123,10 +132,11 @@ export const DEFAULT_APPEARANCE: AppearanceData = {
     {
       title: "资料与联系",
       links: [
+        { label: "常见问题", href: "/faq", visible: true },
+        { label: "联系我们", href: "/lead", visible: true },
         { label: "隐私说明", href: "/privacy", visible: true },
         { label: "开源许可", href: "/licenses", visible: true },
         { label: "RSS 订阅", href: "/feed.xml", visible: true },
-        { label: "合作线索", href: "/lead", visible: true },
       ],
     },
   ],
@@ -135,11 +145,86 @@ export const DEFAULT_APPEARANCE: AppearanceData = {
     services: { eyebrow: "SERVICES", title: "服务", lede: "把工程方法沉淀成可交付的服务，先界定范围，再谈结果。" },
     faq: { eyebrow: "FAQ", title: "常见问题", lede: "关于档案库、证据链与协作方式的集中回答。" },
     about: { eyebrow: "ABOUT", title: "关于", lede: "记录方法、工具与判断，让每次工程决策都有据可查。" },
-    lead: { eyebrow: "CONTACT", title: "合作线索", lede: "留下你的需求与联系方式，我会尽快回复。" },
+    lead: { eyebrow: "CONTACT", title: "联系我们", lede: "留下你的需求与联系方式，我会尽快回复。" },
   },
   accentColor: "#7a5a3a",
   announcement: "",
 };
+
+/** 旧配置里的展示名 → 现行展示名；只改可见文案，不改 href */
+function upgradeLabel(label: string): string {
+  const map: Record<string, string> = {
+    "问答": "常见问题",
+    "FAQ": "常见问题",
+    "合作线索": "联系我们",
+    "案例": "实践",
+    "能力案例": "工程实践",
+    "浏览案例": "浏览实践",
+    "全部案例": "全部实践",
+  };
+  return map[label] ?? label;
+}
+
+/** 确保一级菜单含指定入口；旧配置缺项时插到锚点前，已存在时只升级文案 */
+function ensureNavItem(items: NavItem[], href: string, label: string, beforeHref?: string): NavItem[] {
+  const found = items.find((item) => item.href === href);
+  if (found) {
+    return items.map((item) => (item.href === href ? { ...item, label: upgradeLabel(item.label) } : item));
+  }
+  const item: NavItem = { label, href, visible: true };
+  const at = beforeHref ? items.findIndex((entry) => entry.href === beforeHref) : -1;
+  return at < 0 ? [...items, item] : [...items.slice(0, at), item, ...items.slice(at)];
+}
+
+/** 按默认栏目顺序重排，未列入默认顺序的自定义项留在末尾 */
+function orderNav(items: NavItem[]): NavItem[] {
+  const order = DEFAULT_APPEARANCE.nav.map((item) => item.href);
+  const rank = (href: string) => {
+    const at = order.indexOf(href);
+    return at < 0 ? order.length : at;
+  };
+  return [...items].sort((a, b) => rank(a.href) - rank(b.href));
+}
+
+/** 一次性把旧外观 JSON 升级到 V9：术语统一 + 常见问题/联系进菜单并恢复默认顺序 */
+function upgradeAppearance(data: AppearanceData): AppearanceData {
+  const renameLinks = <T extends { label: string }>(items: T[]): T[] =>
+    items.map((item) => ({ ...item, label: upgradeLabel(item.label) }));
+  const heroActions = renameLinks(data.heroActions);
+  if (!heroActions.some((item) => item.href === "/lead")) {
+    const contact = DEFAULT_APPEARANCE.heroActions.find((item) => item.href === "/lead");
+    if (contact) heroActions.splice(1, 0, { ...contact });
+  }
+  const quickIndex = renameLinks(data.quickIndex);
+  for (const href of ["/faq", "/lead"]) {
+    if (!quickIndex.some((item) => item.href === href)) {
+      const entry = DEFAULT_APPEARANCE.quickIndex.find((item) => item.href === href);
+      if (entry) quickIndex.push({ ...entry });
+    }
+  }
+  const faqTitle = upgradeLabel(data.pageIntros.faq.title);
+  const leadTitle = upgradeLabel(data.pageIntros.lead.title);
+  return {
+    ...data,
+    schemaVersion: APPEARANCE_VERSION,
+    nav: orderNav(ensureNavItem(ensureNavItem(renameLinks(data.nav), "/faq", "常见问题", "/archive"), "/lead", "联系", "/archive")),
+    heroActions,
+    quickIndex,
+    sections: {
+      ...data.sections,
+      latest: { ...data.sections.latest, title: upgradeLabel(data.sections.latest.title) },
+      services: { ...data.sections.services, title: upgradeLabel(data.sections.services.title) },
+      faq: { ...data.sections.faq, title: faqTitle || data.sections.faq.title },
+      lead: { ...data.sections.lead, title: leadTitle || data.sections.lead.title },
+    },
+    footer: data.footer.map((group) => ({ ...group, links: renameLinks(group.links) })),
+    pageIntros: {
+      ...data.pageIntros,
+      faq: { ...data.pageIntros.faq, title: faqTitle || data.pageIntros.faq.title },
+      lead: { ...data.pageIntros.lead, title: leadTitle || data.pageIntros.lead.title },
+    },
+  };
+}
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const HREF_RE = /^\/(?:[A-Za-z0-9\-._~/?#[\]@!$&'()*+,;=%]|\/)*$/;
@@ -192,6 +277,13 @@ function parseSection(raw: unknown, fallback: SectionToggle): SectionToggle {
 export function validateAppearance(raw: unknown): AppearanceData {
   if (!raw || typeof raw !== "object") return structuredClone(DEFAULT_APPEARANCE);
   const input = raw as Record<string, unknown>;
+  // 旧数据库里的完整 V7 JSON 没有版本字段，读时自动升级；局部测试数据不触发升级。
+  const legacyComplete =
+    input.schemaVersion !== APPEARANCE_VERSION &&
+    Array.isArray(input.nav) &&
+    Array.isArray(input.footer) &&
+    !!input.pageIntros &&
+    typeof input.pageIntros === "object";
 
   const nav = clampList<unknown>(input.nav, MAX_ITEMS)
     .map(parseNavItem)
@@ -260,7 +352,8 @@ export function validateAppearance(raw: unknown): AppearanceData {
   const color = str(input.accentColor, DEFAULT_APPEARANCE.accentColor);
   const announcement = str(input.announcement).slice(0, MAX_ANNOUNCEMENT);
 
-  return {
+  const result: AppearanceData = {
+    schemaVersion: APPEARANCE_VERSION,
     nav: nav.length > 0 ? nav : structuredClone(DEFAULT_APPEARANCE.nav),
     heroActions:
       heroActions.length > 0 ? heroActions : structuredClone(DEFAULT_APPEARANCE.heroActions),
@@ -288,6 +381,7 @@ export function validateAppearance(raw: unknown): AppearanceData {
     accentColor: HEX_COLOR_RE.test(color) ? color : DEFAULT_APPEARANCE.accentColor,
     announcement,
   };
+  return legacyComplete ? upgradeAppearance(result) : result;
 }
 
 /** DB 里的 JSON 字符串 → AppearanceData；空值或坏 JSON 回落默认 */
@@ -329,7 +423,7 @@ export type SiteConfigRow = { id: string } & {
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   siteName: "Laity 项目档案库",
   siteDescription:
-    "厂牌官网与开发复盘档案：每个案例都记发布时间与正文 SHA-256 摘要，可核对内容是否被改动。",
+    "厂牌官网与开发复盘档案：每条实践都记发布时间与正文 SHA-256 摘要，可核对内容是否被改动。",
   brandMark: "LAITY",
   heroTitle: "数字档案，记录每一次工程决策。",
   heroSubtitle:

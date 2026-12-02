@@ -5,8 +5,9 @@
  * 创建日期：2026-11-30
  * 修改记录：
  * - 2026-11-30: 从日志大厅页面提取页面外壳和全部 fallback，结构与尺寸保持不变
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/site/SectionHead";
@@ -19,7 +20,7 @@ export function LogHallShell({ children }: { children: ReactNode }) {
       className="logs-route mx-auto max-w-[1200px] px-6 py-16 max-md:py-10"
     >
       <style>{`html:has(.logs-route){scrollbar-gutter:stable;}`}</style>
-      <PageHeader className="mb-10" title="能力案例"
+      <PageHeader className="mb-10" title="工程实践"
         action={<Link href="/archive" className="border-b border-transparent text-xs text-ink-soft hover:border-ink hover:text-ink">按年月归档 →</Link>} />
       {children}
     </main>

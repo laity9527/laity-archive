@@ -14,12 +14,16 @@
  * - 2026-12-02: V7 前台全可控——本页新增「外观与导航」独立表单：导航/首页区块/快捷索引/页脚/
  *               页头文案/主题色/公告以 JSON 编辑，解析收敛走 site-config-data.ts 纯函数。
  *               右侧快速跳转去掉 01/02 序号；原有站点文案表单与字段契约未动。
+ * - 2026-12-02: V8 交互升级——外观配置由「手改 22 行 JSON」换成可视化编辑器
+ *               (AppearanceEditor)：分组表单可增删/排序/显隐/改名/配色，JSON 作为高级模式保留；
+ *               仍提交同一 appearanceJson 字段，action 与校验契约一字未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
+import { AppearanceEditor } from "@/components/admin/AppearanceEditor";
 import {
   updateAppearanceAction,
   updateDisplayNameAction,
@@ -27,6 +31,7 @@ import {
 } from "@/app/admin/settings-actions";
 import { db } from "@/lib/db";
 import { pickParam } from "@/lib/forms";
+import { hasPermission } from "@/lib/permissions";
 import { getSiteConfig } from "@/lib/site-config";
 import {
   FIELD_LABELS,
@@ -149,6 +154,9 @@ export default async function AdminSettingsPage({
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Fsettings");
   }
+  if (!hasPermission(session.role, "settings:write")) {
+    redirect("/admin?denied=1");
+  }
 
   const [user, config] = await Promise.all([
     db.user.findUnique({
@@ -237,26 +245,8 @@ export default async function AdminSettingsPage({
             )}
 
             <form action={updateAppearanceAction} className="mt-5">
-              <label htmlFor="appearance-json" className="ui-field-label">
-                外观配置（JSON）
-              </label>
-              <textarea
-                id="appearance-json"
-                name="appearanceJson"
-                defaultValue={JSON.stringify(config.appearance, null, 2)}
-                rows={22}
-                spellCheck={false}
-                aria-invalid={appearanceJsonError || undefined}
-                aria-describedby="appearance-json-hint"
-                className="ui-input mt-2 font-mono text-xs leading-relaxed"
-              />
-              <p id="appearance-json-hint" className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">
-                字段说明：<code>nav</code> 顶部导航（label / href / visible）、<code>heroActions</code> 首页按钮（含 primary）、
-                <code>quickIndex</code> 快捷入口（含 note）、<code>sections</code> 首页区块显隐与标题、
-                <code>pageIntros</code> 索引页页头、<code>footer</code> 页脚分组、
-                <code>accentColor</code> 强调色（#rrggbb）、<code>announcement</code> 顶部公告（留空不显示）。
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
+              <AppearanceEditor initial={config.appearance} />
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button type="submit" className="ui-btn ui-btn--primary">保存外观配置</button>
                 <span className="font-sans text-xs text-ink-soft">保存后前台导航与首页立即更新。</span>
               </div>

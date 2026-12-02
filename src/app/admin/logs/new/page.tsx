@@ -16,8 +16,9 @@
  *               自查会话后再查库（布局检查不阻塞页面并行渲染）
  * - 2026-11-16: V3.1 G2 补：系列输入接 <datalist>（已有系列名来自 listSeriesNames），防手打裂缝
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：补页级 metadata 标题"新建日志"（此前只继承布局的"后台"）
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
- */
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
+  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+*/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -37,7 +38,7 @@ import { toDateTimeLocal } from "@/lib/publish";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "新建案例",
+  title: "新建实践",
 };
 
 type NewLogPageProps = {
@@ -68,7 +69,7 @@ export default async function NewLogPage({ searchParams }: NewLogPageProps) {
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="text-3xl font-medium tracking-tight">新建案例</h1>
+        <h1 className="text-3xl font-medium tracking-tight">新建实践</h1>
         <Link
           href="/admin"
           className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"

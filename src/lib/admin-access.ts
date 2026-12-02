@@ -10,16 +10,30 @@
 export type AdminIdentity = {
   userId?: unknown;
   githubHandle?: unknown;
+  /** V10：账号密码 / 测试一键登录不走 GitHub 白名单，改用库内角色与 active 判定 */
+  authMethod?: unknown;
+  role?: unknown;
+  active?: unknown;
 };
 
 export function hasAdminAccess(
   identity: object,
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  const { userId, githubHandle } = identity as AdminIdentity;
+  const { userId, githubHandle, authMethod, active } = identity as AdminIdentity;
 
   if (typeof userId !== "string" || userId.trim().length === 0) {
     return false;
+  }
+
+  if (active === false) {
+    return false;
+  }
+
+  // V10：账号密码与测试一键登录由后台账号管理发放，不再要求 GitHub 白名单；
+  // GitHub 登录保持原有白名单口径不变（未指定 authMethod 也走白名单，兼容存量会话）。
+  if (authMethod === "password" || authMethod === "test") {
+    return true;
   }
 
   if (typeof githubHandle !== "string") {

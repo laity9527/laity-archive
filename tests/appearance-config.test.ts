@@ -15,8 +15,10 @@ import {
   type SiteConfigRow,
 } from "../src/lib/site-config-data.ts";
 
-test("外观默认值：导航 8 项、页脚 2 组、五个首页区块开关齐全", () => {
-  assert.equal(DEFAULT_APPEARANCE.nav.length, 8);
+test("外观默认值：导航 9 项含常见问题/联系、页脚 2 组、五个首页区块开关齐全", () => {
+  assert.equal(DEFAULT_APPEARANCE.nav.length, 9);
+  assert.ok(DEFAULT_APPEARANCE.nav.some((item) => item.href === "/faq" && item.label === "常见问题"));
+  assert.ok(DEFAULT_APPEARANCE.nav.some((item) => item.href === "/lead" && item.label === "联系"));
   assert.equal(DEFAULT_APPEARANCE.footer.length, 2);
   assert.equal(DEFAULT_APPEARANCE.sections.latest.visible, true);
   assert.equal(DEFAULT_APPEARANCE.sections.metrics.visible, true);
@@ -30,7 +32,7 @@ test("空值 / 坏 JSON 一律回落默认，且不共享引用", () => {
   assert.deepEqual(parseAppearance("{坏 JSON"), DEFAULT_APPEARANCE);
   const a = parseAppearance(null);
   a.nav.pop();
-  assert.equal(parseAppearance(null).nav.length, 8);
+  assert.equal(parseAppearance(null).nav.length, 9);
 });
 
 test("非法链接（javascript / 外链 / 空 href）被丢弃，合法站内路径保留", () => {
@@ -48,9 +50,36 @@ test("非法链接（javascript / 外链 / 空 href）被丢弃，合法站内�
 
 test("整组导航被清空时回落默认，避免前台出现空导航", () => {
   const result = validateAppearance({ nav: [], footer: [], quickIndex: [] });
-  assert.equal(result.nav.length, 8);
+  assert.equal(result.nav.length, 9);
   assert.equal(result.footer.length, 2);
-  assert.equal(result.quickIndex.length, 3);
+  assert.equal(result.quickIndex.length, 4);
+});
+
+test("旧 V7 外观 JSON 读取时自动升级：案例改工程实践，问答/联系进一级菜单", () => {
+  const legacy = parseAppearance(JSON.stringify({
+    ...DEFAULT_APPEARANCE,
+    schemaVersion: undefined,
+    nav: DEFAULT_APPEARANCE.nav.filter((item) => item.href !== "/lead").map((item) =>
+      item.href === "/logs" ? { ...item, label: "案例" } :
+      item.href === "/faq" ? { ...item, label: "问答" } : item,
+    ),
+    heroActions: DEFAULT_APPEARANCE.heroActions.map((item) =>
+      item.href === "/logs" ? { ...item, label: "浏览案例" } : item,
+    ),
+    quickIndex: DEFAULT_APPEARANCE.quickIndex.slice(0, 3),
+    sections: { ...DEFAULT_APPEARANCE.sections, lead: { visible: true, title: "合作线索" } },
+    pageIntros: { ...DEFAULT_APPEARANCE.pageIntros, lead: { eyebrow: "CONTACT", title: "合作线索", lede: "旧文案" } },
+  }));
+  assert.equal(legacy.schemaVersion, 3);
+  assert.equal(legacy.nav.find((item) => item.href === "/logs")?.label, "实践");
+  assert.equal(legacy.nav.find((item) => item.href === "/faq")?.label, "常见问题");
+  assert.ok(legacy.nav.some((item) => item.href === "/lead" && item.label === "联系"));
+  assert.deepEqual(legacy.nav.map((item) => item.href), DEFAULT_APPEARANCE.nav.map((item) => item.href));
+  assert.ok(legacy.quickIndex.some((item) => item.href === "/faq"));
+  assert.ok(legacy.quickIndex.some((item) => item.href === "/lead"));
+  assert.equal(legacy.heroActions[0].label, "浏览实践");
+  assert.equal(legacy.sections.lead.title, "联系我们");
+  assert.equal(legacy.pageIntros.lead.title, "联系我们");
 });
 
 test("强调色只接受 #rrggbb，其他一律回落", () => {
@@ -81,6 +110,22 @@ test("公告条截断到 160 字，页头文案留空回落默认", () => {
   });
   assert.equal(result.announcement.length, 160);
   assert.equal(result.pageIntros.projects.title, DEFAULT_APPEARANCE.pageIntros.projects.title);
+});
+
+test("V2 外观配置升级到 V3：纠正联系菜单位置并补齐快捷入口", () => {
+  const v2 = parseAppearance(JSON.stringify({
+    ...DEFAULT_APPEARANCE,
+    schemaVersion: 2,
+    nav: [
+      ...DEFAULT_APPEARANCE.nav.filter((item) => item.href !== "/lead"),
+      { label: "联系", href: "/lead", visible: true },
+    ],
+    quickIndex: DEFAULT_APPEARANCE.quickIndex.slice(0, 3),
+  }));
+  assert.equal(v2.schemaVersion, 3);
+  assert.deepEqual(v2.nav.map((item) => item.href), DEFAULT_APPEARANCE.nav.map((item) => item.href));
+  assert.ok(v2.quickIndex.some((item) => item.href === "/faq"));
+  assert.ok(v2.quickIndex.some((item) => item.href === "/lead"));
 });
 
 test("mergeSiteConfig 携带 appearance，坏 JSON 不拖垮站点文案", () => {
