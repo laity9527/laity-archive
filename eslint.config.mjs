@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // 构建守卫触发时把旧 .next 重命名的临时目录（纯构建产物，非源码）
+    ".next-buildguard-*/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

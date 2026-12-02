@@ -1,43 +1,141 @@
 /**
  * 文件：src/app/admin/settings/page.tsx
- * 描述：后台设置页（第一版）：站点标识与集成状态只读展示，个人显示名可改
+ * 描述：后台设置中心：站点标识、首屏文案、联系合规、个人资料、GitHub 链接全部可编辑；
+ *       保留登录账号显示名与 GitHub 集成只读状态。
  * 作者：张磊
  * 创建日期：2026-11-16
  * 修改记录：
- * - 2026-11-16: 初始创建（评审 P5-1）。裁定“站点标识不改由后台”：SITE_NAME / SITE_DESCRIPTION / SITE_URL
- *               参与 generateMetadata 与预渲染，改成 DB 驱动会让页面变动态且与 .env 两套真值；
- *               本页把每个值的来源键名写出来，可改的只有 User.name（后台侧栏与看板共用的显示名）
- * - 2026-11-16: 评审 A6：只读区补一句“改法”（编辑服务器 .env 后重启，后台不保存），
- *               避免读者把只读当成功能失效
+ * - 2026-11-16: 初始创建（评审 P5-1）。当时裁定“站点标识不改由后台”，只读展示环境变量来源
  * - 2026-11-26: FORM-RISK-10：设置页消费 error/field，显示名字段错误可访问呈现
+ * - 2026-12-01: 按负责人授权突破原裁定——站点标识/Hero/个人资料/GitHub 链接全部改 DB 驱动、后台可编辑；
+ *               前台 metadata、首页、关于页、页脚从同一份配置读取。保留显示名表单与集成状态区
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——配置表单改双栏工作台：左侧分区面板 + 吸顶保存条，
+ *               右侧快速跳转与集成状态；字段 id、错误提示、aria 契约与写入动作一字未动。
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
-import { updateDisplayNameAction } from "@/app/admin/settings-actions";
+import {
+  updateDisplayNameAction,
+  updateSiteConfigAction,
+} from "@/app/admin/settings-actions";
 import { db } from "@/lib/db";
 import { pickParam } from "@/lib/forms";
-import { siteContactEmail, siteDescription, siteName, siteUrl } from "@/lib/site";
+import { getSiteConfig } from "@/lib/site-config";
+import {
+  FIELD_LABELS,
+  type SiteConfigField,
+} from "@/lib/site-config-data";
 
 export const metadata: Metadata = {
   title: "设置",
   robots: { index: false, follow: false },
 };
 
-// 读会话与库，导航进来必然阻塞。instant = false 只用于退出即时导航校验，不改变渲染方式
 export const instant = false;
 
-type SettingRow = { label: string; value: string; source: string };
-
 type SettingsPageProps = {
-  searchParams: Promise<{ error?: string | string[]; field?: string | string[] }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    field?: string | string[];
+    saved?: string | string[];
+  }>;
 };
 
-export default async function AdminSettingsPage({ searchParams }: SettingsPageProps) {
+type FieldProps = {
+  name: SiteConfigField;
+  value: string;
+  hint?: string;
+  error?: string;
+  multiline?: boolean;
+  maxLength: number;
+};
+
+/** 配置字段统一渲染：同一套输入层、可访问错误提示、字数上限提示 */
+function ConfigField({
+  name,
+  value,
+  hint,
+  error,
+  multiline,
+  maxLength,
+}: FieldProps) {
+  const id = `cfg-${name}`;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = error ? errorId : hint ? hintId : undefined;
+
+  return (
+    <div className="ui-field">
+      <label htmlFor={id} className="ui-field-label">
+        {FIELD_LABELS[name]}
+      </label>
+      {multiline ? (
+        <textarea
+          id={id}
+          name={name}
+          defaultValue={value}
+          rows={3}
+          maxLength={maxLength}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy}
+          className="ui-input"
+        />
+      ) : (
+        <input
+          id={id}
+          name={name}
+          defaultValue={value}
+          maxLength={maxLength}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy}
+          className="ui-input"
+        />
+      )}
+      {error ? (
+        <p id={errorId} role="alert" className="ui-alert mt-1">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={hintId} className="font-sans text-xs leading-relaxed text-ink-soft">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function SectionTitle({
+  children,
+  id,
+}: {
+  children: React.ReactNode;
+  id?: string;
+}) {
+  return (
+    <h2 id={id} className="admin-section-title">
+      {children}
+    </h2>
+  );
+}
+
+const JUMP_LINKS = [
+  { href: "#settings-brand", label: "站点标识" },
+  { href: "#settings-hero", label: "首屏文案" },
+  { href: "#settings-contact", label: "联系与合规" },
+  { href: "#settings-profile", label: "个人资料" },
+  { href: "#settings-social", label: "GitHub 与社交" },
+] as const;
+
+export default async function AdminSettingsPage({
+  searchParams,
+}: SettingsPageProps) {
   const params = await searchParams;
   const errorCode = pickParam(params.error);
   const errorField = pickParam(params.field);
+  const saved = pickParam(params.saved);
   await connection();
   const session = await requireAdminSession();
 
@@ -45,30 +143,33 @@ export default async function AdminSettingsPage({ searchParams }: SettingsPagePr
     redirect("/login?callbackUrl=%2Fadmin%2Fsettings");
   }
 
-  const user = await db.user.findUnique({
-    where: { id: session.userId },
-    select: {
-      name: true,
-      handle: true,
-      email: true,
-      githubId: true,
-      githubAccessToken: true,
-    },
-  });
+  const [user, config] = await Promise.all([
+    db.user.findUnique({
+      where: { id: session.userId },
+      select: {
+        name: true,
+        handle: true,
+        email: true,
+        githubId: true,
+        githubAccessToken: true,
+      },
+    }),
+    getSiteConfig(),
+  ]);
+
+  const siteError = (field: SiteConfigField) =>
+    errorCode === "VAL_001" && errorField === field
+      ? `请检查${FIELD_LABELS[field]}（不能为空、不能超长、格式需正确）。`
+      : undefined;
   const invalidName = errorCode === "VAL_001" && errorField === "name";
 
-  const siteRows: SettingRow[] = [
-    { label: "站点名称", value: siteName, source: "SITE_NAME" },
-    { label: "站点描述", value: siteDescription, source: "SITE_DESCRIPTION" },
-    { label: "站点地址", value: siteUrl(), source: "SITE_URL" },
-    { label: "联系邮箱", value: siteContactEmail() || "未配置", source: "SITE_CONTACT_EMAIL" },
-  ];
-
-  const integrations: { label: string; ok: boolean; note: string }[] = [
+  const integrations = [
     {
       label: "GitHub 账号",
       ok: Boolean(user?.githubId),
-      note: user?.githubId ? `已绑定（handle：${user.handle}）` : "未绑定",
+      note: user?.githubId
+        ? `已绑定（handle：${user.handle}）`
+        : "未绑定",
     },
     {
       label: "仓库同步令牌",
@@ -81,106 +182,240 @@ export default async function AdminSettingsPage({ searchParams }: SettingsPagePr
 
   return (
     <>
-      <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-5">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-5">
         <div>
-          <p className="font-mono text-[9px] tracking-[0.18em] text-ink-soft">
-            SETTINGS
+          <p className="ui-kicker">SETTINGS · 系统</p>
+          <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink">
+            站点设置
+          </h1>
+          <p className="mt-2 font-sans text-xs text-ink-soft">
+            这里的每一项都会同步到前台；保存后立即生效。
           </p>
-          <h1 className="mt-2 text-[32px] font-medium tracking-tight">设置</h1>
         </div>
+        <Link href="/" className="ui-btn ui-btn--quiet">查看前台 ↗</Link>
       </header>
 
-      <section className="mt-10">
-        <h2 className="border-b border-hairline pb-2 font-sans text-xs tracking-[0.16em] text-ink-soft">
-          站点标识（只读）
-        </h2>
-        <p className="mt-3 max-w-[640px] font-sans text-xs leading-relaxed text-ink-soft">
-          <strong className="font-medium text-ink">不在后台改</strong>：这几项来自服务器环境变量，
-          参与页面元信息与预渲染；一旦后台也能写，就会和 <code className="font-mono">.env</code> 形成两套真值。
-          <span className="mt-2 block text-ink">
-            改法：编辑服务器上的 <code className="font-mono">.env</code> 后重启应用；后台不保存这些值。
-          </span>
+      {saved === "site" && (
+        <p role="status" className="ui-alert mt-6">
+          站点配置已保存，前台页面、标题与分享信息已同步更新。
         </p>
-        <dl className="mt-5 border-t border-hairline">
-          {siteRows.map((row) => (
-            <div
-              key={row.source}
-              className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-hairline py-3"
-            >
-              <dt className="font-sans text-xs text-ink-soft">{row.label}</dt>
-              <dd className="flex flex-wrap items-baseline gap-x-3 text-right">
-                <span className="font-sans text-xs text-ink">{row.value}</span>
-                <span className="font-mono text-[10px] text-ink-soft">
-                  {row.source}
-                </span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      )}
 
-      <section className="mt-12">
-        <h2 className="border-b border-hairline pb-2 font-sans text-xs tracking-[0.16em] text-ink-soft">
-          个人资料
-        </h2>
-        <form action={updateDisplayNameAction} className="mt-5 max-w-[480px]">
-          <label
-            htmlFor="display-name"
-            className="block font-sans text-[11px] text-ink-soft"
-          >
-            显示名（出现在后台右上角与档案看板）
-          </label>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <input
-              id="display-name"
-              name="name"
-              defaultValue={user?.name ?? ""}
-              maxLength={40}
-              placeholder="留空会被拒绝，最多 40 字"
-              aria-invalid={invalidName || undefined}
-              aria-describedby={invalidName ? "display-name-error" : undefined}
-              className="min-w-0 flex-1 border border-hairline bg-transparent px-3 py-2 font-sans text-sm text-ink"
-            />
-            <button
-              type="submit"
-              className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper"
-            >
-              保存显示名
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <form action={updateSiteConfigAction} className="min-w-0">
+          <div className="ui-panel sticky top-3 z-10 mb-6 flex flex-wrap items-center justify-between gap-3 p-3">
+            <div>
+              <p className="ui-panel-title">站点配置</p>
+              <p className="mt-1 font-sans text-xs text-ink-soft">
+                保存后前台立即可见；错误项会在对应字段下方标出。
+              </p>
+            </div>
+            <button type="submit" className="ui-btn ui-btn--primary">
+              保存站点配置
             </button>
           </div>
-          {invalidName && (
-            <p
-              id="display-name-error"
-              role="alert"
-              className="mt-2 border border-ink px-3 py-2 font-sans text-[11px] text-ink"
-            >
-              显示名不能为空，且不超过 40 字。
-            </p>
-          )}
-          <p className="mt-2 font-sans text-[11px] text-ink-soft">
-            账号标识（handle：{user?.handle ?? "未知"}）与邮箱由 GitHub 提供，不在此修改。
-          </p>
-        </form>
-      </section>
 
-      <section className="mt-12">
-        <h2 className="border-b border-hairline pb-2 font-sans text-xs tracking-[0.16em] text-ink-soft">
-          GitHub 集成
-        </h2>
-        <ul className="mt-4">
-          {integrations.map((item) => (
-            <li
-              key={item.label}
-              className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-hairline py-3"
-            >
-              <span className="font-sans text-xs text-ink">{item.label}</span>
-              <span className="font-sans text-xs text-ink-soft">
-                {item.note}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <section id="settings-brand" className="ui-panel mb-6 scroll-mt-6 p-5">
+            <SectionTitle id="settings-brand-title">站点标识</SectionTitle>
+            <p className="mt-3 max-w-[64ch] font-sans text-xs leading-relaxed text-ink-soft">
+              决定浏览器标题、搜索结果描述、社交分享卡片与页脚品牌，保存后立即在前台生效，无需改环境变量。
+            </p>
+            <div className="ui-form-grid mt-5 max-w-[680px]">
+              <ConfigField
+                name="siteName"
+                value={config.siteName}
+                maxLength={60}
+                error={siteError("siteName")}
+                hint="出现在浏览器标题后缀、分享卡片与结构化数据中。"
+              />
+              <ConfigField
+                name="siteDescription"
+                value={config.siteDescription}
+                maxLength={300}
+                multiline
+                error={siteError("siteDescription")}
+                hint="搜索结果与社交分享的默认描述；只写可核对的事实。"
+              />
+              <ConfigField
+                name="brandMark"
+                value={config.brandMark}
+                maxLength={20}
+                error={siteError("brandMark")}
+                hint="导航栏与页脚的短字标，建议全大写短词。"
+              />
+            </div>
+          </section>
+
+          <section id="settings-hero" className="ui-panel mb-6 scroll-mt-6 p-5">
+            <SectionTitle>首屏文案</SectionTitle>
+            <div className="ui-form-grid mt-5 max-w-[680px]">
+              <ConfigField
+                name="heroTitle"
+                value={config.heroTitle}
+                maxLength={120}
+                error={siteError("heroTitle")}
+              />
+              <ConfigField
+                name="heroSubtitle"
+                value={config.heroSubtitle}
+                maxLength={300}
+                multiline
+                error={siteError("heroSubtitle")}
+              />
+            </div>
+          </section>
+
+          <section id="settings-contact" className="ui-panel mb-6 scroll-mt-6 p-5">
+            <SectionTitle>联系与合规</SectionTitle>
+            <p className="mt-3 max-w-[64ch] font-sans text-xs leading-relaxed text-ink-soft">
+              留空即不渲染对应内容。本站不写占位邮箱，也不虚构备案号。
+            </p>
+            <div className="ui-form-grid mt-5 max-w-[680px]">
+              <ConfigField
+                name="contactEmail"
+                value={config.contactEmail ?? ""}
+                maxLength={120}
+                error={siteError("contactEmail")}
+                hint="用于关于页、隐私页与页脚的侵权投诉入口。"
+              />
+              <ConfigField
+                name="icp"
+                value={config.icp ?? ""}
+                maxLength={40}
+                error={siteError("icp")}
+              />
+              <ConfigField
+                name="policeIcp"
+                value={config.policeIcp ?? ""}
+                maxLength={40}
+                error={siteError("policeIcp")}
+              />
+            </div>
+          </section>
+
+          <section id="settings-profile" className="ui-panel mb-6 scroll-mt-6 p-5">
+            <SectionTitle>个人资料</SectionTitle>
+            <div className="ui-form-grid mt-5 max-w-[680px]">
+              <ConfigField
+                name="authorName"
+                value={config.authorName}
+                maxLength={40}
+                error={siteError("authorName")}
+              />
+              <ConfigField
+                name="authorTitle"
+                value={config.authorTitle ?? ""}
+                maxLength={60}
+                error={siteError("authorTitle")}
+              />
+              <ConfigField
+                name="authorBio"
+                value={config.authorBio ?? ""}
+                maxLength={500}
+                multiline
+                error={siteError("authorBio")}
+                hint="留空时关于页沿用仓库内已裁定的简介正文。"
+              />
+              <ConfigField
+                name="authorLocation"
+                value={config.authorLocation ?? ""}
+                maxLength={60}
+                error={siteError("authorLocation")}
+              />
+            </div>
+          </section>
+
+          <section id="settings-social" className="ui-panel scroll-mt-6 p-5">
+            <SectionTitle>GitHub 与社交</SectionTitle>
+            <p className="mt-3 max-w-[64ch] font-sans text-xs leading-relaxed text-ink-soft">
+              只接受 https://github.com/ 开头的公开地址；不收第三方短链，避免把不可核对的链接写进前台。
+            </p>
+            <div className="ui-form-grid mt-5 max-w-[680px]">
+              <ConfigField
+                name="githubUrl"
+                value={config.githubUrl ?? ""}
+                maxLength={200}
+                error={siteError("githubUrl")}
+                hint="个人主页，显示在关于页联系方式中。"
+              />
+              <ConfigField
+                name="repoUrl"
+                value={config.repoUrl ?? ""}
+                maxLength={200}
+                error={siteError("repoUrl")}
+                hint="本站源码仓库；留空时关于页不显示仓库入口。"
+              />
+            </div>
+          </section>
+        </form>
+
+        <aside className="space-y-6 lg:sticky lg:top-3">
+          <nav className="ui-panel p-4" aria-label="设置分区导航">
+            <p className="ui-panel-title">快速跳转</p>
+            <ul className="mt-3 space-y-1">
+              {JUMP_LINKS.map((item, index) => (
+                <li key={item.href}>
+                  <a href={item.href} className="ui-link flex items-center gap-2 py-1">
+                    <span className="ui-section-index">{String(index + 1).padStart(2, "0")}</span>
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <section className="ui-panel p-4">
+            <p className="ui-panel-title">集成状态</p>
+            <ul className="mt-3 space-y-3">
+              {integrations.map((item) => (
+                <li key={item.label}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-sans text-xs text-ink">{item.label}</span>
+                    <span className={`ui-chip ${item.ok ? "ui-chip--accent" : ""}`}>
+                      {item.ok ? "已就绪" : "待配置"}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-sans text-xs leading-relaxed text-ink-soft">
+                    {item.note}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="ui-panel p-4">
+            <p className="ui-panel-title">登录账号显示名</p>
+            <form action={updateDisplayNameAction} className="mt-4 ui-form-grid">
+              <label htmlFor="display-name" className="ui-field-label">
+                显示名（后台右上角，不等于作者显示名）
+              </label>
+              <input
+                id="display-name"
+                name="name"
+                defaultValue={user?.name ?? ""}
+                maxLength={40}
+                placeholder="留空会被拒绝，最多 40 字"
+                aria-invalid={invalidName || undefined}
+                aria-describedby={invalidName ? "display-name-error" : undefined}
+                className="ui-input"
+              />
+              {invalidName && (
+                <p
+                  id="display-name-error"
+                  role="alert"
+                  className="ui-alert"
+                >
+                  显示名不能为空，且不超过 40 字。
+                </p>
+              )}
+              <button type="submit" className="ui-btn">保存显示名</button>
+              <p className="font-sans text-xs leading-relaxed text-ink-soft">
+                账号标识（handle：{user?.handle ?? "未知"}）与邮箱由 GitHub 提供，不在此修改。
+              </p>
+            </form>
+          </section>
+        </aside>
+      </div>
     </>
   );
 }

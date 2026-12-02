@@ -8,9 +8,11 @@
  *               读者看不出自己在站点里的位置；改为 档案 / 开发日志 / 项目 三段，
  *               末项不渲染链接，避免"点了回到自己"
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/site/（纯结构调整，组件逻辑/样式/导出未变）
+ * - 2026-12-01: SEO 补 BreadcrumbList JSON-LD，与可见面包屑同源，避免结构化数据与页面脱节
  */
 
 import Link from "next/link";
+import { siteUrl } from "@/lib/site";
 
 export type Crumb = {
   label: string;
@@ -22,7 +24,24 @@ type BreadcrumbsProps = {
 };
 
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
+  // 与可见面包屑同源：末项是当前页（无 href），结构化数据里就不写 item URL
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.label,
+      ...(item.href ? { item: `${siteUrl()}${item.href}` } : {}),
+    })),
+  };
+
   return (
+    <>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+    />
     <nav aria-label="面包屑">
       <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-ink-soft">
         {items.map((item, index) => {
@@ -55,5 +74,6 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
         })}
       </ol>
     </nav>
+    </>
   );
 }

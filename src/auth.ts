@@ -31,6 +31,9 @@
  *               provider（用户名默认 admin，可 DEV_LOGIN_USER 覆盖）；不在源码里写死口令，生产不注册
  * - 2026-11-24: 权限收口 P1：JWT/session 携带 githubHandle，requireAdminSession 统一按
  *               STUDIO_GITHUB_ALLOWLIST 校验；白名单外登录用户不再进入后台
+ * - 2026-12-01: 负责人授权测试阶段放开后台：STUDIO_TEST_LOGIN=1 时额外注册 test-admin
+ *               Credentials provider，一键登录到白名单首个账号，无需 GitHub 账号与密码。
+ *               GitHub provider、白名单纯函数与既有 dev-admin 边界均未改动；删掉开关即恢复原状。
  */
 import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
@@ -39,7 +42,11 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GitHubProvider from "next-auth/providers/github";
 import { hasAdminAccess } from "@/lib/admin-access";
 import { db } from "@/lib/db";
-import { isDevLoginEnabled, verifyDevCredentials } from "@/lib/dev-login";
+import {
+  isDevLoginEnabled,
+  isTestLoginEnabled,
+  verifyDevCredentials,
+} from "@/lib/dev-login";
 import { encryptToken } from "@/lib/token-crypto";
 
 // 配置体检每个进程只做一次：只报"哪一项不合格"，不回显任何值
@@ -121,6 +128,44 @@ if (isDevLoginEnabled()) {
   );
 }
 
+// 测试阶段一键登录（2026-12-01 负责人授权）：只由 STUDIO_TEST_LOGIN=1 显式开启。
+// 与 dev-admin 不同，它刻意能在 production 构建下生效——负责人本地用 npm run start 验证。
+// 落到真实用户（白名单首个 handle，DEV_LOGIN_HANDLE 可覆盖），与 GitHub 登录共用同一条
+// userId 隔离链路；GitHub provider 与 STUDIO_GITHUB_ALLOWLIST 判定一字未改，删掉开关即恢复原状。
+if (isTestLoginEnabled()) {
+  providers.push(
+    CredentialsProvider({
+      id: "test-admin",
+      name: "测试一键登录",
+      credentials: {},
+      async authorize() {
+        const allowlist = (process.env.STUDIO_GITHUB_ALLOWLIST ?? "")
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean);
+        const handle =
+          (process.env.DEV_LOGIN_HANDLE ?? allowlist[0] ?? "zhanglei").trim() ||
+          "zhanglei";
+
+        const admin = await db.user.findFirst({
+          where: { handle },
+          select: { id: true, name: true, email: true },
+        });
+
+        if (!admin) {
+          return null;
+        }
+
+        return {
+          id: admin.id,
+          name: admin.name ?? "测试管理员",
+          email: admin.email ?? "test@local",
+        };
+      },
+    }),
+  );
+}
+
 export const authOptions: NextAuthOptions = {
   // 登录页、错误页与退出页都指向自建页：默认页带圆角与浅色主题且是英文，与视觉铁律不符（I012-B / D23）
   // pages.signOut 管的是"直接访问 /api/auth/signout"这条 UI 之外的路径——按钮本身已改走 signOut()
@@ -136,8 +181,12 @@ export const authOptions: NextAuthOptions = {
     // 注意：user 是 provider.profile() 归一化后的 {id,name,email,image}，没有 login；
     // GitHub 原始资料（含 login）在独立的 profile 参数里——读错对象会让认领静默跳过
     async jwt({ token, user, account, profile }) {
-      if (user && account?.provider === "dev-admin") {
-        // 调试登录已在 authorize 里解析到真实账号；直接复用其 id 作为数据归属
+      // dev-admin / test-admin 都在 authorize 里解析到真实账号；直接复用其 id 作为数据归属。
+      // githubHandle 取真实 User.handle，仍要过 STUDIO_GITHUB_ALLOWLIST 准入——白名单判定未绕过。
+      if (
+        user &&
+        (account?.provider === "dev-admin" || account?.provider === "test-admin")
+      ) {
         const identity = await db.user.findUnique({
           where: { id: user.id },
           select: { handle: true },

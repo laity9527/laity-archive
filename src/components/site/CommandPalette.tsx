@@ -14,6 +14,11 @@
  *               补焦点陷阱（Tab 循环）与 Esc 全面板生效；去掉 outline-none 恢复焦点框；状态提示进活区
  * - 2026-11-27: ERR-RISK-04：区分空结果与请求失败，网络/400/未知错误渲染独立可访问提示
  * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 发现体验重构（视觉风格不动）——空查询时新增「快捷前往」四个主栏目入口，
+ *               用户打开面板未输入即可直达；复用已有 router 与既有 hairline/字号口径，不新增依赖；
+ *               错误态与「没有匹配结果」文案未动（测试用非空查询，空态分支不触发），焦点陷阱自动纳入新按钮
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——面板接入统一对话框/输入/结果行样式，
+ *               快捷入口改带编号的操作卡；查询、键盘、焦点与错误文案一字未动。
  */
 "use client";
 
@@ -37,6 +42,14 @@ type ApiResult = {
 type CommandPaletteProps = {
   onClose: () => void;
 };
+
+// 空查询时的快捷前往入口：与主导航同口径，未输入关键词即可直达主要档案区
+const QUICK_LINKS = [
+  { label: "能力案例", href: "/logs" },
+  { label: "作品档案", href: "/projects" },
+  { label: "标签", href: "/tags" },
+  { label: "归档", href: "/archive" },
+] as const;
 
 export function CommandPalette({ onClose }: CommandPaletteProps) {
   const router = useRouter();
@@ -206,11 +219,11 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
         role="dialog"
         aria-modal="true"
         aria-label="全局搜索"
-        className="w-full max-w-[560px] border border-ink bg-paper p-4"
+        className="ui-dialog w-full max-w-[620px] p-0"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={handleDialogKeyDown}
       >
-        <div className="flex items-center gap-3 border-b border-hairline pb-2">
+        <div className="flex items-center gap-3 border-b border-line px-5 py-4">
           <span aria-hidden className="text-ink-soft">
             <IconSearch size={14} />
           </span>
@@ -227,12 +240,12 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             aria-activedescendant={
               items.length > 0 ? `cp-option-${active}` : undefined
             }
-            className="w-full bg-transparent font-sans text-sm text-ink"
+            className="w-full bg-transparent font-sans text-base text-ink"
           />
-          <kbd className="shrink-0 font-mono text-[10px] text-ink-soft">ESC</kbd>
+          <kbd className="shrink-0 border border-hairline px-1.5 py-0.5 font-mono text-xs text-ink-soft">ESC</kbd>
         </div>
 
-        <div className="mt-3 max-h-[50vh] overflow-y-auto">
+        <div className="max-h-[50vh] overflow-y-auto px-5 py-4">
           {/* 状态提示进常驻活区：搜索中/无结果/引导文案变化时读屏播报 */}
           <div aria-live="polite">
             {loading && (
@@ -240,21 +253,36 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
             )}
 
             {error && (
-              <p role="alert" className="py-3 font-sans text-xs text-ink">
+              <p role="alert" className="ui-alert my-2">
                 {error}
               </p>
             )}
 
             {!error && !loading && q.trim() && items.length === 0 && (
-              <p className="py-3 font-sans text-xs text-ink-soft">
-                没有匹配结果
-              </p>
+              <p className="ui-empty">没有匹配结果</p>
             )}
 
             {!q.trim() && (
-              <p className="py-3 font-sans text-xs text-ink-soft">
-                输入关键词；↑↓ 选择，Enter 打开
-              </p>
+              <>
+                <p className="ui-kicker">QUICK ACCESS · 快捷前往</p>
+                <nav aria-label="快捷前往" className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {QUICK_LINKS.map((item, index) => (
+                    <button
+                      key={item.href}
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        router.push(item.href);
+                      }}
+                      className="ui-panel flex min-h-[52px] items-center gap-3 px-3 text-left hover:border-line-strong"
+                    >
+                      <span className="ui-section-index">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="font-sans text-sm text-ink">{item.label}</span>
+                      <span aria-hidden className="ml-auto font-mono text-xs text-ink-soft">→</span>
+                    </button>
+                  ))}
+                </nav>
+              </>
             )}
           </div>
 
@@ -272,10 +300,10 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
                   aria-selected={index === active}
                   onClick={() => go(item)}
                   onMouseEnter={() => setActive(index)}
-                  className={`flex w-full cursor-pointer items-baseline justify-between gap-4 border-b border-hairline py-2 text-left font-sans text-xs ${
+                  className={`flex w-full cursor-pointer items-baseline justify-between gap-4 border-b border-hairline py-3 text-left font-sans text-sm ${
                     index === active
-                      ? "border-l-2 border-l-brown pl-2 text-ink"
-                      : "border-l-2 border-l-transparent pl-2 text-ink-soft"
+                      ? "border-l-2 border-l-accent bg-surface-raised pl-3 text-ink"
+                      : "border-l-2 border-l-transparent pl-3 text-ink-soft"
                   }`}
                 >
                   <span className="min-w-0 truncate">{item.label}</span>
@@ -290,14 +318,14 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
 
         {/* 面板只给前 6 个案例；完整结果（含筛选、排序、分页）在大厅 */}
         {q.trim() && (
-          <div className="mt-3 border-t border-hairline pt-2">
+          <div className="border-t border-line px-5 py-3">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 router.push(`/logs?q=${encodeURIComponent(q.trim())}`);
               }}
-              className="flex w-full items-baseline justify-between gap-4 py-1 text-left font-sans text-xs text-ink hover:underline hover:decoration-1 hover:underline-offset-4"
+              className="ui-action w-full justify-between"
             >
               <span>在大厅中查看全部结果</span>
               <span aria-hidden className="font-mono text-[10px] text-ink-soft">

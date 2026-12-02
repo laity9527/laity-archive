@@ -19,6 +19,7 @@
  *               读屏不一定播报新出现的回执）；错误仍走 role=alert 插队
  * - 2026-11-20: a11y 二期 L4：手动关闭后焦点交还页面主区域 #main（定时器自动收起不动焦点，
  *               避免用户在页面其他位置操作时被强行移走）
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——浮层接入统一面板层，播报、计时与清参逻辑未动
  */
 "use client";
 
@@ -161,7 +162,7 @@ export function Toast() {
       {message && visible && (
         <div
           role={message.tone === "error" ? "alert" : "status"}
-          className="border border-ink bg-paper p-4"
+          className="ui-dialog p-4"
         >
           <div className="flex items-start gap-3">
             <span aria-hidden className="mt-0.5 shrink-0 text-ink">

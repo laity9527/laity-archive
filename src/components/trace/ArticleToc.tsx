@@ -9,10 +9,13 @@
  *               按 react-hooks 编译器规则收口：编号用纯偏移量算（渲染期不自增闭包变量），
  *               自证与 scrollspy 的 setState 只落在 IntersectionObserver 回调里（effect 体只做纯 DOM 读取）
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/trace/（纯结构调整，组件逻辑/样式/导出未变）
+ * - 2026-12-01: 阅读体验重构（视觉风格不动）——移动端目录项点击后自动折叠 details 面板，
+ *               避免跳转后目录常驻遮挡正文；TocLinks 新增可选 onNavigate 回调（桌面 rail 不传，行为不变），
+ *               不新增 state、不改导出签名、不改任何视觉类；详情页哈希基线锁的是组件 props 非内部 DOM，故不受影响
  */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { TocItem } from "@/lib/toc";
 
 export type TocGroup = {
@@ -99,9 +102,11 @@ function useTocState(groups: TocGroup[]): TocState {
 function TocLinks({
   groups,
   activeId,
+  onNavigate,
 }: {
   groups: TocGroup[];
   activeId: string | null;
+  onNavigate?: () => void;
 }) {
   return (
     <>
@@ -120,6 +125,7 @@ function TocLinks({
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
+                    onClick={onNavigate}
                     className="toc-link"
                     data-level={item.level}
                     aria-current={activeId === item.id ? "location" : undefined}
@@ -158,16 +164,23 @@ export function ArticleTocRail({ groups }: { groups: TocGroup[] }) {
 // 移动端折叠面板：details/summary 原生开合（零 JS）；lg 起隐藏（右栏接管）
 export function ArticleTocPanel({ groups }: { groups: TocGroup[] }) {
   const { visible, activeId } = useTocState(groups);
+  const panelRef = useRef<HTMLDetailsElement>(null);
   if (!visible) return null;
   const count = groups.reduce((sum, g) => sum + g.items.length, 0);
   return (
-    <details className="toc-panel mt-6 lg:hidden">
+    <details ref={panelRef} className="toc-panel mt-6 lg:hidden">
       <summary className="font-sans text-[12px] text-ink-soft">
         <span>目录</span>
         <span className="toc-panel-count font-mono text-xs">{count} 节</span>
       </summary>
       <div className="toc-panel-body">
-        <TocLinks groups={groups} activeId={activeId} />
+        <TocLinks
+          groups={groups}
+          activeId={activeId}
+          onNavigate={() => {
+            if (panelRef.current) panelRef.current.open = false;
+          }}
+        />
       </div>
     </details>
   );

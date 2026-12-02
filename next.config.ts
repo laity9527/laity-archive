@@ -59,6 +59,10 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "6mb",
     },
+    // 2026-12-01：本机默认 17 个构建 worker 并行，在 32G 机器可用内存降到 ~4G 时
+    // 触发 V8 "Zone Allocation failed"（worker 退出码 134 / 3221226505）。
+    // 固定 4 workers：构建慢一点，但不再因瞬时内存争用整批失败；生产部署同样受益。
+    cpus: 4,
   },
   turbopack: {
     rules: {

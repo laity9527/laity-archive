@@ -124,6 +124,20 @@ jobs:
               docker tag laity-archive:prod laity-archive:prod-prev
             fi
 
+            # 2.5) 合规预检：ICP 备案号须在页脚公开展示（《互联网信息服务管理办法》），
+            #      缺了就拒部署。CI 测试构建故意传空值，所以只在真实生产环境这一步硬卡。
+            #      联系邮箱/公安备案为建议项：缺了给警告，不阻断（站点已按未配置隐藏该行）。
+            if ! grep -qE '^SITE_ICP=.+' .env.production; then
+              echo "合规预检失败：.env.production 缺少 SITE_ICP，备案号必须在页脚展示" >&2
+              exit 1
+            fi
+            for key in SITE_CONTACT_EMAIL SITE_POLICE_ICP; do
+              if ! grep -qE "^${key}=.+" .env.production; then
+                echo "合规预检提示：$key 未配置，页脚对应入口不会显示（非阻断）" >&2
+              fi
+            done
+            echo "==> 合规预检通过：ICP 备案号已配置"
+
             # 3) 构建：npm 走 npmmirror（Dockerfile 现成的 NPM_REGISTRY build-arg）；
             #    基础镜像由 Phase 0 预拉，Docker Hub 不通时改传 BASE_IMAGE 换阿里云镜像源
             $COMPOSE build --build-arg NPM_REGISTRY=https://registry.npmmirror.com

@@ -1,6 +1,7 @@
 /**
- * 文件：src/components/SiteNav.tsx
- * 描述：前台站点导航：品牌字标（=首页）+ 作品档案/开发日志/关于三入口，当前页用 aria-current 标记；后台与登录页不渲染
+ * 文件：src/components/site/SiteNav.tsx
+ * 描述：前台站点导航：品牌字标 + 双行结构（首行全局操作、次行栏目），当前页用 aria-current 标记；
+ *       后台与登录页不渲染。搜索面板按需加载，⌘K / Ctrl+K 全局唤起。
  * 作者：张磊
  * 创建日期：2026-11-03
  * 修改记录：
@@ -18,9 +19,11 @@
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：搜索面板关闭后焦点交还触发按钮——此前关闭后焦点落回 body，
  *               键盘用户丢失位置；触发按钮挂 ref，onClose 里 focus 交还
  * - 2026-12-01: 响应式修复——375px 及以下四项导航中文折成两行（实测 375/360/320 均 2 行）；
- * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               中文导航项加 whitespace-nowrap、导航 gap 24px→12px（仅窄屏），保留 ⌘K 文案。
  *               实测 320/360/375/390/768/1440 六档均 1 行、无横向溢出（tmp/nav-fix-min.mjs）
+ * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——导航改双行结构，菜单收敛为「作品 / 案例 / 归档 / 标签 / 关于」，
+ *               首行加入搜索与后台入口；保留全部快捷键、焦点交还与 aria-current 语义。
  */
 "use client";
 
@@ -38,24 +41,32 @@ const CommandPalette = dynamic(
   { ssr: false },
 );
 
-// 首页由左侧字标承担，导航里不再放第二个指向 / 的链接（同页两个同链接是多余的）
 const SECTIONS = [
-  { key: "projects", href: "/projects", label: "作品档案" },
-  { key: "logs", href: "/logs", label: "能力案例" },
+  { key: "projects", href: "/projects", label: "作品" },
+  { key: "logs", href: "/logs", label: "案例" },
+  { key: "archive", href: "/archive", label: "归档" },
   { key: "tags", href: "/tags", label: "标签" },
   { key: "about", href: "/about", label: "关于" },
 ] as const;
 
-export function SiteNav() {
+function activeKeyOf(pathname: string): string | null {
+  if (pathname === "/") return "home";
+  if (pathname === "/about" || pathname.startsWith("/about/")) return "about";
+  if (pathname.startsWith("/logs")) return "logs";
+  if (pathname.startsWith("/archive")) return "archive";
+  if (pathname.startsWith("/tags")) return "tags";
+  if (pathname.startsWith("/projects")) return "projects";
+  return null;
+}
+
+export function SiteNav({ brandMark = "LAITY" }: { brandMark?: string }) {
   const pathname = usePathname();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // a11y：面板关闭后把焦点交还触发按钮，键盘用户不丢焦点
   const searchButtonRef = useRef<HTMLButtonElement>(null);
 
-  // ⌘K / Ctrl+K 全局唤起；监听器很小，留在导航里，面板实体按需加载
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      // 正在输入框里打字时不抢快捷键：编辑器里 ⌘K 是插链接，不是开面板
       const target = event.target as HTMLElement | null;
       const typing =
         target instanceof HTMLInputElement ||
@@ -79,69 +90,81 @@ export function SiteNav() {
     return null;
   }
 
-  const activeKey =
-    pathname === "/"
-      ? "home"
-      : pathname.startsWith("/logs")
-        ? "logs"
-        : pathname.startsWith("/tags")
-          ? "tags"
-          : pathname.startsWith("/projects")
-            ? "projects"
-            : pathname === "/about" || pathname.startsWith("/about/")
-              ? "about"
-              : null;
+  const activeKey = activeKeyOf(pathname);
+  const brandInitial = (brandMark.trim()[0] ?? "L").toUpperCase();
 
   return (
-    <header className="border-b border-hairline">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 focus:border focus:border-ink focus:bg-paper focus:px-3 focus:py-2 focus:font-mono focus:text-xs"
-      >
-        跳到正文
-      </a>
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-baseline gap-x-8 gap-y-2 px-6 py-5">
-        <Link
-          href="/"
-          className={`border-b font-mono text-xs tracking-[0.3em] text-ink ${
-            activeKey === "home" ? "border-brown" : "border-transparent"
-          }`}
-          aria-current={activeKey === "home" ? "page" : undefined}
-        >
-          LAITY
-        </Link>
-        <div className="ml-auto flex items-baseline gap-3 sm:gap-6">
-          <nav aria-label="站点导航" className="flex items-baseline gap-3 sm:gap-6">
-            {SECTIONS.map((section) => (
-              <Link
-                key={section.key}
-                href={section.href}
-                aria-current={activeKey === section.key ? "page" : undefined}
-                className={`border-b pb-1 font-sans text-xs whitespace-nowrap max-lg:inline-flex max-lg:min-h-[40px] max-lg:items-center ${
-                  activeKey === section.key
-                    ? "border-brown text-brown"
-                    : "border-transparent text-ink-soft hover:text-ink"
-                }`}
-              >
-                {section.label}
-              </Link>
-            ))}
-          </nav>
-          <button
-            ref={searchButtonRef}
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            aria-label="打开搜索（快捷键 Command K）"
-            className="flex items-baseline gap-2 border-b border-transparent pb-1 text-ink-soft hover:border-ink hover:text-ink"
+    <header className="sticky top-0 z-30 border-b border-hairline bg-paper/95 backdrop-blur">
+      <div className="mx-auto max-w-[1200px] px-6">
+        <div className="flex min-h-[64px] items-center justify-between gap-4 border-b border-hairline">
+          <Link
+            href="/"
+            aria-current={activeKey === "home" ? "page" : undefined}
+            className={`flex items-center gap-3 border-b-2 py-1 ${
+              activeKey === "home" ? "border-brown" : "border-transparent"
+            }`}
           >
-            <span aria-hidden>
-              <IconSearch size={13} />
+            <span
+              aria-hidden
+              className="grid h-9 w-9 place-items-center border border-ink font-mono text-xs text-ink"
+            >
+              {brandInitial}
             </span>
-            <span className="font-mono text-[10px] tracking-[0.08em]">⌘K</span>
-          </button>
-          <ThemeToggle />
+            <span className="flex flex-col leading-none">
+              <span className="font-mono text-xs tracking-[0.24em] text-ink">
+                {brandMark}
+              </span>
+              <span className="mt-1 font-sans text-[11px] text-ink-soft">
+                项目档案库
+              </span>
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <button
+              ref={searchButtonRef}
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="打开搜索（快捷键 Command K）"
+              className="flex min-h-[40px] items-center gap-2 border border-hairline px-3 font-sans text-xs text-ink-soft hover:border-ink hover:text-ink"
+            >
+              <span aria-hidden>
+                <IconSearch size={14} />
+              </span>
+              <span className="hidden sm:inline">搜索档案</span>
+              <kbd className="hidden font-mono text-[11px] text-ink-soft sm:inline">⌘K</kbd>
+            </button>
+            <ThemeToggle />
+            <Link
+              href="/admin"
+              className="hidden min-h-[40px] items-center border border-transparent px-2 font-sans text-xs text-ink-soft hover:border-ink hover:text-ink md:inline-flex"
+            >
+              管理
+            </Link>
+          </div>
         </div>
+
+        <nav
+          aria-label="站点导航"
+          className="flex gap-1 overflow-x-auto py-2 md:justify-end md:gap-7 md:py-2.5"
+        >
+          {SECTIONS.map((section) => (
+            <Link
+              key={section.key}
+              href={section.href}
+              aria-current={activeKey === section.key ? "page" : undefined}
+              className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap border-b-2 px-2 font-sans text-xs tracking-[0.08em] ${
+                activeKey === section.key
+                  ? "border-brown text-brown"
+                  : "border-transparent text-ink-soft hover:border-ink hover:text-ink"
+              }`}
+            >
+              {section.label}
+            </Link>
+          ))}
+        </nav>
       </div>
+
       {paletteOpen && (
         <CommandPalette
           onClose={() => {

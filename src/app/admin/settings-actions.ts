@@ -1,19 +1,63 @@
 /**
  * 文件：src/app/admin/settings-actions.ts
- * 描述：后台设置页的写动作：只允许改个人显示名（站点标识属部署环境，不在后台改）
+ * 描述：后台设置页的写动作：站点配置 upsert + 个人显示名更新
  * 作者：张磊
  * 创建日期：2026-11-16
  * 修改记录：
- * - 2026-11-16: 初始创建（评审 P5-1）。站点标识 / 域名 / 凭据一律只读——它们参与 metadata 与预渲染，
- *               改成 DB 驱动会与 .env 形成两套真值；本页只开“个人显示名”，其余如实展示来源键名
+ * - 2026-11-16: 初始创建（评审 P5-1）。当时站点标识 / 域名 / 凭据一律只读；
+ *               本页只开“个人显示名”，其余如实展示来源键名
+ * - 2026-12-01: 按负责人授权突破原裁定——站点配置改为 DB 驱动、后台可编辑。
+ *               新增 updateSiteConfigAction：校验复用 site-config-data.ts，写后
+ *               revalidateTag + revalidatePath 形成缓存失效闭环；原有显示名 action 不变
  */
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { db } from "@/lib/db";
 import { readField } from "@/lib/forms";
+import { SITE_CONFIG_CACHE_TAG } from "@/lib/site-config";
+import {
+  SITE_CONFIG_FIELDS,
+  SITE_CONFIG_ID,
+  validateSiteConfig,
+} from "@/lib/site-config-data";
+
+/**
+ * 保存后台可编辑的全部站点配置。单例行 upsert：首次保存建行，之后整行覆盖。
+ * 校验失败重定向回表单并带字段名，由页面渲染成可访问的逐项错误提示。
+ */
+export async function updateSiteConfigAction(formData: FormData) {
+  const session = await requireAdminSession();
+
+  if (!session) {
+    redirect("/login?callbackUrl=%2Fadmin%2Fsettings");
+  }
+
+  const raw: Record<string, unknown> = {};
+  for (const field of SITE_CONFIG_FIELDS) {
+    raw[field] = formData.get(field) ?? "";
+  }
+
+  const result = validateSiteConfig(raw);
+  if (!result.ok) {
+    redirect(`/admin/settings?error=VAL_001&field=${result.field}&section=site`);
+  }
+
+  await db.siteConfig.upsert({
+    where: { id: SITE_CONFIG_ID },
+    create: { id: SITE_CONFIG_ID, ...result.data },
+    update: result.data,
+  });
+
+  // 读侧 "use cache" + cacheTag：这里必须按 tag 失效，revalidatePath 只负责路径缓存
+  revalidateTag(SITE_CONFIG_CACHE_TAG, "max");
+  // 根布局 metadata 与页脚读配置，整站布局一起失效
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?saved=site");
+}
 
 // 与表单 maxLength 同一口径；不做第二处上限
 const NAME_LIMIT = 40;

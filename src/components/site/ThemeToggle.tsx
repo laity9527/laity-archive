@@ -95,7 +95,7 @@ export function ThemeToggle() {
       aria-label={label}
       aria-pressed={theme === "dark"}
       title={label}
-      className="flex h-7 w-7 items-center justify-center border border-transparent text-ink-soft hover:border-ink hover:text-ink"
+      className="flex h-11 w-11 items-center justify-center border border-transparent text-ink-soft hover:border-ink hover:text-ink"
     >
       {theme === "dark" ? <IconSun size={14} /> : <IconMoon size={14} />}
     </button>

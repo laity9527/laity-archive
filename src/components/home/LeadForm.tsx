@@ -1,5 +1,5 @@
 /**
- * 文件：src/components/LeadForm.tsx
+ * 文件：src/components/home/LeadForm.tsx
  * 描述：线索提交表单（客户端）：HTML 声明式校验 + 提交前复核，POST /api/lead；
  *       成功只展示通用回执，不回显任何敏感信息，不暴露后台入口
  * 作者：张磊
@@ -12,6 +12,8 @@
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/home/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：提交回执改常驻活区（成功类 role=status 条件挂载时读屏不一定播报）
  * - 2026-11-26: FORM-RISK-01：需求类型下拉改用服务端共享的封闭枚举常量
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——表单接入统一字段/按钮层，标签与回执更清晰；
+ *               蜜罐、时间戳与 API 提交契约一字未动。
  */
 "use client";
 
@@ -71,93 +73,75 @@ export function LeadForm() {
   }
 
   return (
-    <form action={handleSubmit} className="mt-8 flex flex-col gap-4">
-      <div
-        aria-hidden="true"
-        className="absolute h-0 w-0 overflow-hidden"
-      >
+    <form action={handleSubmit} className="ui-form-grid">
+      <div aria-hidden="true" className="absolute h-0 w-0 overflow-hidden">
         <label>
           网站地址（人不要填写）
-          <input
-            name="website"
-            tabIndex={-1}
-            autoComplete="off"
-            className="h-0 w-0"
-          />
+          <input name="website" tabIndex={-1} autoComplete="off" className="h-0 w-0" />
         </label>
       </div>
       <input type="hidden" name="renderedAt" value={renderedAt} />
+
+      <p className="font-sans text-xs leading-relaxed text-ink-soft">
+        留一个联系方式，说明你想做什么。带 <span className="font-mono text-accent">*</span> 的项必填。
+      </p>
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-          姓名
+        <label className="ui-field">
+          <span className="ui-field-label">姓名 <span aria-hidden className="font-mono text-accent">*</span></span>
           <input
             name="name"
             required
             maxLength={40}
             autoComplete="name"
-            className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
+            className="ui-input"
           />
         </label>
-        <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-          邮箱
+        <label className="ui-field">
+          <span className="ui-field-label">邮箱 <span aria-hidden className="font-mono text-accent">*</span></span>
           <input
             name="email"
             type="email"
             required
             maxLength={100}
             autoComplete="email"
-            className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
+            className="ui-input"
           />
         </label>
       </div>
-      <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-        需求类型
-        <select name="reqType" defaultValue="" className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink">
-          <option value="" disabled>
-            请选择
-          </option>
+
+      <label className="ui-field">
+        <span className="ui-field-label">需求类型 <span aria-hidden className="font-mono text-accent">*</span></span>
+        <select name="reqType" defaultValue="" className="ui-input">
+          <option value="" disabled>请选择</option>
           {LEAD_REQ_TYPES.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
+            <option key={item} value={item}>{item}</option>
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-        希望留存哪些交付证据（可空）
-        <input
-          name="evidenceReq"
-          maxLength={200}
-          className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-        />
+
+      <label className="ui-field">
+        <span className="ui-field-label">希望留存哪些交付证据（可空）</span>
+        <input name="evidenceReq" maxLength={200} className="ui-input" />
       </label>
-      <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-        留言
-        <textarea
-          name="message"
-          required
-          maxLength={2000}
-          rows={5}
-          className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-        />
+
+      <label className="ui-field">
+        <span className="ui-field-label">留言 <span aria-hidden className="font-mono text-accent">*</span></span>
+        <textarea name="message" required maxLength={2000} rows={5} className="ui-input" />
       </label>
-      <div>
-        <button
-          type="submit"
-          disabled={status === "sending"}
-          className="border border-ink px-5 py-2 font-sans text-sm text-ink hover:border-brown hover:text-brown disabled:opacity-50"
-        >
+
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={status === "sending"} className="ui-btn ui-btn--primary">
           {status === "sending" ? "提交中…" : "提交线索"}
         </button>
+        <span className="font-sans text-xs text-ink-soft">提交后不在此页回显你的内容。</span>
       </div>
-      {/* 活区常驻：回执是已存在活区里的内容变化，读屏才可靠播报；失败仍走 alert 插队 */}
+
       <div aria-live="polite">
         {message && (
           <p
             role={status === "failed" ? "alert" : undefined}
-            className={`border px-3 py-2 font-sans text-xs ${
-              status === "failed" ? "border-ink text-ink" : "border-hairline text-ink-soft"
-            }`}
+            className={`ui-alert ${status === "failed" ? "" : "border-l-line-strong"}`}
           >
             {message}
           </p>

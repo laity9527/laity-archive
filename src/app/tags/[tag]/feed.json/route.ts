@@ -12,7 +12,8 @@
 import { decodeTagParam, normalizeTag } from "@/lib/forms";
 import { getTagFeedItems, hasPublishedTag } from "@/lib/logs";
 import { toPlainText } from "@/lib/rss";
-import { siteName, siteUrl } from "@/lib/site";
+import { siteUrl } from "@/lib/site";
+import { getSiteConfig } from "@/lib/site-config";
 
 export async function GET(
   _request: Request,
@@ -30,14 +31,17 @@ export async function GET(
 
   const base = siteUrl();
   const tagPath = `${base}/tags/${encodeURIComponent(tag)}`;
-  const items = await getTagFeedItems(tag);
+  const [items, config] = await Promise.all([
+    getTagFeedItems(tag),
+    getSiteConfig(),
+  ]);
 
   const feed = {
     version: "https://jsonfeed.org/version/1.1",
-    title: `${siteName} · 标签：${tag}`,
+    title: `${config.siteName} · 标签：${tag}`,
     home_page_url: tagPath,
     feed_url: `${tagPath}/feed.json`,
-    description: `${siteName} 中标记为「${tag}」的已发布开发复盘。`,
+    description: `${config.siteName} 中标记为「${tag}」的已发布开发复盘。`,
     language: "zh-CN",
     items: items.map((item) => {
       const url = `${base}/u/${item.handle}/logs/${item.slug}`;

@@ -12,7 +12,8 @@
 import { decodeTagParam, normalizeTag } from "@/lib/forms";
 import { getTagFeedItems, hasPublishedTag } from "@/lib/logs";
 import { buildRssXml, toPlainText } from "@/lib/rss";
-import { siteName, siteUrl } from "@/lib/site";
+import { siteUrl } from "@/lib/site";
+import { getSiteConfig } from "@/lib/site-config";
 
 export async function GET(
   _request: Request,
@@ -29,13 +30,16 @@ export async function GET(
   }
 
   const base = siteUrl();
-  const items = await getTagFeedItems(tag);
+  const [items, config] = await Promise.all([
+    getTagFeedItems(tag),
+    getSiteConfig(),
+  ]);
 
   const xml = buildRssXml(
     {
-      title: `${siteName} · 标签：${tag}`,
+      title: `${config.siteName} · 标签：${tag}`,
       link: `${base}/tags/${encodeURIComponent(tag)}`,
-      description: `${siteName} 中标记为「${tag}」的已发布开发复盘。`,
+      description: `${config.siteName} 中标记为「${tag}」的已发布开发复盘。`,
       language: "zh-cn",
       lastBuildDate: items[0]?.publishedAt ?? null,
     },

@@ -5,6 +5,7 @@
  * 创建日期：2026-11-26
  * 修改记录：
  * - 2026-11-26: FORM-RISK-10 初始创建；TSX 编译后以 React 服务端渲染，IO 使用内存替身
+ * - 2026-12-01: 设置页改双栏工作台后新增 next/link「查看前台」入口，补 Link 替身保持纯逻辑测试可独立运行
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,11 +23,18 @@ const fakeNavigationUrl = `data:text/javascript,${encodeURIComponent(`
 const fakeNextServerUrl = `data:text/javascript,${encodeURIComponent(`
   export async function connection() {}
 `)}`;
+// 设置页顶栏的「查看前台」用 next/link；本测试只断言字段级错误契约，链接本身不参与断言
+const fakeNextLinkUrl = `data:text/javascript,${encodeURIComponent(`
+  function StubLink() { return null; }
+  export { StubLink as Link };
+  export default StubLink;
+`)}`;
 const fakeAuthUrl = `data:text/javascript,${encodeURIComponent(`
   export async function requireAdminSession() { return { userId: "admin-1" }; }
 `)}`;
 const fakeSettingsActionsUrl = `data:text/javascript,${encodeURIComponent(`
   export async function updateDisplayNameAction() {}
+  export async function updateSiteConfigAction() {}
 `)}`;
 const fakeDbUrl = `data:text/javascript,${encodeURIComponent(`
   export const db = {
@@ -49,6 +57,27 @@ const fakeSiteUrl = `data:text/javascript,${encodeURIComponent(`
   export function siteUrl() { return "http://localhost:3000"; }
   export function siteContactEmail() { return "synthetic@example.com"; }
 `)}`;
+// 设置页改为读 DB 驱动的站点配置；测试替身返回一份完整配置，避免渲染期访问真实数据库
+const fakeSiteConfigUrl = `data:text/javascript,${encodeURIComponent(`
+  export async function getSiteConfig() {
+    return {
+      siteName: "Laity 项目档案库",
+      siteDescription: "合成站点描述",
+      brandMark: "LAITY",
+      heroTitle: "数字档案，记录每一次工程决策。",
+      heroSubtitle: "合成首屏副标题",
+      contactEmail: "synthetic@example.com",
+      icp: null,
+      policeIcp: null,
+      authorName: "张磊",
+      authorTitle: null,
+      authorBio: null,
+      authorLocation: null,
+      githubUrl: null,
+      repoUrl: null,
+    };
+  }
+`)}`;
 
 type ResolveContext = { conditions?: string[]; parentURL?: string };
 type ResolveResult = { url: string; shortCircuit?: boolean };
@@ -66,10 +95,12 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "next/navigation") return { url: fakeNavigationUrl, shortCircuit: true };
     if (specifier === "next/server") return { url: fakeNextServerUrl, shortCircuit: true };
+    if (specifier === "next/link") return { url: fakeNextLinkUrl, shortCircuit: true };
     if (specifier === "@/auth") return { url: fakeAuthUrl, shortCircuit: true };
     if (specifier === "@/app/admin/settings-actions") return { url: fakeSettingsActionsUrl, shortCircuit: true };
     if (specifier === "@/lib/db") return { url: fakeDbUrl, shortCircuit: true };
     if (specifier === "@/lib/site") return { url: fakeSiteUrl, shortCircuit: true };
+    if (specifier === "@/lib/site-config") return { url: fakeSiteConfigUrl, shortCircuit: true };
     if (specifier === "react/jsx-runtime") {
       return { url: pathToFileURL(require.resolve("react/jsx-runtime")).href, shortCircuit: true };
     }

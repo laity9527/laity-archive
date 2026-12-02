@@ -18,8 +18,11 @@
  * - 2026-11-16: B1-b 挂 Toast（Suspense 包裹，useSearchParams 需要边界）：操作回执从「页内横幅 + URL 参数」
  *               改为右下角浮层，成功 4.5s 自动收起并清查询串，错误保持到手动关闭
  * - 2026-11-20: a11y 二期 L4：main 容器加 tabIndex={-1}，供 Toast 关闭后程序化交还焦点
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——加控制台顶栏与快捷入口，内容区改面板化底色；
+ *               会话判定、跳转链接与 Toast 逻辑未动。
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -50,17 +53,29 @@ export default async function AdminLayout({
     redirect("/login?callbackUrl=%2Fadmin");
   }
 
+  const userName = session.user?.name ?? "已登录";
+
   return (
-    <div className="min-h-screen md:flex">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 focus:border focus:border-ink focus:bg-paper focus:px-3 focus:py-2 focus:font-mono focus:text-xs"
-      >
-        跳到正文
-      </a>
-      <AdminNav userName={session.user?.name ?? "已登录"} />
+    <div className="min-h-screen bg-surface md:flex">
+      <AdminNav userName={userName} />
       <div className="min-w-0 flex-1">
-        <main id="main" tabIndex={-1} className="mx-auto max-w-[1200px] px-6 py-10 md:py-12">
+        <div className="admin-topbar">
+          <div className="flex items-baseline gap-3">
+            <span className="ui-kicker">CONSOLE</span>
+            <span className="font-serif text-lg font-medium text-ink">档案工作台</span>
+            <span className="hidden font-sans text-xs text-ink-soft sm:inline">
+              · {userName}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/" className="ui-btn ui-btn--quiet">查看前台 ↗</Link>
+          </div>
+        </div>
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto max-w-[1200px] px-5 py-8 md:px-8 md:py-10"
+        >
           {children}
         </main>
       </div>

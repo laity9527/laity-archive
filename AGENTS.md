@@ -269,6 +269,11 @@ OpenAPI、软著 HTML 或 V5 总验收归档，未重出材料、未推送。
   （`DEV_LOGIN_USER` 可覆盖），密码只从环境变量读取、源码不写死，登录解析到真实 `zhanglei` 用户的 `userId`。
   生产构建不注册；GitHub OAuth 恢复稳定后须删除该 provider、`src/lib/dev-login.ts`、`src/components/DevLoginForm.tsx`
   与两个环境变量，并重出软著材料。**该临时入口不是 `ADMIN_PASSWORD` 的复活**，上面的废弃结论不变。
+  **测试阶段放开后台（2026-12-01 负责人授权，临时）**：`STUDIO_TEST_LOGIN=1` 时 `src/auth.ts` 额外注册
+  `test-admin` Credentials provider，登录页隐藏 GitHub 按钮与 dev-admin 表单，改为「一键进入后台」。
+  该开关刻意不受 `NODE_ENV` 限制（负责人本地用 `npm run start` 验证后台），只认精确值 `"1"`，默认关闭；
+  一键登录仍落到白名单首个 handle 对应的真实 `User`，`hasAdminAccess()` 与 GitHub provider 一字未改。
+  测试结束/上线前删除该环境变量即恢复原准入；`STUDIO_GITHUB_ALLOWLIST` 生产必填，值为真实管理员 handle。
   **后台准入为白名单单管理员，不是任意登录用户**：`STUDIO_GITHUB_ALLOWLIST` 为逗号分隔的 GitHub handle，
   匹配忽略大小写与首尾空白；空配置默认拒绝所有账号，生产 preflight 硬卡非空。JWT/session 带出
   `userId` 与 `githubHandle`（GitHub 取 `profile.login`，dev-admin 取真实 `User.handle`），两者缺一不可。
@@ -380,9 +385,15 @@ laity-archive/
 ## 视觉铁律（精确值，违反即返工）
 
 - 色彩：**背景 `#f4f1ec`（暖纸，D30）** / **主字 `#1a1a18`（暖墨，D30 A1）** /
-  **辅助字 `#625d53`（暖灰，D30 A2，同时移除了 `blockquote` 里的回退字面量）** /
+  **辅助字 `#514c44`（暖灰，D30 A2 引入 `#625d53`；2026-12-01 可读性升级加深至 `#514c44`，
+  浅底对比度 5.81:1 → 约 7.5:1，同步改了 `src/proxy.ts` 内联 404 页的两处字面色值；
+  历史留痕里的 `#625d53` 是当时的决策记录，不是现行值）** /
   **极细线 `#d9d2c5`（暖线，D30 A3，对齐 D30 映射表的 `--rule`）**。
-  四色已全部走完暖调，无遗留旧值。**唯一强调色 `--brown #7a5a3a`（D30 B1 引入）**，
+  四色已全部走完暖调，无遗留旧值。
+  **字号下限 12px（2026-12-01）**：源码里 204 处 `text-[9px]/[10px]/[11px]` 由
+  `src/app/globals.css` 的未分层覆盖层统一提到 12px（不改组件源码、不触发文案哈希基线），
+  `13px→14px`、`15px→16px`；隐私/许可页的章节 h2 从 10px mono 改为 14px sans 主墨，
+  承载信息的标题不再用小于 12px 的装饰字号。**唯一强调色 `--brown #7a5a3a`（D30 B1 引入）**，
   用于持久导航的当前项（文字 + 1px 下边框）与搜索高亮底色（F24，A 案棕底纸白字，
   2026-11-12 裁断①授权扩权），非文本对比实算 5.56:1（≥3:1）；
   不进按钮、边框或正文。`--ink-2`/数据色按 `docs/00-开发方法论/D30-剩余令牌切换方案.md`
@@ -444,7 +455,12 @@ laity-archive/
 
 ## 缓存铁律（精确值，违反即返工）
 
-- **当前基线（2026-11-24 dev 实测）**：全项目**零 `use cache`、零路由段缓存配置**（无 `revalidate` / `dynamic` / `fetchCache` / `runtime` 导出），**不存在服务端数据缓存**；所有前台内容请求期实时查库。`cacheComponents: true` + `partialPrefetching` 只提供 PPR 静态壳，壳内不含请求期数据。
+- **当前基线（2026-12-01 更新）**：站点配置是首个、也是目前唯一启用跨请求缓存的数据源——
+  `src/lib/site-config.ts` 的 `getSiteConfig()` 用 `"use cache"` + `cacheTag("site-config")`，
+  写侧 `updateSiteConfigAction` 用 `revalidateTag(tag, "max")` + `revalidatePath("/", "layout")` 失效，
+  浏览器实测后台保存后前台 Hero/metadata/关于页/RSS 即时生效。其余前台数据仍请求期实时查库，
+  路由段无 `revalidate` / `dynamic` / `fetchCache` / `runtime` 导出；`cacheComponents: true` +
+  `partialPrefetching` 提供 PPR 静态壳。此前（2026-11-24）项目为零缓存基线，现已局部突破。
 - **响应头规范（实测口径，核对依据）**：前台页面（`/`、`/logs`、`/archive`、`/projects`、`/tags`、`/about`、租户页、`/login`）与公开 API（`/api/health`、`/api/search`、`/api/verify/[hash]`、`/api/stats/overview` 登录态）响应头一律 **`Cache-Control: no-store`**，无 Age、无 X-Next-Cache、无 ETag；`/sitemap.xml`、`/robots.txt` 为 `public, max-age=0, must-revalidate`；`src/proxy.ts` 的 404 内联页必须带 `no-store` + `noindex`（防 CDN 缓存住 404）。改任何缓存相关配置后，用 `curl -H "Cache-Control: no-cache"` 逐路由核对响应头，**不得凭框架默认值推断**。
 - **失效机制约束**：当前配置下，全部 Server Action 里的 `revalidatePath` 调用是**空操作**——服务端无缓存条目可失效，客户端因 `no-store` 也不存储 RSC payload，两端均无对象可失效。`revalidatePath` 的语义仅与客户端 RSC 缓存相关。**后续任何引入 `use cache` 的改动，必须同步配套 `cacheTag`（读侧标记）+ `revalidateTag`（写侧失效）**，只加 `use cache` 不加标签体系，等于制造"看起来有失效、实际空转"的假缓存闭环。
 - **feed 路由缓存头缺口（R1，2026-11-24 实测登记）**：`/feed.xml`、`/feed.json`、`/tags/[tag]/feed.xml`、`/tags/[tag]/feed.json` 的响应**无任何缓存控制头**（仅 Content-Type），订阅器或 CDN 可按启发式缓存，导致发布后订阅更新延迟。修复（补 `Cache-Control: no-store` 或带 `s-maxage` 的短 TTL）属单独授权事项，本轮只登记。
@@ -492,8 +508,12 @@ laity-archive/
 - `OSS_REGION` 必须是 `oss-cn-beijing` 这种带 `oss-` 前缀的地域 ID；写成 `cn-beijing`
   会拼出不存在的域名，上传成功但直链 404。RAM 子账号只授 `oss:PutObject` 且资源限定
   `acs:oss:*:*:laity-archive/logs/*`，与代码里硬编码的 `logs/` 前缀一致。
-- ICP 备案号走 `SITE_ICP` 环境变量，只在服务端读取、以 prop 传给客户端页脚；未设置就不渲染该行，
-  禁止硬凑文案。站点对外标识（域名、站名、描述）唯一来源是 `src/lib/site.ts`，别处不再写死域名。
+- ICP 备案号走 `SITE_ICP` 环境变量（2026-12-01 起后台设置页也可配置，DB 值优先、环境变量回退），
+  只在服务端读取、以 prop 传给客户端页脚；未设置就不渲染该行，禁止硬凑文案。
+  **站点标识（2026-12-01 起）**：对外域名仍唯一来源 `NEXTAUTH_URL`（`siteUrl()`）；
+  站名、描述、品牌字标、Hero 文案、作者资料、GitHub 主页与仓库链接由后台 `/admin/settings`
+  写入 `SiteConfig` 单例行（`id="default"`），前台经 `src/lib/site-config.ts` 读取；
+  `src/lib/site.ts` 的同步常量仅作 DB 不可达时的回退基线，不再是唯一真值，别处不要写死域名。
 - 数据库口令：本地开发容器的弱口令仅限本地；生产一律 `${VAR:?}` 从环境变量注入，禁止写进仓库。
   生产编排另有一次性 preflight 容器硬卡：用户名/口令非 root、口令≠用户名、长度 ≥12、
   域名是 https 正式域名、会话密钥 ≥32 位、后台口令非空且 ≥12 位、OSS 四键非空。

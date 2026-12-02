@@ -16,10 +16,13 @@
  * - 2026-11-18: V5 Phase 0 常量单源：摘要段文案改引 src/lib/evidence-constants.ts，措辞逐字未动
  * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
  * - 2026-12-01: 展示文案口径由「开发日志」改为「能力案例」（含后台与空态/筛选/元数据），路由与数据模型未动
+ * - 2026-12-01 合规补强：Cookie 单列成节；补数据主体权利行使路径（查询/更正/删除）与处理时限，
+ *               联系方式复用站点邮箱单源，未配置时指向页脚入口，不硬凑个人邮箱
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PRIVACY_HASH_PARAGRAPH } from "@/lib/evidence-constants";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "隐私与数据说明",
@@ -43,6 +46,13 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     ],
   },
   {
+    heading: "Cookie 使用说明",
+    body: [
+      "本站只使用会话必需的 Cookie：完成 GitHub 登录后由 NextAuth 写入 next-auth.session-token，内容是签名后的账号标识与基本资料，有效期 12 小时，用于识别已登录的后台会话。",
+      "站内没有广告 Cookie、统计 Cookie 或第三方追踪像素，因此不展示 Cookie 同意横幅。你可以在浏览器设置里清除本站 Cookie，清除后即视为退出登录；该操作不影响其他网站的数据。",
+    ],
+  },
+  {
     heading: "内容存在哪里",
     body: [
       "案例与项目的文字内容存放在自有服务器的 PostgreSQL 数据库中，按账号隔离；正文插图存放在阿里云对象存储（OSS），页面以直接链接引用。写入 OSS 使用的是最小权限子账号密钥——只允许向 logs/ 前缀写入，不能删除、不能列举，每个账号的插图落在各自的 logs/<账号>/ 子目录下。",
@@ -60,7 +70,22 @@ const SECTIONS: { heading: string; body: string[] }[] = [
   },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  // 权利行使路径按后台配置的站点邮箱单源渲染；未配置时指向页脚入口，不写死任何个人邮箱
+  const contact = (await getSiteConfig()).contactEmail;
+  const sections = [
+    ...SECTIONS,
+    {
+      heading: "你的权利与联系方式",
+      body: [
+        "如果你在本站留下了内容，或认为某项个人信息的处理需要查询、更正或删除，可以通过下方联系入口提出申请。我们会在收到请求后 15 个工作日内处理并回复；法律法规要求留存的记录除外。",
+        contact
+          ? `联系邮箱：${contact}（与侵权投诉共用同一入口）。来信请说明涉及的账号或内容标识，便于定位。`
+          : "联系入口见页脚「侵权投诉与联系」；该入口由站主配置公开邮箱后显示。",
+      ],
+    },
+  ];
+
   return (
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
       <Link
@@ -78,9 +103,9 @@ export default function PrivacyPage() {
       </header>
 
       <div className="mt-12 space-y-12">
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <section key={section.heading}>
-            <h2 className="font-mono text-[10px] tracking-[0.2em] text-ink-soft">
+            <h2 className="font-sans text-sm font-medium text-ink">
               {section.heading}
             </h2>
             <div className="mt-4 space-y-4 text-lg leading-relaxed">

@@ -11,7 +11,8 @@
  */
 import { getLatestLogs } from "@/lib/logs";
 import { toPlainText } from "@/lib/rss";
-import { siteDescription, siteName, siteUrl } from "@/lib/site";
+import { siteUrl } from "@/lib/site";
+import { getSiteConfig } from "@/lib/site-config";
 
 const FEED_LIMIT = 20;
 
@@ -23,14 +24,17 @@ function withPublishedAt(log: LatestLog): log is LatestLog & { publishedAt: Date
 
 export async function GET() {
   const base = siteUrl();
-  const logs = (await getLatestLogs(FEED_LIMIT)).filter(withPublishedAt);
+  const [logs, config] = await Promise.all([
+    getLatestLogs(FEED_LIMIT).then((items) => items.filter(withPublishedAt)),
+    getSiteConfig(),
+  ]);
 
   const feed = {
     version: "https://jsonfeed.org/version/1.1",
-    title: siteName,
+    title: config.siteName,
     home_page_url: base,
     feed_url: `${base}/feed.json`,
-    description: siteDescription,
+    description: config.siteDescription,
     language: "zh-CN",
     items: logs.map((log) => {
       const url = `${base}/u/${log.user.handle}/logs/${log.slug}`;

@@ -11,7 +11,8 @@
  */
 import { getLatestLogs } from "@/lib/logs";
 import { buildRssXml, toPlainText } from "@/lib/rss";
-import { siteDescription, siteName, siteUrl } from "@/lib/site";
+import { siteUrl } from "@/lib/site";
+import { getSiteConfig } from "@/lib/site-config";
 
 const FEED_LIMIT = 20;
 
@@ -24,13 +25,16 @@ function withPublishedAt(log: LatestLog): log is LatestLog & { publishedAt: Date
 
 export async function GET() {
   const base = siteUrl();
-  const logs = (await getLatestLogs(FEED_LIMIT)).filter(withPublishedAt);
+  const [logs, config] = await Promise.all([
+    getLatestLogs(FEED_LIMIT).then((items) => items.filter(withPublishedAt)),
+    getSiteConfig(),
+  ]);
 
   const xml = buildRssXml(
     {
-      title: siteName,
+      title: config.siteName,
       link: base,
-      description: siteDescription,
+      description: config.siteDescription,
       language: "zh-cn",
       lastBuildDate: logs[0]?.publishedAt ?? null,
     },

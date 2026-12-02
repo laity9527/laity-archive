@@ -26,6 +26,16 @@
 :root {
   --background: #f4f1ec;
   --foreground: #1a1a18;
+  /* 2026-12-01 前后台统一视觉底座：在既有四色之上补一组语义层，
+     不替换原令牌，避免暗色/打印/Proxy 三处同步漂移。 */
+  --surface: #f4f1ec;
+  --surface-raised: #fbf9f4;
+  --surface-sunken: #eee9df;
+  --line: #d9d2c5;
+  --line-strong: #b9b0a0;
+  --accent: #7a5a3a;
+  --accent-contrast: #fffaf2;
+  --shadow-ink: rgb(26 26 24 / 0.08);
 }
 
 /* 暗色（B1-a，2026-11-16）：只覆盖语义层，色相不动。
@@ -38,6 +48,14 @@ html[data-theme="dark"] {
   --color-ink-soft: #a8a196;
   --color-hairline: #3a352d;
   --color-brown: #c08a5a;
+  --surface: #141311;
+  --surface-raised: #1c1a17;
+  --surface-sunken: #100f0d;
+  --line: #3a352d;
+  --line-strong: #5b5448;
+  --accent: #c08a5a;
+  --accent-contrast: #141311;
+  --shadow-ink: rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
 
@@ -48,7 +66,7 @@ html[data-theme="dark"] mark {
 }
 
 /* 注意：这里不能用 `@theme inline`。inline 会把色值直接内联进工具类
-   （实测产物为 `.text-ink-soft{color:#625d53}`），`html[data-theme="dark"]` 覆盖变量
+   （实测产物为 `.text-ink-soft{color:#514c44}`），`html[data-theme="dark"]` 覆盖变量
    就影响不到任何 Tailwind 工具类——暗色会变成“底变了、字没变”。
    去掉 inline 后工具类编译为 var(--color-*)，暗色覆盖才能贯穿全站 */
 @theme {
@@ -56,8 +74,18 @@ html[data-theme="dark"] mark {
   --color-foreground: var(--foreground);
   --color-paper: var(--background);
   --color-ink: var(--foreground);
-  --color-ink-soft: #625d53;
+  /* 2026-12-01 可读性升级：#625d53 → #514c44，浅底对比度 5.81:1 → 约 7.5:1（AAA）。
+     小字号批量提阶后，辅助灰必须同步加深，否则 12px 灰字仍发虚。
+     同步位置：src/proxy.ts 内联 404 页的两处字面色值 */
+  --color-ink-soft: #514c44;
   --color-hairline: #d9d2c5;
+  /* 2026-12-01 设计系统语义色：供前后台共用，跟随浅/暗两套变量 */
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
   /* D30 B1：全站唯一强调色，用于持久导航的当前项（文字 + 下边框）与
      搜索高亮底色（F24，A案棕底纸白字，2026-11-12 负责人裁断扩权）；
      非文本对比 #7a5a3a / #f4f1ec = 5.56:1，≥3:1；不加进按钮、边框或正文 */
@@ -72,6 +100,27 @@ html[data-theme="dark"] mark {
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* 2026-12-01 可读性升级：全站小字号收敛到 12px 下限。
+   源码里有 204 处 text-[9px]/[10px]/[11px] 任意值，承载时间戳、元数据、
+   表单标签与合规章节标题；浏览器 normal 行高约 1.2 倍，视觉拥挤。
+   本层未分层，优先级高于 Tailwind 的 @layer utilities——一处覆盖全部组件，
+   不改任何组件源码，也不触发组件文案/类名的哈希基线更新。
+   装饰性编号与 kbd 提示一并提一档，仍在视觉可接受范围。 */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.text-\[13px\] {
+  font-size: 14px;
+}
+
+.text-\[15px\] {
+  font-size: 16px;
 }
 
 .log-body {
@@ -526,6 +575,486 @@ mark {
 
 .lightbox__close:hover {
   border-bottom-color: var(--background);
+}
+
+/* ── 2026-12-01 前后台统一设计系统 ─────────────────────────
+   方向：编辑部式档案 + 工作台。用纸面分区、铜色索引和更清晰的层级替代
+   先前“小字 + 细线 + 大片留白”的弱层级；不替换既有四色，暗色下同步跟随。
+   这些类是跨前后台共享的形态层，Tailwind 只负责局部布局。            */
+
+.ui-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+.ui-display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2.25rem, 5.2vw, 3.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  color: var(--foreground);
+}
+
+.ui-display--compact {
+  font-size: clamp(2rem, 4vw, 3.1rem);
+}
+
+.ui-lede {
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--color-ink-soft);
+}
+
+.ui-section {
+  margin-top: clamp(3.5rem, 7vw, 6rem);
+}
+
+.ui-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 0.85rem;
+}
+
+.ui-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--foreground);
+}
+
+.ui-section-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.ui-action {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.4rem;
+  border-bottom: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.ui-action:hover {
+  border-bottom-color: var(--foreground);
+  color: var(--foreground);
+}
+
+.ui-action--primary {
+  min-height: 44px;
+  border: 1px solid var(--foreground);
+  padding: 0 1.25rem;
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.ui-action--primary:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ui-action--quiet {
+  border: 1px solid var(--line);
+  padding: 0 1rem;
+  background: transparent;
+}
+
+.ui-action--quiet:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+}
+
+.ui-link {
+  border-bottom: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.ui-link:hover {
+  border-bottom-color: var(--foreground);
+  color: var(--foreground);
+}
+
+.ui-panel {
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.ui-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.85rem 1rem;
+}
+
+.ui-panel-title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--foreground);
+}
+
+.ui-panel-body {
+  padding: 1rem;
+}
+
+.ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0;
+}
+
+.ui-row:last-child {
+  border-bottom: 0;
+}
+
+.ui-row-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
+.ui-row-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--line);
+  padding: 0.25rem 0.55rem;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-ink-soft);
+  background: var(--surface);
+}
+
+.ui-chip--accent {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+
+.ui-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .ui-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ui-stat {
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  padding: 1rem;
+}
+
+.ui-stat-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.ui-stat-value {
+  margin-top: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--foreground);
+}
+
+.ui-empty {
+  border-top: 1px solid var(--line-strong);
+  padding: 1.5rem 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--color-ink-soft);
+}
+
+.ui-form-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.ui-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ui-field-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+}
+
+.ui-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0.65rem 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--foreground);
+}
+
+.ui-input::placeholder {
+  color: var(--color-ink-soft);
+}
+
+.ui-input:hover {
+  border-color: var(--line-strong);
+}
+
+.ui-input:focus {
+  border-color: var(--accent);
+}
+
+.ui-btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line-strong);
+  padding: 0 1rem;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--foreground);
+  background: var(--surface);
+}
+
+.ui-btn:hover {
+  border-color: var(--foreground);
+  background: var(--surface-raised);
+}
+
+.ui-btn--primary {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.ui-btn--primary:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ui-btn--quiet {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--color-ink-soft);
+}
+
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-alert {
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--accent);
+  background: var(--surface-raised);
+  padding: 0.75rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--foreground);
+}
+
+.ui-faq summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ui-faq summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  color: var(--accent);
+}
+
+.ui-faq[open] summary::after {
+  content: "−";
+}
+
+.ui-dialog {
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  box-shadow: 0 18px 48px var(--shadow-ink);
+}
+
+/* 案例大厅保留既有 JSX/DOM 基线（测试对 className 做哈希锁定），只在这一层提排版：
+   标题走衬线 display、项目名走铜色索引、标签带边框 chip 感，列表行呼吸更足。 */
+.logs-route ul > li > article > h2 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.logs-route ul > li > article > p:first-child {
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+.logs-route ul > li > article > p.mt-3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border: 1px solid var(--line);
+  padding: 0.15rem 0.5rem;
+  font-family: var(--font-sans);
+  color: var(--color-ink-soft);
+}
+
+.logs-route ul > li > article > p.mt-3 a:hover {
+  border-color: var(--line-strong);
+  color: var(--foreground);
+}
+
+/* 后台侧栏保持深墨底：不能跟随前台明暗主题反转，否则暗色下会变成浅底 + 浅字。 */
+.admin-sidebar {
+  background: #141311;
+  color: #e8e3da;
+}
+
+.admin-sidebar-divider {
+  border-color: rgb(232 227 218 / 0.15);
+}
+
+.admin-muted {
+  color: rgb(232 227 218 / 0.62);
+}
+
+.admin-sidebar button {
+  border-color: rgb(232 227 218 / 0.4);
+  color: #e8e3da;
+}
+
+.admin-sidebar button:hover {
+  color: #fffaf2;
+}
+
+.admin-nav-item {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.6rem;
+  border-left: 2px solid transparent;
+  padding: 0.4rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: rgb(232 227 218 / 0.66);
+}
+
+.admin-nav-item:hover {
+  color: #fffaf2;
+  background: rgb(255 255 255 / 0.04);
+}
+
+.admin-nav-item[aria-current="page"] {
+  border-left-color: #c08a5a;
+  color: #fffaf2;
+  background: rgb(192 138 90 / 0.12);
+}
+
+.admin-nav-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgb(232 227 218 / 0.5);
+}
+
+.admin-nav-item[aria-current="page"] .admin-nav-num {
+  color: #c08a5a;
+}
+
+.admin-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+  padding: 0.75rem 1.5rem;
+}
+
+.admin-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 0.6rem;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--foreground);
+}
+
+.admin-section-title::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-action,
+  .ui-btn,
+  .ui-card,
+  .admin-nav-item {
+    transition: none;
+  }
 }
 
 /* ── B0：打印（存证场景拿走的正式那一页） ───────────────────── */

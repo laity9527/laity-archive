@@ -14,19 +14,14 @@
  * - 2026-11-16: 重构 B1-a：body 首子元素插入主题脚本（先定 html[data-theme] 再绘制，消除闪白），
  *               html 加 suppressHydrationWarning（dataset 由脚本在 hydrate 前改写）
  * - 2026-12-01: Noto Serif SC 改为仓库内 500 字 CJK 子集 + 系统宋体回退，移除 next/font 注入；Inter / JetBrains Mono 不变
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——站点描述下传页脚，页脚改三栏结构；元信息与鉴权未动
  */
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
-import {
-  siteContactEmail,
-  siteDescription,
-  siteIcp,
-  siteName,
-  sitePoliceIcp,
-  siteUrl,
-} from "@/lib/site";
+import { getSiteConfig } from "@/lib/site-config";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,31 +36,55 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
-  title: {
-    template: `%s · ${siteName}`,
-    default: `${siteName} · 厂牌官网与开发复盘档案`,
-  },
-  description: siteDescription,
-  openGraph: {
-    type: "website",
-    siteName,
-    title: siteName,
-    description: siteDescription,
-    url: siteUrl(),
-  },
-  twitter: {
-    card: "summary",
-    title: siteName,
-    description: siteDescription,
-  },
-  alternates: {
-    types: {
-      "application/rss+xml": "/feed.xml",
-      "application/feed+json": "/feed.json",
+/**
+ * 站点标识改由后台配置驱动（2026-12-01）：metadata 从静态导出改为 generateMetadata，
+ * 值来自 getSiteConfig()（"use cache" + cacheTag），后台保存时按 tag 失效后重新求值。
+ * 站点地址仍走 siteUrl()——域名跟随部署环境，不进后台可编辑项，避免两处真值。
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getSiteConfig();
+
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: {
+      template: `%s · ${config.siteName}`,
+      default: `${config.siteName} · 厂牌官网与开发复盘档案`,
     },
-  },
+    description: config.siteDescription,
+    // 2026-12-01 SEO：显式声明全站可索引，封禁路由由 robots.ts 单独处理
+    robots: { index: true, follow: true },
+    openGraph: {
+      type: "website",
+      siteName: config.siteName,
+      title: config.siteName,
+      description: config.siteDescription,
+      url: siteUrl(),
+      // 分享到社交平台/IM 时有缩略图；此前全站无 OG 图，只有纯文字卡片
+      images: [
+        { url: "/og.png", width: 1200, height: 630, alt: config.siteName },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: config.siteName,
+      description: config.siteDescription,
+      images: ["/og.png"],
+    },
+    alternates: {
+      types: {
+        "application/rss+xml": "/feed.xml",
+        "application/feed+json": "/feed.json",
+      },
+    },
+  };
+}
+
+// 2026-12-01：移动端浏览器地址栏跟随主题；此前无 viewport 导出，暗色模式地址栏发白
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f1ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#141311" },
+  ],
 };
 
 const fontVariables = [inter.variable, jetbrainsMono.variable].join(" ");
@@ -74,7 +93,17 @@ const fontVariables = [inter.variable, jetbrainsMono.variable].join(" ");
 // 否则纸白底会先画出来再变暗（闪白）。CSP 的 script-src 已放行 inline
 export const themeScript = `(function(){try{var s=localStorage.getItem("laity-theme");var m=window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=s||(m?"dark":"light");}catch(e){}})();`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const config = await getSiteConfig();
+  // 根级组织结构化数据，与后台站点标识同源
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: config.siteName,
+    url: siteUrl(),
+    description: config.siteDescription,
+  };
+
   return (
     <html
       lang="zh-CN"
@@ -83,12 +112,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-paper font-sans text-ink">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <SiteNav />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
+        {/* 2026-12-01 a11y：跳转正文链接提到根布局，登录/后台等非公开页也能用。
+            此前只在 SiteNav（公开页）与 admin/layout 各写一份，现统一为这一份。 */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:border focus:border-ink focus:bg-paper focus:px-3 focus:py-2 focus:font-mono focus:text-xs"
+        >
+          跳到正文
+        </a>
+        <SiteNav brandMark={config.brandMark} />
         <div className="flex-1">{children}</div>
         <SiteFooter
-          icp={siteIcp()}
-          policeIcp={sitePoliceIcp()}
-          contactEmail={siteContactEmail()}
+          brandMark={config.brandMark}
+          siteName={config.siteName}
+          description={config.siteDescription}
+          icp={config.icp}
+          policeIcp={config.policeIcp}
+          contactEmail={config.contactEmail}
         />
       </body>
     </html>

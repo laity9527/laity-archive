@@ -11,6 +11,8 @@
  * - 2026-11-17: 同文件新增 `PageHeader`（索引页统一头部）。不新建源文件，避免软著收录清单
  *               因新增文件触发 assertComplete；标题/引导/统计/右侧动作四段固定，页间距统一
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/site/（纯结构调整，组件逻辑/样式/导出未变）
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——区块头与页头接入统一 typography 层：
+ *               编号改铜色 mono，标题提阶，页头改衬线 display；入参、语义与站点数据未动。
  */
 
 import type { ReactNode } from "react";
@@ -27,21 +29,12 @@ type SectionHeadProps = {
 
 export function SectionHead({ index, title, action, mono = false }: SectionHeadProps) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-hairline pb-3">
-      <h2 className="flex items-baseline gap-3">
-        <span
-          aria-hidden
-          className="font-mono text-[10px] tracking-[0.12em] text-ink-soft"
-        >
+    <div className="ui-section-head">
+      <h2 className="ui-section-title">
+        <span aria-hidden className="ui-section-index">
           {index}
         </span>
-        <span
-          className={
-            mono
-              ? "font-mono text-xs tracking-[0.18em] text-ink-soft"
-              : "font-sans text-xs tracking-[0.16em] text-ink-soft"
-          }
-        >
+        <span className={mono ? "font-mono tracking-[0.12em]" : undefined}>
           {title}
         </span>
       </h2>
@@ -59,23 +52,23 @@ type PageHeaderProps = {
   className?: string;
 };
 
-/** 索引页统一头部：引导行 → H1 32 → 说明 → 1px 墨线 */
+/** 索引页统一头部：引导行 → 衬线 display 标题 → 说明 → 1px 墨线 */
 export function PageHeader({ eyebrow, meta, title, lede, action, className = "" }: PageHeaderProps) {
   const hasMeta = Boolean(eyebrow || meta);
 
   return (
-    <header className={`border-b border-ink pb-8 ${className}`}>
+    <header className={`border-b border-line-strong pb-8 ${className}`}>
       {hasMeta && (
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {eyebrow && <span className="font-mono text-[10px] tracking-[0.18em] text-ink-soft">{eyebrow}</span>}
+          {eyebrow && <span className="ui-kicker">{eyebrow}</span>}
           {meta && <span className="font-sans text-xs text-ink-soft">{meta}</span>}
         </p>
       )}
       <div className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 ${hasMeta ? "mt-3" : ""}`}>
-        <h1 className="text-[32px] font-medium tracking-tight">{title}</h1>
+        <h1 className="ui-display">{title}</h1>
         {action}
       </div>
-      {lede && <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-ink-soft">{lede}</p>}
+      {lede && <p className="ui-lede mt-4">{lede}</p>}
     </header>
   );
 }

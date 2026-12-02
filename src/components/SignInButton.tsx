@@ -11,6 +11,7 @@
  * - 2026-11-09: V2.0 Step 4-A：换回 GitHub 一键登录——口令输入框与显隐切换一并退役，
  *               按钮直接 signIn("github")；服务端渲染拿不到 csrf-token cookie 的约束不变
  * - 2026-11-13: B3 登录页重排：按钮拉满右栏宽度，中文标签从 Mono 改回 Inter；不再用方括号包裹
+ * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——按钮接入统一主按钮层，signIn 调用未动
  */
 "use client";
 
@@ -47,7 +48,7 @@ export function SignInButton({ callbackUrl }: SignInButtonProps) {
       onClick={onClick}
       disabled={pending}
       aria-busy={pending ? true : undefined}
-      className="w-full border border-ink px-6 py-3 font-sans text-xs text-ink hover:bg-ink hover:text-paper disabled:border-hairline disabled:text-ink-soft disabled:hover:bg-transparent disabled:hover:text-ink-soft"
+      className="ui-btn ui-btn--primary min-h-[48px] w-full"
     >
       {pending ? "登录中…" : "使用 GitHub 登录"}
     </button>

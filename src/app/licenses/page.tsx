@@ -19,6 +19,7 @@ import {
   TRADEMARK_NOTE,
   type DependencyLicense,
 } from "@/lib/licenses";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "开源许可与致谢",
@@ -47,7 +48,9 @@ function LicenseList({ items }: { items: DependencyLicense[] }) {
   );
 }
 
-export default function LicensesPage() {
+export default async function LicensesPage() {
+  const config = await getSiteConfig();
+
   return (
     <main id="main" className="mx-auto max-w-[720px] px-6 py-24">
       <Link
@@ -65,14 +68,14 @@ export default function LicensesPage() {
       </p>
 
       <section className="mt-12">
-        <h2 className="font-mono text-[10px] tracking-[0.2em] text-ink-soft">
+        <h2 className="font-sans text-sm font-medium text-ink">
           运行时与开发依赖
         </h2>
         <LicenseList items={DEPENDENCY_LICENSES} />
       </section>
 
       <section className="mt-16">
-        <h2 className="font-mono text-[10px] tracking-[0.2em] text-ink-soft">
+        <h2 className="font-sans text-sm font-medium text-ink">
           字体
         </h2>
         <LicenseList items={FONT_LICENSES} />
@@ -85,7 +88,7 @@ export default function LicensesPage() {
       </section>
 
       <section className="mt-16">
-        <h2 className="font-mono text-[10px] tracking-[0.2em] text-ink-soft">
+        <h2 className="font-sans text-sm font-medium text-ink">
           商标声明
         </h2>
         <p className="mt-4 text-sm leading-relaxed text-ink-soft">
@@ -94,7 +97,7 @@ export default function LicensesPage() {
       </section>
 
       <p className="mt-16 border-t border-hairline pt-6 font-mono text-[10px] leading-relaxed text-ink-soft">
-        © 2026 Laity。本站文字内容著作权归作者张磊所有；案例正文插图来自免版权图库或作者自制。
+        © 2026 {config.brandMark}。本站文字内容著作权归作者{config.authorName}所有；案例正文插图来自免版权图库或作者自制。
         数据与 Cookie 的处理方式见
         <Link href="/privacy" className="ml-1 border-b border-ink text-ink">
           隐私与数据说明

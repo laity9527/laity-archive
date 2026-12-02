@@ -406,3 +406,25 @@ model Faq {
 
   @@index([enabled, sort])
 }
+
+// 站点配置（2026-12-01）：后台可编辑的单例行（id="default"），前台据此渲染站点标识、
+// Hero、个人资料与 GitHub 链接。字段全部可空：DAL 层用 DEFAULT_SITE_CONFIG 回填，
+// 迁移对存量库零改写，管理员可只改其中一部分而不必填满所有字段。
+model SiteConfig {
+  id              String   @id
+  siteName        String?
+  siteDescription String?
+  brandMark       String?
+  heroTitle       String?
+  heroSubtitle    String?
+  contactEmail    String?
+  icp             String?
+  policeIcp       String?
+  authorName      String?
+  authorTitle     String?
+  authorBio       String?
+  authorLocation  String?
+  githubUrl       String?
+  repoUrl         String?
+  updatedAt       DateTime @updatedAt
+}
