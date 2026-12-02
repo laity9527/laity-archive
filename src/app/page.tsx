@@ -27,6 +27,9 @@
  *               getLatestLogs(2) 取两条最新已发布案例，展示标题/发布时间/两行摘要为访客提供真实内容锚点
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——Hero 改编辑部式双栏 + 右侧入口索引；
  *               最近更新、服务、FAQ、线索表单统一接入面板/行/卡片层，取数与提交链路一字未动。
+ * - 2026-12-02: V6 官网视觉升级（授权突破视觉铁律）——Hero 加真实数据指标条与双按钮行动区，
+ *               入口索引/案例/服务/FAQ/表单改卡片化并接圆角与柔和阴影层；取数新增 getLogFacets 供指标条，
+ *               数据链路、LeadForm 提交契约与 stats-core 接线 marker 全部保留。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -35,7 +38,7 @@ import { connection } from "next/server";
 import { LeadForm } from "@/components/home/LeadForm";
 import { SectionHead } from "@/components/site/SectionHead";
 import { listEnabledFaqs } from "@/lib/faq-admin";
-import { getLatestLogs } from "@/lib/logs";
+import { getLatestLogs, getLogFacets } from "@/lib/logs";
 import { listEnabledServices } from "@/lib/service-admin";
 import { getSiteConfig } from "@/lib/site-config";
 import { formatUtc } from "@/lib/time";
@@ -60,94 +63,102 @@ const QUICK_INDEX = [
 
 export default async function HomePage() {
   await connection();
-  const [services, faqs, latestLogs, config] = await Promise.all([
+  const [services, faqs, latestLogs, config, facets] = await Promise.all([
     listEnabledServices(),
     listEnabledFaqs(),
     getLatestLogs(2),
     getSiteConfig(),
+    getLogFacets(),
   ]);
 
-  return (
-    <main id="main" className="mx-auto max-w-[1200px] px-6 pb-20 pt-10 max-md:py-8">
-      <section className="grid gap-10 border-b border-line-strong pb-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)] lg:items-end">
-        <div>
-          <p className="ui-kicker">{config.brandMark} · PUBLIC ARCHIVE</p>
-          <h1 className="ui-display mt-4">{config.heroTitle}</h1>
-          <p className="ui-lede mt-5">{config.heroSubtitle}</p>
-          <nav aria-label="档案区入口" className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-            {HERO_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={item.primary ? "ui-action ui-action--primary" : "ui-action"}
-              >
-                {item.label} <span aria-hidden>→</span>
-              </Link>
-            ))}
-          </nav>
-        </div>
+  // 指标条取真实数据：案例数 = 各项目已发布日志之和；项目数 = 有档案的项目数；主题数 = facets.topics 长度
+  const caseCount = facets.projects.reduce((sum, item) => sum + item.count, 0);
+  const projectCount = facets.projects.length;
+  const topicCount = facets.topics.length;
 
-        <aside className="ui-panel self-end" aria-label="档案区快捷索引">
-          <div className="ui-panel-head">
-            <span className="ui-panel-title">从这里进入</span>
-            <span className="font-mono text-xs text-ink-soft">INDEX / 03</span>
+  return (
+    <main id="main" className="site-shell site-main">
+      <section className="site-hero">
+        <div className="site-hero__grid">
+          <div>
+            <p className="site-hero__eyebrow">{config.brandMark} · 公开档案</p>
+            <h1 className="site-hero__title">{config.heroTitle}</h1>
+            <p className="site-hero__lede">{config.heroSubtitle}</p>
+            <nav aria-label="档案区入口" className="site-hero__actions">
+              {HERO_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={item.primary ? "ui-btn ui-btn--primary" : "ui-btn ui-btn--quiet"}
+                >
+                  {item.label} <span aria-hidden>→</span>
+                </Link>
+              ))}
+            </nav>
           </div>
-          <ol className="ui-panel-body">
-            {QUICK_INDEX.map((item, index) => (
-              <li key={item.href} className="ui-row">
-                <span aria-hidden className="ui-section-index">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <Link href={item.href} className="ui-row-title hover:underline hover:decoration-1 hover:underline-offset-4">
-                    {item.label}
-                  </Link>
-                  <p className="mt-1 font-sans text-xs text-ink-soft">{item.note}</p>
-                </div>
-                <span aria-hidden className="font-mono text-xs text-ink-soft">↗</span>
-              </li>
-            ))}
-          </ol>
-        </aside>
+
+          <div>
+            <div className="metric-strip" aria-label="档案概览">
+              <div className="metric">
+                <span className="metric__value">{caseCount}</span>
+                <span className="metric__label">能力案例</span>
+              </div>
+              <div className="metric">
+                <span className="metric__value">{projectCount}</span>
+                <span className="metric__label">项目档案</span>
+              </div>
+              <div className="metric">
+                <span className="metric__value">{topicCount}</span>
+                <span className="metric__label">主题</span>
+              </div>
+            </div>
+            <nav className="entry-list" aria-label="档案区快捷索引">
+              {QUICK_INDEX.map((item, index) => (
+                <Link key={item.href} href={item.href} className="entry-link">
+                  <span aria-hidden className="entry-link__num">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block">{item.label}</span>
+                    <span className="entry-link__note">{item.note}</span>
+                  </span>
+                  <span aria-hidden className="entry-link__arrow">↗</span>
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </div>
       </section>
 
       {latestLogs.length > 0 && (
-        <section className="ui-section">
+        <section className="site-section">
           <SectionHead
             index="01"
             title="最近更新"
             action={<Link href="/logs" className="ui-action">全部案例 →</Link>}
           />
-          <ul className="mt-5">
+          <ul className="case-grid">
             {latestLogs.map((log) => (
-              <li key={log.slug} className="ui-row items-start">
-                <time
-                  className="ui-row-meta shrink-0"
-                  dateTime={log.publishedAt?.toISOString()}
-                >
-                  {log.publishedAt ? formatUtc(log.publishedAt) : "—"}
-                </time>
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/u/${log.user.handle}/logs/${log.slug}`}
-                    className="ui-row-title hover:underline hover:decoration-1 hover:underline-offset-4"
-                  >
-                    {log.title}
-                  </Link>
+              <li key={log.slug}>
+                <Link href={`/u/${log.user.handle}/logs/${log.slug}`} className="case-card">
+                  <p className="case-card__meta">
+                    <span>{log.project.name}</span>
+                    <time dateTime={log.publishedAt?.toISOString()}>
+                      {log.publishedAt ? formatUtc(log.publishedAt) : "—"}
+                    </time>
+                  </p>
+                  <h3 className="case-card__title">{log.title}</h3>
                   {log.lessonLearned && (
-                    <p className="mt-2 line-clamp-2 font-sans text-xs leading-relaxed text-ink-soft">
-                      {log.lessonLearned}
-                    </p>
+                    <p className="case-card__excerpt line-clamp-2">{log.lessonLearned}</p>
                   )}
-                </div>
-                <span aria-hidden className="ui-row-meta">↗</span>
+                </Link>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <section className="ui-section">
+      <section className="site-section">
         <SectionHead
           index="02"
           title="服务"
@@ -156,28 +167,19 @@ export default async function HomePage() {
         {services.length === 0 ? (
           <p className="ui-empty">暂无已启用的服务。</p>
         ) : (
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="feature-grid">
             {services.map((service) => (
-              <li key={service.id} className="ui-panel p-5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="ui-section-index">{String(service.sort).padStart(2, "0")}</span>
-                  <span aria-hidden className="font-mono text-xs text-ink-soft">SERVICE</span>
-                </div>
-                <h3 className="mt-3 font-serif text-lg font-medium leading-snug text-ink">
-                  {service.title}
-                </h3>
-                {service.summary && (
-                  <p className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">
-                    {service.summary}
-                  </p>
-                )}
+              <li key={service.id} className="feature-card">
+                <span className="feature-card__num">{String(service.sort).padStart(2, "0")} / SERVICE</span>
+                <h3 className="feature-card__title">{service.title}</h3>
+                {service.summary && <p className="feature-card__desc">{service.summary}</p>}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="ui-section">
+      <section className="site-section">
         <SectionHead
           index="03"
           title="常见问题"
@@ -186,22 +188,20 @@ export default async function HomePage() {
         {faqs.length === 0 ? (
           <p className="ui-empty">暂无已启用的问答。</p>
         ) : (
-          <div className="ui-panel mt-5 px-5">
+          <div className="faq-panel">
             {faqs.map((faq) => (
               <details key={faq.id} className="ui-faq border-b border-hairline py-4 last:border-b-0">
                 <summary className="cursor-pointer">{faq.question}</summary>
-                <p className="mt-3 font-serif text-sm leading-relaxed text-ink-soft whitespace-pre-wrap">
-                  {faq.answer}
-                </p>
+                <p className="mt-3 whitespace-pre-wrap">{faq.answer}</p>
               </details>
             ))}
           </div>
         )}
       </section>
 
-      <section id="lead" className="ui-section">
+      <section id="lead" className="site-section">
         <SectionHead index="04" title="合作线索" />
-        <div className="ui-panel mt-5 p-5 md:p-7">
+        <div className="lead-panel">
           <Suspense fallback={<p className="font-sans text-xs text-ink-soft">表单加载中…</p>}>
             <LeadForm />
           </Suspense>

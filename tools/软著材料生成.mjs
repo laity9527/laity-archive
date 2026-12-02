@@ -137,6 +137,10 @@
  * - 2026-12-01: Phase 4.5-B 窗口配平：详情页底部导航组件 LogDetailRelated.tsx（128 折行）自 ④ 平移进折走段 ③；
  *               它是相邻/相关/反链的纯链接排版，取数（getLogContext/getLogBacklinks）在 ③ 整份可见；
  *               后窗口余量由 59 行恢复到 187 行， globals.css 仍整份可见，未改页数与每页行数
+ * - 2026-12-02: V6 官网视觉升级窗口配平：V6 样式块压行（329→73 行，样式语义不变）后，
+ *               详情页路由与 LogDetailArticle 自 ④ 平移进折走段 ③（查询编排在 ③ 的 log-queries、
+ *               文章排版调用处仍在可见的 LogDetailEvidence 同页），④ 保留 globals.css 与证据链组件；
+ *               后窗口余量 149 行（阈值 100），页数与每页行数未改
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -630,6 +634,12 @@ const BANDS = [
       // （相邻/相关/反链）是纯链接排版，取数逻辑 getLogContext/getLogBacklinks 在 ③ 整份可见；
       // 让出 128 折行使后窗口余量回到边界阈值之上，视觉令牌与详情主组件仍整份在后窗口
       "src/components/trace/LogDetailRelated.tsx",
+      // 2026-12-02 V6 官网视觉升级窗口配平自 ④ 平移进来：详情页路由只做查询编排与 JSON-LD，
+      // 取数口径在 ③ 的 log-queries 七个模块整份可见；LogDetailArticle 是正文/Markdown 排版外壳，
+      // 其证据链兄弟组件 LogDetailEvidence 仍整份留在 ④ 可见。按“折排版不折逻辑”让位，
+      // ④ 保留 globals.css 与证据链组件，后窗口余量 149 行（≥ BOUNDARY_MARGIN=100）
+      "src/app/u/[handle]/logs/[slug]/page.tsx",
+      "src/components/trace/LogDetailArticle.tsx",
     ],
   },
   {
@@ -637,16 +647,10 @@ const BANDS = [
     name: "站点外壳（样式令牌 + 根布局 + 导航）与访客可见界面，末段为对外公示页（开源致谢 / 关于；隐私页、404 外壳与页脚自本轮起进折走段）",
     files: [
       "src/app/globals.css",
-      // 首页（2026-11-18 V5 Phase 1 窗口配平）自 ④ 移入折走段 ③：首页是聚合排版页，
-      // 与已在 ③ 的日志大厅、标签聚合页同类；它的数据逻辑（精选口径、主题计数、档案看板）
-      // 全在 lib 函数里整份可见，折走的是首页的排版形态；视觉令牌与详情页仍整份保留在后窗口
-      // 日志大厅页已于 2026-11-13 平移进折走段 ③（B1–B4 收尾，见 ③ 段注释）：
-      // 取数/主题/时间轴均在窗口内，折走的是列表排版；首页与详情页仍整份保留在后窗口。
-      // V2.0 Step 3 阶段一：日志详情路由迁至 /u/[handle]/logs/[slug]，收录路径随目录迁移
-      "src/app/u/[handle]/logs/[slug]/page.tsx",
-      // 2026-11-30 Phase 3：详情页拆出文章/证据/反链三组组件，页面只保留查询编排与 JSON-LD；
-      // 新组件随 ③ 登记（排版外壳，核验与证据口径调用方在 ②③ 可见）
-      "src/components/trace/LogDetailArticle.tsx",
+      // 首页、日志大厅、详情页路由与 LogDetailArticle 已自 ④ 平移进折走段 ③（见 ③ 段注释）：
+      // 它们都是聚合/列表/查询编排/正文排版外壳，取数与口径在 ③ 整份可见。
+      // ④ 现保留视觉令牌整份可见与证据链组件 LogDetailEvidence——后者是本站"开发复盘证据链"
+      // 的可见载体（Seal 与证据区块），其调用的存证真逻辑在 ② 的 content-hash/publish 整份可见。
       "src/components/trace/LogDetailEvidence.tsx",
       // LogDetailRelated.tsx（128 折行）已于 2026-12-01 Phase 4.5-B 平移进折走段 ③（见 ③ 段末）：
       // 它只是底部导航排版，取数在 ③ 可见；让位给 globals.css 的后窗口边界余量

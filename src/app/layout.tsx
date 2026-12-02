@@ -95,13 +95,31 @@ export const themeScript = `(function(){try{var s=localStorage.getItem("laity-th
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const config = await getSiteConfig();
-  // 根级组织结构化数据，与后台站点标识同源
+  // 根级结构化数据，与后台站点标识同源：
+  // Organization 描述站点主体；WebSite + SearchAction 让搜索引擎理解站内搜索入口（/logs?q=）。
+  // 2026-12-02 V6 SEO 增量，均不引入额外查询。
+  const baseUrl = siteUrl();
   const organizationJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: config.siteName,
-    url: siteUrl(),
+    url: baseUrl,
     description: config.siteDescription,
+  };
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: config.siteName,
+    url: baseUrl,
+    inLanguage: "zh-CN",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${baseUrl}/logs?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
   };
 
   return (
@@ -115,6 +133,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
         {/* 2026-12-01 a11y：跳转正文链接提到根布局，登录/后台等非公开页也能用。
             此前只在 SiteNav（公开页）与 admin/layout 各写一份，现统一为这一份。 */}

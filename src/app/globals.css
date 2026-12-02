@@ -1057,6 +1057,79 @@ mark {
   }
 }
 
+/* ══ V6 官网视觉升级 2026-12-02（授权突破零圆角/无阴影铁律）══ */
+:root{--ui-radius:6px;--ui-radius-lg:12px;--ui-accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+--ui-shadow:0 1px 2px rgb(26 26 24/.04),0 8px 24px rgb(26 26 24/.05);
+--ui-shadow-hover:0 2px 6px rgb(26 26 24/.07),0 18px 44px rgb(26 26 24/.1)}
+html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.35);
+--ui-shadow-hover:0 2px 6px rgb(0 0 0/.42),0 18px 44px rgb(0 0 0/.5)}
+/* 字号层级 */
+.ui-kicker{font-size:12px}.ui-lede{font-size:16px;line-height:1.85}
+.ui-section-title{font-size:17px}.ui-row-title{font-size:20px}
+.ui-action,.ui-link,.ui-panel-title,.ui-field-label,.ui-btn{font-size:13px}
+.ui-faq summary{font-size:15px}.ui-empty{font-size:14px}
+/* 版心与节奏 */
+.site-shell{width:100%;max-width:1200px;margin-inline:auto;padding-inline:1.5rem}
+.site-main{padding-block:0 5rem}.site-section{margin-top:clamp(3rem,6vw,4.5rem)}
+/* Hero */
+.site-hero{padding-block:clamp(2.5rem,6vw,4.5rem) clamp(2rem,4vw,3rem)}
+.site-hero__grid{display:grid;gap:clamp(2rem,5vw,4rem);align-items:center}
+@media(min-width:1024px){.site-hero__grid{grid-template-columns:minmax(0,1.4fr) minmax(320px,.6fr)}}
+.site-hero__eyebrow{display:inline-flex;align-items:center;gap:.6rem;font-family:var(--font-mono);font-size:12px;letter-spacing:.14em;color:var(--accent)}
+.site-hero__eyebrow::before{content:"";width:22px;height:1px;background:var(--accent)}
+.site-hero__title{margin-top:1.25rem;font-family:var(--font-serif);font-weight:500;font-size:clamp(2.5rem,6vw,4.35rem);line-height:1.1;letter-spacing:-.04em;color:var(--foreground)}
+.site-hero__lede{margin-top:1.5rem;max-width:54ch;font-size:17px;line-height:1.9;color:var(--color-ink-soft)}
+.site-hero__actions{margin-top:2rem;display:flex;flex-wrap:wrap;gap:.75rem}
+.site-hero__actions .ui-btn{min-height:46px;padding-inline:1.4rem;border-radius:var(--ui-radius);font-size:14px}
+/* 指标条 */
+.metric-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface-raised);box-shadow:var(--ui-shadow);overflow:hidden}
+.metric{padding:1.15rem .9rem;text-align:center;border-right:1px solid var(--line)}
+.metric:last-child{border-right:0}
+.metric__value{display:block;font-family:var(--font-mono);font-size:clamp(1.75rem,4vw,2.4rem);line-height:1;letter-spacing:-.04em;color:var(--foreground)}
+.metric__label{display:block;margin-top:.5rem;font-family:var(--font-sans);font-size:12px;letter-spacing:.04em;color:var(--color-ink-soft)}
+/* 快捷入口 */
+.entry-list{margin-top:1rem;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface-raised);overflow:hidden}
+.entry-link{display:flex;align-items:center;gap:.9rem;padding:.9rem 1rem;border-bottom:1px solid var(--line);font-family:var(--font-sans);font-size:14px;color:var(--foreground)}
+.entry-link:last-child{border-bottom:0}.entry-link:hover{background:var(--surface-sunken)}
+.entry-link__num{font-family:var(--font-mono);font-size:12px;color:var(--accent)}
+.entry-link__note{margin-left:auto;font-size:12px;color:var(--color-ink-soft)}
+.entry-link__arrow{color:var(--color-ink-soft)}
+/* 案例卡片 */
+.case-grid{margin-top:1.5rem;display:grid;gap:1rem}
+@media(min-width:768px){.case-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.case-card{display:block;border:1px solid var(--line);border-radius:var(--ui-radius-lg);background:var(--surface-raised);padding:1.4rem 1.5rem;box-shadow:var(--ui-shadow);transition:border-color 150ms ease,box-shadow 150ms ease,transform 150ms ease}
+.case-card:hover{border-color:var(--accent);box-shadow:var(--ui-shadow-hover);transform:translateY(-2px)}
+.case-card__meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:.75rem;font-family:var(--font-mono);font-size:12px;color:var(--color-ink-soft)}
+.case-card__title{margin-top:.75rem;font-family:var(--font-serif);font-size:21px;font-weight:500;line-height:1.45;color:var(--foreground)}
+.case-card__excerpt{margin-top:.6rem;font-size:14px;line-height:1.75;color:var(--color-ink-soft)}
+.case-card__tags{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.4rem}
+.case-card__tags span{border:1px solid var(--line);border-radius:999px;padding:.15rem .6rem;font-size:12px;color:var(--color-ink-soft)}
+/* 服务卡片 */
+.feature-grid{margin-top:1.5rem;display:grid;gap:1rem}
+@media(min-width:640px){.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.feature-card{border:1px solid var(--line);border-radius:var(--ui-radius-lg);background:var(--surface-raised);padding:1.5rem;box-shadow:var(--ui-shadow)}
+.feature-card__num{font-family:var(--font-mono);font-size:12px;letter-spacing:.1em;color:var(--accent)}
+.feature-card__title{margin-top:1rem;font-family:var(--font-serif);font-size:19px;font-weight:500;line-height:1.4;color:var(--foreground)}
+.feature-card__desc{margin-top:.6rem;font-size:14px;line-height:1.75;color:var(--color-ink-soft)}
+/* 面板 */
+.faq-panel,.lead-panel{margin-top:1.5rem;border:1px solid var(--line);border-radius:var(--ui-radius-lg);background:var(--surface-raised);box-shadow:var(--ui-shadow)}
+.faq-panel{padding-inline:1.4rem}.lead-panel{padding:1.75rem}
+.faq-panel .ui-faq summary{font-size:15px}.faq-panel .ui-faq p{font-size:14px;line-height:1.8}
+@media(min-width:768px){.lead-panel{padding:2rem}}
+.ui-panel,.ui-stat,.ui-action--primary,.ui-btn{border-radius:var(--ui-radius)}
+.ui-chip{border-radius:999px}
+/* 日志大厅 CSS-only 增强（DOM 哈希基线锁定） */
+.logs-route .ui-section-title{letter-spacing:0}
+.logs-route ul>li>article>h2{font-size:22px;letter-spacing:-.015em}
+.logs-route ul>li>article>p:first-child{font-size:12px;letter-spacing:.08em}
+.logs-route ul>li>article>p.line-clamp-2{font-size:15px;line-height:1.8;color:var(--color-ink-soft)}
+.logs-route ul>li>article>p.mt-3 a{border-radius:999px;padding:.2rem .65rem;font-size:12px}
+.logs-route nav[aria-label="案例筛选"] div[class*="tracking-"]{font-family:var(--font-sans);font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--foreground)}
+.logs-route form input[type=search]{border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface-raised);padding:.6rem .85rem;min-height:44px}
+.logs-route form input[type=search]:focus{border-color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.case-card{transition:none}.case-card:hover{transform:none}}
+
 /* ── B0：打印（存证场景拿走的正式那一页） ───────────────────── */
 
 @media print {
