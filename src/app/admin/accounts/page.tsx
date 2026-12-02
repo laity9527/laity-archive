@@ -5,13 +5,14 @@
  * 创建日期：2026-12-02
  * 修改记录：
  * - 2026-12-02: V10 账号与权限——新增管理页，写操作全部走 account-actions 的权限校验。
+ * - 2026-12-02: V12 角色改中文标签，账号状态改分组标签，联系方式独立成行便于扫读。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
-import { hasPermission, ROLES } from "@/lib/permissions";
+import { hasPermission, ROLE_LABELS, ROLES, type Role } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import {
   createAccountAction,
@@ -85,7 +86,7 @@ export default async function AdminAccountsPage({ searchParams }: Props) {
           <p className="ui-kicker">ACCESS · 后台准入</p>
           <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink">账号与权限</h1>
           <p className="mt-2 font-sans text-xs text-ink-soft">
-            当前身份：{session.role} · 共 {users.length} 个账号。角色决定后台可见菜单与可执行操作。
+            当前身份：{ROLE_LABELS[session.role as Role]} · 共 {users.length} 个账号。角色决定后台可见菜单与可执行操作。
           </p>
         </div>
         <Link href="/admin" className="ui-action">← 返回概览</Link>
@@ -115,7 +116,9 @@ export default async function AdminAccountsPage({ searchParams }: Props) {
           <label className="flex flex-col gap-1">
             <span className="ui-field-label">角色</span>
             <select name="role" defaultValue="EDITOR" className="ui-input">
-              {ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+              {ROLES.map((role) => (
+                <option key={role} value={role}>{ROLE_LABELS[role]}（{role}）</option>
+              ))}
             </select>
           </label>
           <label className="flex flex-col gap-1">
@@ -146,13 +149,14 @@ export default async function AdminAccountsPage({ searchParams }: Props) {
                   {user.name || user.handle}
                   <span className="ml-2 font-mono text-xs text-ink-soft">@{user.handle}</span>
                 </p>
-                <p className="mt-1 font-sans text-xs leading-relaxed text-ink-soft">
-                  {user.role} · {user.active ? "启用" : "已停用"} ·
-                  {user.passwordHash ? " 密码已设" : " 仅 GitHub"} ·
-                  {user.githubId ? " 已绑定 GitHub" : " 未绑定 GitHub"}
-                  {user.email ? ` · ${user.email}` : ""}
-                  {user.company ? ` · ${user.company}` : ""}
-                  {user.phone ? ` · ${user.phone}` : ""}
+                <p className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="ui-chip">{ROLE_LABELS[user.role as Role]}</span>
+                  <span className="ui-chip">{user.active ? "启用" : "已停用"}</span>
+                  <span className="ui-chip">{user.passwordHash ? "密码已设" : "仅 GitHub"}</span>
+                  <span className="ui-chip">{user.githubId ? "已绑定 GitHub" : "未绑定 GitHub"}</span>
+                </p>
+                <p className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">
+                  {[user.email, user.company, user.phone].filter(Boolean).join(" · ") || "暂无联系方式"}
                 </p>
               </div>
               <details className="w-full">
@@ -163,7 +167,9 @@ export default async function AdminAccountsPage({ searchParams }: Props) {
                     <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
                       角色
                       <select name="role" defaultValue={user.role} className="ui-input">
-                        {ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+                        {ROLES.map((role) => (
+                <option key={role} value={role}>{ROLE_LABELS[role]}（{role}）</option>
+              ))}
                       </select>
                     </label>
                     <button type="submit" className="ui-btn">保存</button>

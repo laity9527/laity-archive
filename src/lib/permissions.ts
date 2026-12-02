@@ -6,9 +6,16 @@
  * 创建日期：2026-12-02
  * 修改记录：
  * - 2026-12-02: V10 账号与权限——新增角色/权限点与判定函数，供会话、菜单与动作层共用。
+ * - 2026-12-02: V12 新增 ROLE_LABELS 中文展示名，权限判定仍用英文枚举。
  */
 export const ROLES = ["OWNER", "ADMIN", "EDITOR", "VIEWER"] as const;
 export type Role = (typeof ROLES)[number];
+
+/** 后台界面统一展示的中文角色名；权限判定仍使用英文枚举值 */
+export const ROLE_LABELS: Record<Role, string> = {
+  OWNER: "所有者", ADMIN: "管理员",
+  EDITOR: "编辑", VIEWER: "只读",
+};
 
 export const PERMISSIONS = [
   "content:write",

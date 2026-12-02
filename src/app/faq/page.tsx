@@ -43,7 +43,7 @@ export default async function FaqPage() {
       />
 
       {faqs.length === 0 ? (
-        <p className="ui-empty mt-8">暂无已启用的问答。</p>
+        <p className="ui-empty mt-8">暂无已启用的常见问题。</p>
       ) : (
         <div className="faq-panel">
           {faqs.map((faq, index) => (

@@ -5,6 +5,7 @@
  * 创建日期：2026-12-02
  * 修改记录：
  * - 2026-12-02: V10 账号与权限——新增本人账号设置页；GitHub 绑定复用 OAuth 回调的绑定分支。
+ * - 2026-12-02: V12 页头角色展示改为中文标签。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -12,6 +13,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { SignInButton } from "@/components/SignInButton";
+import { ROLE_LABELS, type Role } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import {
   changeOwnPasswordAction,
@@ -75,7 +77,7 @@ export default async function AdminAccountPage({ searchParams }: Props) {
           <p className="ui-kicker">PROFILE · 本人设置</p>
           <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink">账号设置</h1>
           <p className="mt-2 font-sans text-xs text-ink-soft">
-            @{user.handle} · {user.role} · {user.passwordHash ? "已设密码" : "仅 GitHub 登录"}
+            @{user.handle} · {ROLE_LABELS[user.role as Role]} · {user.passwordHash ? "已设密码" : "仅 GitHub 登录"}
           </p>
         </div>
         <Link href="/admin" className="ui-action">← 返回概览</Link>

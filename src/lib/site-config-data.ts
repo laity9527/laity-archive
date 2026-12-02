@@ -11,6 +11,8 @@
  *               强调色/公告），独立存 SiteConfig.appearance JSON 列。纯函数解析与校验集中在
  *               本文件，原有 14 字段与 SiteConfigData 基线一字未动（只在末尾追加可选字段）。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-02: V12 指标条标签入配置——metricLabels 三项可改，空值/超长回落默认，兼容旧 JSON。
+ * - 2026-12-02: V13 指标标签内部键 cases → practices（与「工程实践」术语一致）；旧 JSON 的 cases 仍可读取。
 */
 
 /** 单例配置行的固定主键 */
@@ -70,6 +72,8 @@ export type AppearanceData = {
     /** 数据指标条是否显示 */
     metrics: { visible: boolean };
   };
+  /** 首页指标条三项标签（数值取真实数据，标签可改；practices 旧键名为 cases） */
+  metricLabels: { practices: string; projects: string; topics: string };
   /** 页脚链接分组 */
   footer: FooterGroup[];
   /** 各索引页页头文案（实践大厅有 DOM 基线，不在此列） */
@@ -118,6 +122,7 @@ export const DEFAULT_APPEARANCE: AppearanceData = {
     lead: { visible: true, title: "联系我们" },
     metrics: { visible: true },
   },
+  metricLabels: { practices: "工程实践", projects: "项目档案", topics: "主题" },
   footer: [
     {
       title: "浏览",
@@ -150,6 +155,20 @@ export const DEFAULT_APPEARANCE: AppearanceData = {
   accentColor: "#7a5a3a",
   announcement: "",
 };
+
+/** 旧库里残留的术语口语 → 现行展示名；只改可见文案，不改 href 或路由 */
+const LEGACY_TERM_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/每个案例/g, "每条实践"],
+  [/案例/g, "实践"],
+  [/开发日志/g, "工程实践"],
+  [/问答/g, "常见问题"],
+];
+function upgradeLegacyTerms(value: string): string {
+  return LEGACY_TERM_REPLACEMENTS.reduce(
+    (text, [from, to]) => text.replace(from, to),
+    value,
+  );
+}
 
 /** 旧配置里的展示名 → 现行展示名；只改可见文案，不改 href */
 function upgradeLabel(label: string): string {
@@ -234,6 +253,7 @@ const MAX_HREF = 120;
 const MAX_NOTE = 60;
 const MAX_TITLE = 40;
 const MAX_ANNOUNCEMENT = 160;
+const MAX_METRIC_LABEL = 12;
 
 function str(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value.trim() : fallback;
@@ -349,6 +369,25 @@ export function validateAppearance(raw: unknown): AppearanceData {
     };
   };
 
+  const metricRaw =
+    input.metricLabels && typeof input.metricLabels === "object"
+      ? (input.metricLabels as Record<string, unknown>)
+      : {};
+  const parseMetricLabel = (
+    key: keyof AppearanceData["metricLabels"],
+    legacyKey?: string,
+  ): string => {
+    const fallback = DEFAULT_APPEARANCE.metricLabels[key];
+    // V13：优先读新键；旧 JSON 只有 cases 时仍可平滑升级，不丢管理员已改的标签。
+    const rawValue = metricRaw[key] ?? (legacyKey ? metricRaw[legacyKey] : undefined);
+    return str(rawValue, fallback).slice(0, MAX_METRIC_LABEL) || fallback;
+  };
+  const metricLabels = {
+    practices: parseMetricLabel("practices", "cases"),
+    projects: parseMetricLabel("projects"),
+    topics: parseMetricLabel("topics"),
+  };
+
   const color = str(input.accentColor, DEFAULT_APPEARANCE.accentColor);
   const announcement = str(input.announcement).slice(0, MAX_ANNOUNCEMENT);
 
@@ -370,6 +409,7 @@ export function validateAppearance(raw: unknown): AppearanceData {
           : true,
       },
     },
+    metricLabels,
     footer: footer.length > 0 ? footer : structuredClone(DEFAULT_APPEARANCE.footer),
     pageIntros: {
       projects: parseIntro("projects"),
@@ -551,7 +591,11 @@ export function mergeSiteConfig(row: SiteConfigRow | null): SiteConfigData {
   for (const field of SITE_CONFIG_FIELDS) {
     const value = row[field];
     if (typeof value === "string" && value.trim().length > 0) {
-      merged[field] = value.trim();
+      const text = value.trim();
+      merged[field] =
+        field === "siteDescription" || field === "heroSubtitle"
+          ? upgradeLegacyTerms(text)
+          : text;
     }
   }
 

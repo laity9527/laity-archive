@@ -7,10 +7,13 @@
  *       复用既有 updateAppearanceAction 与 validateAppearance 校验——后端契约一字未动。
  * 作者：张磊
  * 创建日期：2026-12-02
+ * 修改记录：
+ * - 2026-12-02: V12 指标条三项标签纳入可视化编辑，与区块显隐同组，保存仍走 appearanceJson。
+ * - 2026-12-02: V13 指标键改 practices（兼容旧 cases）；补未保存改动提示、离开确认与一键还原。
  */
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type {
   AppearanceData,
   FooterGroup,
@@ -185,7 +188,7 @@ const SECTION_FIELDS = [
 const INTRO_FIELDS = [
   { key: "projects", label: "作品档案" },
   { key: "services", label: "服务" },
-  { key: "faq", label: "问答" },
+  { key: "faq", label: "常见问题" },
   { key: "about", label: "关于" },
   { key: "lead", label: "联系我们" },
 ] as const;
@@ -196,6 +199,24 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
   const [jsonText, setJsonText] = useState(() => JSON.stringify(initial, null, 2));
   const [jsonError, setJsonError] = useState("");
   const uid = useId();
+  const savedDraftJson = JSON.stringify(initial);
+  const savedJsonText = JSON.stringify(initial, null, 2);
+  const dirty = mode === "visual" ? JSON.stringify(draft) !== savedDraftJson : jsonText !== savedJsonText;
+
+  // 外观配置改动较多，误点离开会丢整份草稿；仅在确有未保存改动时拦截浏览器关闭/刷新。
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function resetDraft() {
+    const fresh = structuredClone(initial);
+    setDraft(fresh);
+    setJsonText(JSON.stringify(fresh, null, 2));
+    setJsonError("");
+  }
 
   function setSection(key: (typeof SECTION_FIELDS)[number]["key"], next: SectionToggle) {
     setDraft((prev) => ({ ...prev, sections: { ...prev.sections, [key]: next } }));
@@ -241,13 +262,18 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
           </p>
           <p className="ae-hint">
             {mode === "visual"
-              ? "按分组修改，保存后立即在前台生效。"
+              ? "按分组修改，保存后立即生效；路径只收以 / 开头的站内地址。"
               : "适合增删自定义项；保存前会自动校验合法性。"}
           </p>
         </div>
-        <button type="button" className="ui-btn ui-btn--quiet" onClick={toggleMode}>
-          {mode === "visual" ? "切换到 JSON 编辑" : "返回可视化编辑"}
-        </button>
+        <div className="ae-toolbar-actions">
+          {dirty && <span className="ae-dirty" role="status">有未保存改动</span>}
+          <button type="button" className="ui-btn ui-btn--quiet"
+            onClick={resetDraft} disabled={!dirty}>恢复上次保存</button>
+          <button type="button" className="ui-btn ui-btn--quiet" onClick={toggleMode}>
+            {mode === "visual" ? "切换到 JSON 编辑" : "返回可视化编辑"}
+          </button>
+        </div>
       </div>
 
       {mode === "visual" ? (
@@ -363,8 +389,35 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
                 />
                 <span>显示</span>
               </label>
-              <span className="ae-hint">数据指标条（实践数 / 项目数 / 主题数，取真实数据）</span>
+              <span className="ae-hint">数据指标条（数值取真实数据，标签可改）</span>
             </div>
+            {draft.sections.metrics.visible && (
+              <div className="ae-row">
+                {(
+                  [
+                    ["practices", "实践数标签"],
+                    ["projects", "项目数标签"],
+                    ["topics", "主题数标签"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label className="ae-cell" key={key}>
+                    <span>{label}</span>
+                    <input
+                      className="ui-input"
+                      value={draft.metricLabels[key]}
+                      maxLength={12}
+                      aria-label={label}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          metricLabels: { ...prev.metricLabels, [key]: e.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
           </fieldset>
 
           <fieldset className="ae-group">
@@ -505,7 +558,7 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
             className="ui-input mt-2 font-mono text-xs leading-relaxed"
           />
           <p className="ae-hint mt-2">
-            字段：nav / heroActions / quickIndex / sections / pageIntros / footer / accentColor / announcement。
+            字段：nav / heroActions / quickIndex / sections / metricLabels / pageIntros / footer / accentColor / announcement。
             非法链接（外链 / javascript:）会被自动过滤，留空的列表会回落到默认配置。
           </p>
         </div>

@@ -42,10 +42,10 @@ function pick(value: string | string[] | undefined) {
 }
 
 const ERROR_TEXT: Record<string, string> = {
-  FAQ_001: "问答内容冲突，换一个。",
+  FAQ_001: "常见问题内容冲突，换一个。",
   FAQ_002: "问题必填且不超过 200 字，回答不超过 20000 字，排序必须是整数。",
-  FAQ_003: "问答不存在，可能已被删除。",
-  FAQ_004: "问答状态不能这样变更，或删除前未勾选确认。",
+  FAQ_003: "常见问题不存在，可能已被删除。",
+  FAQ_004: "常见问题状态不能这样变更，或删除前未勾选确认。",
 };
 
 export default async function AdminFaqsPage({ searchParams }: Props) {
@@ -110,7 +110,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
         </label>
         <div className="flex items-end gap-3">
           <button type="submit" className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper">
-            {editing ? "保存修改" : "新建问答"}
+            {editing ? "保存修改" : "新建常见问题"}
           </button>
           {editing && (
             <Link href="/admin/faqs" className="border-b border-ink font-sans text-xs text-ink">
@@ -132,7 +132,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
 
       {list.items.length === 0 ? (
         <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
-          还没有问答。新建后默认禁用，启用后才在前台 /faq 展示。
+          还没有常见问题。新建后默认禁用，启用后才在前台 /faq 展示。
         </p>
       ) : (
         <ul className="mt-8 border-t border-ink">

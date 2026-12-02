@@ -103,6 +103,29 @@ test("区块显隐与标题可改，标题超长截断", () => {
   assert.equal(result.sections.metrics.visible, false);
 });
 
+test("指标条标签可配置：自定义生效，超长截断，留空/缺失回落默认", () => {
+  const result = validateAppearance({
+    metricLabels: { practices: "复盘数", projects: "x".repeat(30), topics: "" },
+  });
+  assert.equal(result.metricLabels.practices, "复盘数");
+  assert.equal(result.metricLabels.projects.length, 12);
+  assert.equal(result.metricLabels.topics, DEFAULT_APPEARANCE.metricLabels.topics);
+  const withoutLabels = validateAppearance({ ...DEFAULT_APPEARANCE, metricLabels: undefined });
+  assert.deepEqual(withoutLabels.metricLabels, DEFAULT_APPEARANCE.metricLabels);
+});
+
+test("旧外观 JSON 的 cases 指标标签平滑升级为 practices", () => {
+  const legacy = validateAppearance({
+    metricLabels: { cases: "旧实践标签", projects: "项目", topics: "主题" },
+  });
+  assert.equal(legacy.metricLabels.practices, "旧实践标签");
+  assert.equal("cases" in legacy.metricLabels, false);
+  const newerWins = validateAppearance({
+    metricLabels: { cases: "旧值", practices: "新值" },
+  });
+  assert.equal(newerWins.metricLabels.practices, "新值");
+});
+
 test("公告条截断到 160 字，页头文案留空回落默认", () => {
   const result = validateAppearance({
     announcement: "x".repeat(200),
@@ -137,4 +160,15 @@ test("mergeSiteConfig 携带 appearance，坏 JSON 不拖垮站点文案", () =>
   const merged = mergeSiteConfig(row);
   assert.equal(merged.siteName, "自定义站名");
   assert.deepEqual(merged.appearance, DEFAULT_APPEARANCE);
+});
+
+test("mergeSiteConfig 升级旧库里的案例/问答文案", () => {
+  const row = {
+    id: "default",
+    siteDescription: "厂牌档案：每个案例都记发布时间。",
+    heroSubtitle: "开发日志与问答统一在这里查看。",
+  } as SiteConfigRow;
+  const merged = mergeSiteConfig(row);
+  assert.equal(merged.siteDescription, "厂牌档案：每条实践都记发布时间。");
+  assert.equal(merged.heroSubtitle, "工程实践与常见问题统一在这里查看。");
 });

@@ -33,6 +33,8 @@
  * - 2026-12-02: V7 前台全可控——Hero 按钮/快捷索引/指标条、四个区块显隐与标题全部读后台 appearance；
  *               取消区块 01/02 序号（index 传空并由 CSS 隐藏），样式与取数链路不变。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-02: V12 指标条三项标签改读 appearance.metricLabels，数值仍取真实数据。
+ * - 2026-12-02: V13 指标标签键改 practices（兼容旧 cases）；问答文案统一为常见问题。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -97,15 +99,15 @@ export default async function HomePage() {
               <div className="metric-strip" aria-label="档案概览">
                 <div className="metric">
                   <span className="metric__value">{caseCount}</span>
-                  <span className="metric__label">工程实践</span>
+                  <span className="metric__label">{appearance.metricLabels.practices}</span>
                 </div>
                 <div className="metric">
                   <span className="metric__value">{projectCount}</span>
-                  <span className="metric__label">项目档案</span>
+                  <span className="metric__label">{appearance.metricLabels.projects}</span>
                 </div>
                 <div className="metric">
                   <span className="metric__value">{topicCount}</span>
-                  <span className="metric__label">主题</span>
+                  <span className="metric__label">{appearance.metricLabels.topics}</span>
                 </div>
               </div>
             )}
@@ -179,10 +181,10 @@ export default async function HomePage() {
         <SectionHead
           index=""
           title={sec.faq.title}
-          action={<Link href="/faq" className="ui-action">全部问答 →</Link>}
+          action={<Link href="/faq" className="ui-action">全部常见问题 →</Link>}
         />
         {faqs.length === 0 ? (
-          <p className="ui-empty">暂无已启用的问答。</p>
+          <p className="ui-empty">暂无已启用的常见问题。</p>
         ) : (
           <div className="faq-panel">
             {faqs.map((faq) => (

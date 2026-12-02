@@ -24,6 +24,7 @@
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——概览改为面板化统计台，区块名改「发布节奏 / 待处理草稿 / 数据工具」，
  *               取数、同步/导出动作与全部回执语义未动。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-02: V12 模块导览旧术语清理为「实践大厅」，网格改三列均衡排布。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -44,10 +45,10 @@ export const instant = false;
 
 /** 后台模块导览：让每个配置项对应的前台位置一眼可见 */
 const MODULE_GUIDE = [
-  { title: "工程实践", admin: "/admin/logs", front: "/logs", note: "Before/After 判断复盘；发布后写入 SHA-256 摘要，前台出现在案例大厅与首页最近更新。" },
+  { title: "工程实践", admin: "/admin/logs", front: "/logs", note: "Before/After 判断复盘；发布后写入 SHA-256 摘要，前台出现在实践大厅与首页最近更新。" },
   { title: "作品档案", admin: "/admin/projects", front: "/projects", note: "按项目聚合的档案，前台出现在项目页、首页精选与归档索引。" },
   { title: "服务", admin: "/admin/services", front: "/services", note: "只展示已启用条目，前台出现在服务页与首页服务卡片。" },
-  { title: "常见问题", admin: "/admin/faqs", front: "/faq", note: "只展示已启用条目，前台出现在问答页与首页问答区。" },
+  { title: "常见问题", admin: "/admin/faqs", front: "/faq", note: "只展示已启用条目，前台出现在常见问题页与首页常见问题区。" },
   { title: "联系线索", admin: "/admin/leads", front: "/lead", note: "前台联系表单的提交收件箱，不对访客公开。" },
   { title: "前台外观", admin: "/admin/settings#appearance", front: "/", note: "菜单、公告、首页区块、页脚与主题色统一在此配置。" },
 ] as const;

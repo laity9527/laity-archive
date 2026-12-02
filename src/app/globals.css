@@ -37,7 +37,6 @@
   --accent-contrast: #fffaf2;
   --shadow-ink: rgb(26 26 24 / 0.08);
 }
-
 /* 暗色（B1-a，2026-11-16）：只覆盖语义层，色相不动。
    暖黑底 #141311 + 纸白字 #e8e3da（对比 14.53:1），辅助灰 #a8a196（7.25:1），
    棕提明度到 #c08a5a（6.21:1）；正文不用 #fff/#000。
@@ -58,13 +57,11 @@ html[data-theme="dark"] {
   --shadow-ink: rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
-
 /* 搜索高亮在暗色下换成深棕底 + 纸白字（7.40:1）：棕底 + 黑字只有 2.34:1，不能用 */
 html[data-theme="dark"] mark {
   background: #5a4128;
   color: #e8e3da;
 }
-
 /* 注意：这里不能用 `@theme inline`。inline 会把色值直接内联进工具类
    （实测产物为 `.text-ink-soft{color:#514c44}`），`html[data-theme="dark"]` 覆盖变量
    就影响不到任何 Tailwind 工具类——暗色会变成“底变了、字没变”。
@@ -101,7 +98,6 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
-
 /* 2026-12-01 可读性升级：全站小字号收敛到 12px 下限。
    源码里有 204 处 text-[9px]/[10px]/[11px] 任意值，承载时间戳、元数据、
    表单标签与合规章节标题；浏览器 normal 行高约 1.2 倍，视觉拥挤。
@@ -132,7 +128,6 @@ body {
 .log-body > * + * {
   margin-top: 1.5em;
 }
-
 /* 正文里作者用 `#` 起头时，页面已经有自己的 h1：这里把它降级成 h2 的观感，
    既不出现第二个页级标题，也不让浏览器默认的 2em 黑体脱开字号阶 */
 .log-body h1 {
@@ -230,13 +225,11 @@ body {
   padding: 0.5em 0.6em;
   text-align: left;
 }
-
 /* 键盘可达性：焦点必须可见，用主墨色 2px 实线，保持零圆角与无阴影 */
 :focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
 }
-
 /* 交互态换色：本站的 hover 是整块反色（墨底白字），0ms 切换在纸白上像在闪。
    120ms 只换颜色，不做位移/缩放，也不引入圆角、阴影、渐变——视觉铁律的三条禁令仍然成立 */
 a,
@@ -249,7 +242,6 @@ select {
     background-color 120ms linear,
     border-color 120ms linear;
 }
-
 /* 系统开了"减弱动效"就把过渡关掉：这点动效对前庭敏感的人是负担，不是装饰 */
 @media (prefers-reduced-motion: reduce) {
   a,
@@ -260,7 +252,6 @@ select {
     transition: none;
   }
 }
-
 /* ── F24：搜索关键词高亮 ───────────────────────────────────────────────── */
 
 /* A案（负责人 2026-11-12 裁断）：棕底纸白字。浏览器对 <mark> 有默认黄底样式，
@@ -270,7 +261,6 @@ mark {
   color: var(--background);
   line-height: inherit;
 }
-
 /* ── F23/D34：阅读目录与进度条 ───────────────────────────────────── */
 
 /* 整页阅读进度条：零 JS，CSS 滚动驱动动画。口径是整页滚动（含页眉页脚），
@@ -307,14 +297,12 @@ mark {
     transform: scaleX(1);
   }
 }
-
 /* 锚点跳转让开进度条与呼吸位；ArticleToc 的 scrollspy 顶线（TOP_OFFSET=32）同口径 */
 .log-body h1,
 .log-body h2,
 .log-body h3 {
   scroll-margin-top: 2rem;
 }
-
 /* 桌面目录右栏：sticky 随行，超高自滚；滚动条按本站令牌画，不留浏览器默认灰 */
 .toc-rail {
   position: sticky;
@@ -353,7 +341,6 @@ mark {
 .toc-list {
   margin-top: 0.25rem;
 }
-
 /* 当前态 = 主墨文字 + 2px 主墨左边线（颜色之外另有非颜色线索）；非当前态辅助灰、边线透明。
    层级用缩进表达：h1 不缩、h2 缩一档、h3 缩两档 */
 .toc-link {
@@ -387,7 +374,6 @@ mark {
 .toc-num {
   flex: none;
 }
-
 /* 移动端折叠面板：details/summary 原生开合（零 JS），1px 暖线框，零圆角零阴影 */
 .toc-panel {
   border: 1px solid var(--color-hairline);
@@ -434,7 +420,6 @@ mark {
     transition: none;
   }
 }
-
 /* ── B0：正文代码块（语言标签 + 复制） ─────────────────────────── */
 
 /* 双线：1px + 1px，只用于详情页头部这类「凭据」语义的边界 */
@@ -475,7 +460,6 @@ mark {
   color: var(--foreground);
   border-bottom-color: var(--foreground);
 }
-
 /* G4：行号开关。行号列是阅读辅助，不参与选中；横向滚动时固定在左侧 */
 .code-block__actions {
   display: flex;
@@ -510,7 +494,6 @@ mark {
   text-align: right;
   user-select: none;
 }
-
 /* 块内 pre 不再叠加 .log-body pre 的边框与内边距（同优先级，靠后覆盖） */
 .code-block pre {
   margin: 0;
@@ -523,7 +506,6 @@ mark {
 .code-block pre code {
   font-size: inherit;
 }
-
 /* ── B0：图片灯箱（原生 dialog） ────────────────────────── */
 
 .log-body img {
@@ -576,7 +558,6 @@ mark {
 .lightbox__close:hover {
   border-bottom-color: var(--background);
 }
-
 /* ── 2026-12-01 前后台统一设计系统 ─────────────────────────
    方向：编辑部式档案 + 工作台。用纸面分区、铜色索引和更清晰的层级替代
    先前“小字 + 细线 + 大片留白”的弱层级；不替换既有四色，暗色下同步跟随。
@@ -929,7 +910,6 @@ mark {
   background: var(--surface-raised);
   box-shadow: 0 18px 48px var(--shadow-ink);
 }
-
 /* 案例大厅保留既有 JSX/DOM 基线（测试对 className 做哈希锁定），只在这一层提排版：
    标题走衬线 display、项目名走铜色索引、标签带边框 chip 感，列表行呼吸更足。 */
 .logs-route ul > li > article > h2 {
@@ -959,7 +939,6 @@ mark {
   border-color: var(--line-strong);
   color: var(--foreground);
 }
-
 /* 后台侧栏保持深墨底：不能跟随前台明暗主题反转，否则暗色下会变成浅底 + 浅字。 */
 .admin-sidebar {
   background: #141311;
@@ -1056,7 +1035,6 @@ mark {
     transition: none;
   }
 }
-
 /* ══ V6 官网视觉升级 2026-12-02（授权突破零圆角/无阴影铁律）══ */
 :root{--ui-radius:6px;--ui-radius-lg:12px;--ui-accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
 --ui-shadow:0 1px 2px rgb(26 26 24/.04),0 8px 24px rgb(26 26 24/.05);
@@ -1125,7 +1103,8 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .logs-route ul>li>article>p:first-child{font-size:12px;letter-spacing:.08em}
 .logs-route ul>li>article>p.line-clamp-2{font-size:15px;line-height:1.8;color:var(--color-ink-soft)}
 .logs-route ul>li>article>p.mt-3 a{border-radius:999px;padding:.2rem .65rem;font-size:12px}
-.logs-route nav[aria-label="案例筛选"] div[class*="tracking-"]{font-family:var(--font-sans);font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--foreground)}
+/* V13：修正旧术语遗留的选择器——组件实际 aria-label 已是「实践筛选」，原规则长期失配 */
+.logs-route nav[aria-label="实践筛选"] div[class*="tracking-"]{font-family:var(--font-sans);font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--foreground)}
 .logs-route form input[type=search]{border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--surface-raised);padding:.6rem .85rem;min-height:44px}
 .logs-route form input[type=search]:focus{border-color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.case-card{transition:none}.case-card:hover{transform:none}}
@@ -1139,6 +1118,9 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .ae-mode-title{margin:0;font-family:var(--font-sans);font-size:14px;font-weight:600;color:var(--foreground)}
 .ae-hint{margin:0;font-family:var(--font-sans);font-size:12px;line-height:1.7;color:var(--color-ink-soft)}
 .ae-toolbar .ae-hint{margin-top:.2rem}
+.ae-toolbar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.ae-dirty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--ui-accent-soft);padding:.2rem .6rem;font-family:var(--font-sans);font-size:11px;color:var(--accent)}
+.ae-toolbar-actions .ui-btn:disabled{opacity:.45;cursor:not-allowed}
 .ae-body{padding:.35rem 1.1rem 1.1rem}
 .ae-group{margin:1rem 0 0;border:1px solid var(--line);border-radius:var(--ui-radius);padding:.9rem 1rem 1rem;min-width:0}
 .ae-legend{display:flex;align-items:baseline;gap:.6rem;padding:0 .35rem;font-family:var(--font-sans);font-size:14px;font-weight:600;color:var(--foreground)}
@@ -1192,7 +1174,7 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .entry-link::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:0;transition:opacity 150ms ease}
 .entry-link:hover{padding-left:1.15rem;background:var(--surface-sunken)}
 .entry-link:hover::before{opacity:1}
-/* 案例卡片：顶部细线 + 标题 hover 上色 */
+/* 实践卡片：顶部细线 + 标题 hover 上色 */
 .case-card{position:relative}
 .case-card::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--accent);opacity:0;transition:opacity 150ms ease;border-radius:var(--ui-radius-lg) var(--ui-radius-lg) 0 0}
 .case-card:hover::before{opacity:1}
@@ -1215,12 +1197,13 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .logs-route ul>li>article>h2{font-size:24px;line-height:1.4;font-weight:600}
 .logs-route ul>li>article>p.line-clamp-2{font-size:15.5px;line-height:1.85}
 .logs-route ul>li{padding-block:1.5rem}
-.logs-route nav[aria-label="案例筛选"] a{border-radius:999px}
+.logs-route nav[aria-label="实践筛选"] a{border-radius:999px}
 /* 页脚：分组标题更清晰 */
 .site-footer-title{font-family:var(--font-sans);font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--foreground)}
 @media(prefers-reduced-motion:reduce){.entry-link,.case-card::before,.case-card__title{transition:none}.entry-link:hover{padding-left:1rem}}
 /* V9 后台模块导览：每个模块对应前台位置一眼可见 */
-.module-guide{display:grid;gap:1px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));background:var(--line)}
+/* V12：模块导览 6 项在桌面端按三列均衡排布，避免 4+2 留白 */
+.module-guide{display:grid;gap:1px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));background:var(--line)}
 .module-guide__item{background:var(--surface-raised);padding:1rem}
 .module-guide__title{font-family:var(--font-sans);font-size:14px;font-weight:600;color:var(--foreground)}
 .module-guide__note{margin-top:.35rem;font-size:12px;line-height:1.7;color:var(--color-ink-soft)}
