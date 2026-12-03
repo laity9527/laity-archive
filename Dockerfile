@@ -8,6 +8,10 @@
 # - 2026-10-30: 补 apt install openssl——node:24-slim 只有 libssl3 没有 openssl 可执行文件，Prisma 探测版本时会退回 openssl-1.1.x 并告警
 # - 2026-11-17: Prisma 7：builder / migrator 均拷贝 prisma.config.ts（CLI 连接串从 schema 移到这里）；
 #               generate 不依赖 DATABASE_URL（config 里按环境变量条件注入），migrate deploy 由部署环境提供
+# - 2026-12-03: 修生产首次真实构建失败：db.ts 顶层无条件检查 DATABASE_URL，Next 收集页面数据时
+#               import 到 /api/health 即抛错。builder 阶段补一个构建期占位连接串（与 CI job env 同口径，
+#               只让 PrismaPg 构造通过、不实际连库）；runner 是新 FROM 不继承此值，运行期真实连接串
+#               仍由 compose 的 app.environment 注入。arg 默认占位，也可用 --build-arg 覆盖
 
 ARG BASE_IMAGE=node:24-slim
 
@@ -26,6 +30,11 @@ RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi 
 # ---- builder：生成 Prisma 客户端（决定引擎二进制）再构建 ----
 FROM deps AS builder
 WORKDIR /app
+# 构建期占位连接串：db.ts 在模块顶层构造 PrismaPg，缺 DATABASE_URL 会在 Next 收集页面数据时抛错。
+# 这里只满足"非空且是合法 postgres URL"，构建期不查库（/api/health 的查询在 GET 请求期才执行）。
+# runner 阶段是新 FROM，不继承本 ENV；运行期真实连接串由 compose 的 app.environment 注入
+ARG BUILD_DATABASE_URL=postgresql://build:build@localhost:5432/build?schema=public
+ENV DATABASE_URL=${BUILD_DATABASE_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY prisma ./prisma
