@@ -13,6 +13,8 @@
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-02: V12 指标条标签入配置——metricLabels 三项可改，空值/超长回落默认，兼容旧 JSON。
  * - 2026-12-02: V13 指标标签内部键 cases → practices（与「工程实践」术语一致）；旧 JSON 的 cases 仍可读取。
+ * - 2026-12-03: 站点默认文案与新导入的 24 篇工程实践对齐——站点描述与首屏副标题改为
+ *               「按日工程实践 / SHA-256 可核对」口径，去掉旧的"开发履历"措辞；与 SiteConfig 库内值同源。
 */
 
 /** 单例配置行的固定主键 */
@@ -463,11 +465,11 @@ export type SiteConfigRow = { id: string } & {
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   siteName: "Laity 项目档案库",
   siteDescription:
-    "厂牌官网与开发复盘档案：每条实践都记发布时间与正文 SHA-256 摘要，可核对内容是否被改动。",
+    "厂牌官网与工程实践档案：24 篇按日复盘记录决策、踩坑与验证，每条带 SHA-256 摘要可核对是否被改动。",
   brandMark: "LAITY",
   heroTitle: "数字档案，记录每一次工程决策。",
   heroSubtitle:
-    "收集项目作品与开发复盘，构建一份可信的数字履历；关键内容带 SHA-256 存证摘要，可逐字核对。",
+    "从五层防线到多租户证据站——24 天、24 篇按日工程实践，记录每一次决策与验证。",
   contactEmail: null,
   icp: null,
   policeIcp: null,

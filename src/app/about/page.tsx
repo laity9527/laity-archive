@@ -12,6 +12,8 @@
  * - 2026-12-01: 按负责人授权突破原裁定——作者名/头衔/简介/所在地、邮箱、GitHub 主页与仓库地址
  *               全部改读后台站点配置；未配置的行不渲染，保留"不虚构联系方式"的口径
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-03: 字体清单由「Noto Serif SC」改为「Laity Serif SC（CJK 子集 + 系统宋体回退）」，
+ *               与 12-01 实际字体栈一致；只改这一处展示文字，技术栈与字体实现未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -81,7 +83,7 @@ const STACK_GROUPS: {
   },
 ];
 
-const FONTS: string[] = ["Inter", "Noto Serif SC", "JetBrains Mono"];
+const FONTS: string[] = ["Inter", "Laity Serif SC", "JetBrains Mono"];
 
 function repoLabel(url: string): string {
   const match = url.match(/github\.com\/([^/]+\/[^/]+)/);
