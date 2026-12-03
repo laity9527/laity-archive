@@ -6,6 +6,8 @@
  * 修改记录：
  * - 2026-11-26: FORM-RISK-10 初始创建；TSX 编译后以 React 服务端渲染，IO 使用内存替身
  * - 2026-12-01: 设置页改双栏工作台后新增 next/link「查看前台」入口，补 Link 替身保持纯逻辑测试可独立运行
+ * - 2026-12-03: 修复 CI(Node 24.22+)栈溢出——require.resolve 移出 registerHooks 的 resolve 钩子，
+ *               改为注册前解析并缓存；native 解析不再经自定义钩子，避免递归。断言口径未动
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -103,6 +105,9 @@ type ResolveHook = (
 const { registerHooks } = require("node:module") as {
   registerHooks: (hooks: { resolve: ResolveHook }) => void;
 };
+// 必须在 registerHooks 之前解析：Node 24.22+ 起 require.resolve 也经过自定义 resolve 钩子，
+// 放在钩子内部会因解析 react/jsx-runtime 再次触发本钩子而无限递归（Maximum call stack size exceeded）。
+const jsxRuntimeUrl = pathToFileURL(require.resolve("react/jsx-runtime")).href;
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -115,9 +120,7 @@ registerHooks({
     if (specifier === "@/lib/db") return { url: fakeDbUrl, shortCircuit: true };
     if (specifier === "@/lib/site") return { url: fakeSiteUrl, shortCircuit: true };
     if (specifier === "@/lib/site-config") return { url: fakeSiteConfigUrl, shortCircuit: true };
-    if (specifier === "react/jsx-runtime") {
-      return { url: pathToFileURL(require.resolve("react/jsx-runtime")).href, shortCircuit: true };
-    }
+    if (specifier === "react/jsx-runtime") return { url: jsxRuntimeUrl, shortCircuit: true };
     if (specifier.startsWith("@/")) {
       const fileUrl = pathToFileURL(path.resolve(process.cwd(), "src", `${specifier.slice(2)}.ts`)).href;
       return nextResolve(fileUrl, context);

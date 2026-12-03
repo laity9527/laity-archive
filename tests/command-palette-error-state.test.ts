@@ -5,6 +5,8 @@
  * 创建日期：2026-11-27
  * 修改记录：
  * - 2026-11-27: ERR-RISK-04 初始创建；TSX、React hooks、导航、图标、计时器与 fetch 使用内存替身
+ * - 2026-12-03: 修复 CI(Node 24.22+)栈溢出——require.resolve 移出 registerHooks 的 resolve 钩子，
+ *               改为注册前解析并缓存；native 解析不再经自定义钩子，避免递归。断言口径未动
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -53,13 +55,14 @@ type ResolveHook = (
 const { registerHooks } = require("node:module") as {
   registerHooks: (hooks: { resolve: ResolveHook }) => void;
 };
+// 必须在 registerHooks 之前解析：Node 24.22+ 起 require.resolve 也经过自定义 resolve 钩子，
+// 放在钩子内部会因解析 react/jsx-runtime 再次触发本钩子而无限递归（Maximum call stack size exceeded）。
+const jsxRuntimeUrl = pathToFileURL(require.resolve("react/jsx-runtime")).href;
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "react") return { url: fakeReactUrl, shortCircuit: true };
-    if (specifier === "react/jsx-runtime") {
-      return { url: pathToFileURL(require.resolve("react/jsx-runtime")).href, shortCircuit: true };
-    }
+    if (specifier === "react/jsx-runtime") return { url: jsxRuntimeUrl, shortCircuit: true };
     if (specifier === "next/navigation") return { url: fakeNavigationUrl, shortCircuit: true };
     if (specifier === "@/components/ui/icons") return { url: fakeIconsUrl, shortCircuit: true };
     return nextResolve(specifier, context);
