@@ -1272,3 +1272,18 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .admin-help summary{display:flex;align-items:center;gap:.6rem;cursor:pointer;list-style:none;padding:.75rem 1rem;font-family:var(--font-sans);font-size:13px;color:var(--foreground)}.admin-help summary::-webkit-details-marker{display:none}.admin-help__tag{border-radius:999px;background:var(--ui-accent-soft);padding:.1rem .55rem;font-size:11px;color:var(--accent)}
 .admin-help__chevron{margin-left:auto;color:var(--color-ink-soft);transition:transform .2s}.admin-help[open] .admin-help__chevron{transform:rotate(180deg)}.admin-help__body{border-top:1px solid var(--line);padding:.85rem 1rem 1rem;font-family:var(--font-sans);font-size:12px;line-height:1.8;color:var(--color-ink-soft)}.admin-help__body ol{margin:.5rem 0 0 .9rem;list-style:decimal}.admin-help__body li{margin-top:.25rem}.admin-help__front{margin-top:.6rem;color:var(--accent)}
 @media(min-width:768px){.admin-group-toggle{display:flex}.admin-nav-custom{position:static;max-height:none;border:0;border-top:1px solid rgb(232 227 218/.15);border-radius:0;background:transparent;box-shadow:none;padding:.5rem 1rem .75rem}}@media(prefers-reduced-motion:reduce){.admin-help__chevron{transition:none}}
+/* ══ V14 可读性 / 触控目标 / 配置一致性 2026-12-03（纯 CSS，不动 DOM）══ */
+/* 1. 区块标题从辅助字号提为正式小标题，恢复「页头 → 区块 → 卡片」三级层级 */
+.ui-section-title{font-size:20px;font-weight:600;line-height:1.4;letter-spacing:-.01em}
+/* 2. 卡片与问答正文提一档，长文不再挤在 14px */
+.case-card__excerpt,.feature-card__desc,.faq-panel .ui-faq p{font-size:15px;line-height:1.85}
+/* 3. 触控目标：行式交互区 ≥44px，文字链接 ≥32px（WCAG 2.5.8 的 24px 下限之上留余量） */
+.faq-panel .ui-faq summary{min-height:44px;display:flex;align-items:center}
+.site-footer a.ui-link,.logs-route nav[aria-label="实践筛选"] a{min-height:32px;display:inline-flex;align-items:center}
+.logs-route details>summary{min-height:32px}
+/* 4. 外观编辑器：141 项长表单的工具栏吸顶，随时可见保存/还原/未保存提示。
+      必须同时解除 .ae-root 的 overflow:hidden——祖先裁剪会让 sticky 静默失效（本轮实测踩到）。 */
+.ae-root{overflow:visible}
+.ae-toolbar{position:sticky;top:0;z-index:5;border-radius:var(--ui-radius) var(--ui-radius) 0 0}
+.ae-toolbar-actions .ui-btn--primary{white-space:nowrap}
+@media(max-width:640px){.ae-toolbar-actions{width:100%;justify-content:flex-start}}

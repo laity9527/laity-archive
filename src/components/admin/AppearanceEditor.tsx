@@ -10,6 +10,8 @@
  * 修改记录：
  * - 2026-12-02: V12 指标条三项标签纳入可视化编辑，与区块显隐同组，保存仍走 appearanceJson。
  * - 2026-12-02: V13 指标键改 practices（兼容旧 cases）；补未保存改动提示、离开确认与一键还原。
+ * - 2026-12-03: V14 工具栏吸顶并补同表单提交按钮——141 项长表单滚到任意位置都能保存，
+ *               与站点配置卡片的吸顶保存条口径一致；draft/校验/隐藏字段契约未动。
  */
 "use client";
 
@@ -268,6 +270,7 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
         </div>
         <div className="ae-toolbar-actions">
           {dirty && <span className="ae-dirty" role="status">有未保存改动</span>}
+          <button type="submit" className="ui-btn ui-btn--primary">保存外观配置</button>
           <button type="button" className="ui-btn ui-btn--quiet"
             onClick={resetDraft} disabled={!dirty}>恢复上次保存</button>
           <button type="button" className="ui-btn ui-btn--quiet" onClick={toggleMode}>

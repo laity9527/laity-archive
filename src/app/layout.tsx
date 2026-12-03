@@ -17,6 +17,8 @@
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——站点描述下传页脚，页脚改三栏结构；元信息与鉴权未动
  * - 2026-12-02: V7 前台全可控——从站点配置取 appearance：导航项/公告下传 SiteNav，页脚分组下传 SiteFooter，
  *               强调色以内联 CSS 变量注入 body（仅覆盖 --accent / --color-brown），元数据与鉴权未动
+ * - 2026-12-03: V14 配置一致性——暗色主题不再忽略后台强调色；由配置值派生亮一档的可读变体，
+ *               浅色仍原值注入，导航/搜索/公告在两套主题下都跟随同一配置项
  */
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
@@ -99,9 +101,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const config = await getSiteConfig();
   const appearance = config.appearance;
   // 强调色由后台下发：validateAppearance 已校验为 #rrggbb，无注入风险。
-  // 只覆盖浅色主题的两处令牌；暗色保留自身提亮值 #c08a5a（对比 6.21:1，已验证），
-  // 避免把默认棕色 #7a5a3a 套到暗底上导致对比不足。
-  const accentCss = `html[data-theme="light"]{--accent:${appearance.accentColor};--color-brown:${appearance.accentColor}}`;
+  // V14：两套主题都跟随同一配置项——浅色用原值（深底墨字）；暗色由配置值混 62% + 白 38%
+  // 派生亮一档的变体（默认 #7a5a3a → 约 #a18b74，对暗底 #141311 对比 ≥4.5:1），
+  // 避免直接把深棕套到暗底上对比不足，也避免暗色完全无视管理员的配色设置。
+  const accentCss = `html[data-theme="light"]{--accent:${appearance.accentColor};--color-brown:${appearance.accentColor}}html[data-theme="dark"]{--accent:color-mix(in srgb,${appearance.accentColor} 62%,#fff);--color-brown:var(--accent)}`;
   // 根级结构化数据，与后台站点标识同源：
   // Organization 描述站点主体；WebSite + SearchAction 让搜索引擎理解站内搜索入口（/logs?q=）。
   // 2026-12-02 V6 SEO 增量，均不引入额外查询。
