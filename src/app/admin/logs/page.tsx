@@ -159,14 +159,24 @@ export default async function AdminLogsPage({
         }
       />
 
-      <p className="mt-4 font-sans text-[11px] text-ink-soft">
-        共 {counts.all} 条 · 草稿 {counts.draft} · 已发布 {counts.published}
-      </p>
+      <div className="admin-filter-shell">
+        <div className="admin-filter-shell__meta">
+          <span className="font-sans text-xs text-ink-soft">
+            共 <strong>{counts.all}</strong> 条 · 草稿 {counts.draft} · 已发布 {counts.published}
+          </span>
+          {project && (
+            <span className="font-sans text-xs text-ink-soft">
+              {projectName
+                ? `只看项目「${projectName}」`
+                : "项目筛选无匹配，结果为空"}
+            </span>
+          )}
+        </div>
 
-      <nav
-        aria-label="按状态筛选"
-        className="mt-6 flex flex-wrap gap-6 border-b border-hairline pb-2"
-      >
+        <nav
+          aria-label="按状态筛选"
+          className="mt-3 flex flex-wrap gap-6 border-b border-line pb-2"
+        >
         {STATUSES.map((item) => {
           const active = status === item.key;
           const count =
@@ -194,9 +204,10 @@ export default async function AdminLogsPage({
         })}
       </nav>
 
+      <div className="admin-filter-shell__row">
       <nav
         aria-label="排序"
-        className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-2"
+        className="flex flex-wrap items-baseline gap-x-5 gap-y-2"
       >
         <span className="font-sans text-[10px] text-ink-soft">排序</span>
         {SORTS.map((item) => {
@@ -219,7 +230,7 @@ export default async function AdminLogsPage({
         })}
       </nav>
 
-      <form method="get" className="mt-6 flex flex-wrap items-baseline gap-4">
+      <form method="get" className="flex flex-wrap items-baseline gap-4">
         <label
           htmlFor="admin-log-search"
           className="font-sans text-[10px] text-ink-soft"
@@ -278,72 +289,49 @@ export default async function AdminLogsPage({
           </Link>
         )}
       </form>
-
-      {project && (
-        <p className="mt-3 font-sans text-[11px] text-ink-soft">
-          {projectName
-            ? `当前只看项目「${projectName}」`
-            : "当前项目筛选没有匹配的项目，结果为空"}
-        </p>
-      )}
-
-      {/* 批量操作只做“下架”：发布需逐条确认摘要与敏感扫描，删除是破坏性动作 */}
-      <form
-        id="bulk-form"
-        action={bulkUnpublishAction}
-        className="mt-6 flex flex-wrap items-baseline gap-4 border-b border-hairline pb-4"
-      >
-        <SubmitButton
-          label="批量下架选中"
-          pendingLabel="下架中…"
-          className="ui-btn"
-          confirmMessage="确定下架选中的实践吗？下架后前台将不可见，但正文与版本记录仍保留，可重新发布。"
-        />
-        <span className="font-sans text-xs text-ink-soft">
-          勾选左侧方框后提交；下架不会删除数据，删除仍需逐条在编辑页确认
-        </span>
-      </form>
+      </div>
+      </div>
 
       {items.length === 0 ? (
-        <div className="mt-8">
-          <p className="border-t border-ink py-6 font-sans text-xs text-ink-soft">
-            {hasFilter ? "没有符合条件的实践" : "还没有实践"}
+        <div className="admin-empty">
+          <p className="font-sans text-sm text-ink-soft">
+            {hasFilter ? "没有符合条件的实践，试试调整筛选条件。" : "还没有实践。"}
           </p>
           {!hasFilter && (
             <Link
               href="/admin/logs/new"
-              className="border-b border-ink font-sans text-xs text-ink"
+              className="ui-btn ui-btn--primary mt-4"
             >
-              新建第一条实践 →
+              新建第一条实践
             </Link>
           )}
         </div>
       ) : (
-        <div className="mt-8 overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left">
-            <thead className="sticky top-0 z-10 bg-paper">
-              <tr className="border-y border-hairline font-sans text-xs text-ink-soft">
-                <th scope="col" className="w-8 py-2">
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th scope="col" className="w-8">
                   <span className="sr-only">选择</span>
                 </th>
-                <th scope="col" className="w-6 py-2">
+                <th scope="col" className="w-8">
                   <span className="sr-only">状态</span>
                 </th>
-                <th scope="col" className="py-2 font-normal">
+                <th scope="col">
                   标题
                 </th>
-                <th scope="col" className="py-2 font-normal">
+                <th scope="col" className="num-col">
                   更新时间
                 </th>
-                <th scope="col" className="py-2 text-right font-normal">
+                <th scope="col" className="op-col">
                   操作
                 </th>
               </tr>
             </thead>
             <tbody>
               {items.map((log) => (
-                <tr key={log.id} className="border-b border-hairline align-top">
-                  <td className="py-3 pr-2">
+                <tr key={log.id}>
+                  <td>
                     <input
                       type="checkbox"
                       form="bulk-form"
@@ -353,7 +341,7 @@ export default async function AdminLogsPage({
                       className="h-3.5 w-3.5 accent-ink"
                     />
                   </td>
-                  <td className="py-3 pr-2">
+                  <td>
                     <span className="ui-chip whitespace-nowrap text-[11px]">
                       <span aria-hidden className="font-mono">
                         {log.isPublished ? "●" : "○"}
@@ -362,10 +350,10 @@ export default async function AdminLogsPage({
                     </span>
                   </td>
 
-                  <td className="py-3 pr-6">
+                  <td>
                     <Link
                       href={`/admin/logs/${log.id}/edit`}
-                      className="text-base hover:underline hover:decoration-1 hover:underline-offset-4"
+                      className="font-serif text-[15px] hover:underline hover:decoration-1 hover:underline-offset-4"
                     >
                       {log.title}
                     </Link>
@@ -377,12 +365,12 @@ export default async function AdminLogsPage({
                     </p>
                   </td>
 
-                  <td className="whitespace-nowrap py-3 pr-6 font-mono text-xs text-ink-soft">
+                  <td className="num-col whitespace-nowrap font-mono text-xs text-ink-soft">
                     {log.updatedAt.toISOString().slice(0, 10)}
                   </td>
 
-                  <td className="py-3 text-right">
-                    <span className="flex flex-wrap items-baseline justify-end gap-4 font-sans text-[11px]">
+                  <td className="op-col">
+                    <span className="flex flex-wrap items-baseline justify-end gap-3 font-sans text-xs">
                       <form
                         action={
                           log.isPublished
@@ -436,8 +424,28 @@ export default async function AdminLogsPage({
         </div>
       )}
 
+      {/* 批量操作只做“下架”：发布需逐条确认摘要与敏感扫描，删除是破坏性动作。
+          放在表格之后，紧邻其作用对象（上方勾选框）。 */}
       {items.length > 0 && (
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 font-sans text-xs text-ink-soft">
+        <form
+          id="bulk-form"
+          action={bulkUnpublishAction}
+          className="admin-bulk-bar"
+        >
+          <SubmitButton
+            label="批量下架选中"
+            pendingLabel="下架中…"
+            className="ui-btn"
+            confirmMessage="确定下架选中的实践吗？下架后前台将不可见，但正文与版本记录仍保留，可重新发布。"
+          />
+          <span className="font-sans text-xs text-ink-soft">
+            勾选左侧方框后提交；下架不会删除数据，删除仍需逐条在编辑页确认
+          </span>
+        </form>
+      )}
+
+      {items.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 font-sans text-xs text-ink-soft">
           <span>
             {hasFilter ? "筛选后 · " : ""}显示第 {(page - 1) * LOG_PAGE_SIZE + 1}–
             {Math.min(page * LOG_PAGE_SIZE, total)} 条，共 {total} 条 · 第 {page} / {pageCount} 页

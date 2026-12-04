@@ -354,3 +354,46 @@
   .admin-user-trigger,
   .acp-quick-card { transition: none; }
 }
+
+/* V17 列表规范化：语义令牌，明暗跟随，不新增色值；筛选条容器化 */
+.admin-filter-shell {
+  margin-top:1.5rem; padding:.9rem 1.15rem;
+  border:1px solid var(--line); background:var(--surface-raised);
+}
+.admin-filter-shell__meta {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem 1rem;
+  padding-bottom:.7rem; border-bottom:1px solid var(--line);
+}
+.admin-filter-shell__meta strong {
+  font-family:var(--font-mono); font-weight:500; color:var(--foreground);
+}
+.admin-filter-shell__row {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1.5rem; padding-top:.85rem;
+}
+.admin-filter-shell__row form { display:flex; flex-wrap:wrap; align-items:baseline; gap:.75rem; }
+/* 表格：行高/悬停/数值对齐/操作列吸右，按管理端惯例 */
+.admin-table-wrap { margin-top:1.5rem; overflow-x:auto; }
+.admin-table { width:100%; min-width:720px; border-collapse:separate; border-spacing:0; text-align:left; }
+.admin-table thead th {
+  position:sticky; top:0; z-index:5; padding:.6rem .75rem;
+  border-bottom:1px solid var(--line-strong); background:var(--surface-raised);
+  font-family:var(--font-sans); font-size:12px; font-weight:500; color:var(--color-ink-soft);
+}
+.admin-table tbody td { padding:.7rem .75rem; border-bottom:1px solid var(--line); font-size:13px; }
+.admin-table tbody tr:hover td { background:var(--surface-sunken); }
+.admin-table .num-col { text-align:right; font-variant-numeric:tabular-nums; }
+.admin-table .op-col {
+  position:sticky; right:0; z-index:6; text-align:right;
+  background:var(--surface-raised); box-shadow:-1px 0 0 var(--line);
+}
+.admin-table thead .op-col { z-index:7; }
+.admin-table tbody tr:hover .op-col { background:var(--surface-sunken); }
+/* 空态与批量条（批量条在表格之后，靠近作用对象） */
+.admin-empty {
+  margin-top:1.5rem; padding:2.5rem 1.25rem;
+  border:1px dashed var(--line-strong); text-align:center;
+}
+.admin-bulk-bar {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1rem;
+  margin-top:1rem; padding:.75rem 0; border-top:1px solid var(--line);
+}
