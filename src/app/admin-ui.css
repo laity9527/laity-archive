@@ -397,3 +397,14 @@
   display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1rem;
   margin-top:1rem; padding:.75rem 0; border-top:1px solid var(--line);
 }
+/* V17.1 设置分区折叠：summary 即标题行；基础面板样式内聚，页面只挂一个类名 */
+.admin-cfg-section { margin-bottom:1.5rem; padding:1.25rem; border:1px solid var(--line); background:var(--surface-raised); scroll-margin-top:1.5rem; }
+.admin-cfg-section > summary { cursor:pointer; list-style:none; }
+.admin-cfg-section > summary::-webkit-details-marker { display:none; }
+.admin-cfg-section > summary:hover .admin-section-title { color:var(--color-ink); }
+.admin-cfg-section > summary::after {
+  content:"＋"; float:right; font-family:var(--font-mono); font-size:13px; color:var(--color-ink-soft);
+}
+.admin-cfg-section[open] > summary::after { content:"－"; }
+.admin-cfg-section:target { border-color:var(--accent); }
+.admin-cfg-section:target > summary .admin-section-title { color:var(--accent); }

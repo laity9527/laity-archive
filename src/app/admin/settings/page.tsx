@@ -117,20 +117,6 @@ function ConfigField({
   );
 }
 
-function SectionTitle({
-  children,
-  id,
-}: {
-  children: React.ReactNode;
-  id?: string;
-}) {
-  return (
-    <h2 id={id} className="admin-section-title">
-      {children}
-    </h2>
-  );
-}
-
 const JUMP_LINKS = [
   { href: "#appearance", label: "外观与导航" },
   { href: "#settings-brand", label: "站点标识" },
@@ -177,6 +163,8 @@ export default async function AdminSettingsPage({
       ? `请检查${FIELD_LABELS[field]}（不能为空、不能超长、格式需正确）。`
       : undefined;
   const invalidName = errorCode === "VAL_001" && errorField === "name";
+  // 站点配置有字段错误时，五个分区默认展开，避免错误提示被折叠藏起来
+  const hasSiteError = errorCode === "VAL_001";
 
   const integrations = [
     {
@@ -266,8 +254,8 @@ export default async function AdminSettingsPage({
             </button>
           </div>
 
-          <section id="settings-brand" className="ui-panel mb-6 scroll-mt-6 p-5">
-            <SectionTitle id="settings-brand-title">站点标识</SectionTitle>
+          <details id="settings-brand" className="admin-cfg-section" open={hasSiteError || undefined}>
+            <summary className="admin-cfg-section__summary"><span className="admin-section-title">站点标识</span></summary>
             <p className="mt-3 max-w-[64ch] font-sans text-xs leading-relaxed text-ink-soft">
               决定浏览器标题、搜索结果描述、社交分享卡片与页脚品牌，保存后立即在前台生效，无需改环境变量。
             </p>
@@ -295,10 +283,10 @@ export default async function AdminSettingsPage({
                 hint="导航栏与页脚的短字标，建议全大写短词。"
               />
             </div>
-          </section>
+          </details>
 
-          <section id="settings-hero" className="ui-panel mb-6 scroll-mt-6 p-5">
-            <SectionTitle>首屏文案</SectionTitle>
+          <details id="settings-hero" className="admin-cfg-section" open={hasSiteError || undefined}>
+            <summary className="admin-cfg-section__summary"><span className="admin-section-title">首屏文案</span></summary>
             <div className="ui-form-grid mt-5 max-w-[680px]">
               <ConfigField
                 name="heroTitle"
@@ -314,10 +302,10 @@ export default async function AdminSettingsPage({
                 error={siteError("heroSubtitle")}
               />
             </div>
-          </section>
+          </details>
 
-          <section id="settings-contact" className="ui-panel mb-6 scroll-mt-6 p-5">
-            <SectionTitle>联系与合规</SectionTitle>
+          <details id="settings-contact" className="admin-cfg-section" open={hasSiteError || undefined}>
+            <summary className="admin-cfg-section__summary"><span className="admin-section-title">联系与合规</span></summary>
             <p className="mt-3 max-w-[64ch] font-sans text-xs leading-relaxed text-ink-soft">
               留空即不渲染对应内容。本站不写占位邮箱，也不虚构备案号。
             </p>
@@ -342,10 +330,10 @@ export default async function AdminSettingsPage({
                 error={siteError("policeIcp")}
               />
             </div>
-          </section>
+          </details>
 
-          <section id="settings-profile" className="ui-panel mb-6 scroll-mt-6 p-5">
-            <SectionTitle>个人资料</SectionTitle>
+          <details id="settings-profile" className="admin-cfg-section" open={hasSiteError || undefined}>
+            <summary className="admin-cfg-section__summary"><span className="admin-section-title">个人资料</span></summary>
             <div className="ui-form-grid mt-5 max-w-[680px]">
               <ConfigField
                 name="authorName"
@@ -374,10 +362,10 @@ export default async function AdminSettingsPage({
                 error={siteError("authorLocation")}
               />
             </div>
-          </section>
+          </details>
 
-          <section id="settings-social" className="ui-panel scroll-mt-6 p-5">
-            <SectionTitle>GitHub 与社交</SectionTitle>
+          <details id="settings-social" className="admin-cfg-section" open={hasSiteError || undefined}>
+            <summary className="admin-cfg-section__summary"><span className="admin-section-title">GitHub 与社交</span></summary>
             <p className="mt-3 max-w-[64ch] font-sans text-xs leading-relaxed text-ink-soft">
               只接受 https://github.com/ 开头的公开地址；不收第三方短链，避免把不可核对的链接写进前台。
             </p>
@@ -397,7 +385,7 @@ export default async function AdminSettingsPage({
                 hint="本站源码仓库；留空时关于页不显示仓库入口。"
               />
             </div>
-          </section>
+          </details>
           </form>
         </div>
 
