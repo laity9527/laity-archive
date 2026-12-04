@@ -1,0 +1,142 @@
+/**
+ * 文件：src/lib/admin-pages.ts
+ * 描述：后台页面索引：导航分组、面包屑与 ⌘K 命令面板共用的唯一数据源。
+ *       纯数据 + 纯函数，无 React/副作用，服务端与客户端均可导入。
+ * 作者：张磊
+ * 创建日期：2026-12-04
+ * 修改记录：
+ * - 2026-12-04: 初始创建——把 AdminNav 的分组定义提升为共享源，供面包屑与命令面板复用；
+ *               路由、权限与鉴权逻辑未动。
+ */
+
+export type AdminNavItem = {
+  href: string;
+  label: string;
+  exact: boolean;
+  permission?: string;
+  keywords?: string;
+};
+
+export type AdminNavGroup = {
+  id: string;
+  label: string;
+  items: readonly AdminNavItem[];
+};
+
+export const ADMIN_GROUPS: readonly AdminNavGroup[] = [
+  {
+    id: "workbench",
+    label: "工作台",
+    items: [{ href: "/admin", label: "总览", exact: true, keywords: "概览 首页 dashboard" }],
+  },
+  {
+    id: "content",
+    label: "内容管理",
+    items: [
+      { href: "/admin/logs", label: "实践", exact: false, keywords: "工程实践 日志 复盘 lessons" },
+      { href: "/admin/projects", label: "项目", exact: false, keywords: "作品 档案 projects" },
+      { href: "/admin/series", label: "系列", exact: false, keywords: "合集 series" },
+      { href: "/admin/topics", label: "主题", exact: false, keywords: "标签 topics tags" },
+    ],
+  },
+  {
+    id: "operation",
+    label: "运营",
+    items: [
+      { href: "/admin/leads", label: "联系线索", exact: false, keywords: "留言 咨询 leads" },
+      { href: "/admin/services", label: "服务", exact: false, keywords: "服务项 services" },
+      { href: "/admin/faqs", label: "常见问题", exact: false, keywords: "FAQ 问答 faqs" },
+      { href: "/admin/media", label: "媒体库", exact: false, keywords: "图片 附件 上传 media" },
+    ],
+  },
+  {
+    id: "insight",
+    label: "洞察",
+    items: [
+      { href: "/admin/stats", label: "统计", exact: false, keywords: "数据 看板 dashboard" },
+      { href: "/admin/audit", label: "审计", exact: false, keywords: "操作记录 日志 audit" },
+    ],
+  },
+  {
+    id: "system",
+    label: "账户与系统",
+    items: [
+      { href: "/admin/accounts", label: "账号与权限", exact: false, permission: "users:manage", keywords: "用户 权限 roles" },
+      { href: "/admin/account", label: "账号设置", exact: false, keywords: "个人资料 密码 github 绑定" },
+      { href: "/admin/ai-settings", label: "AI 模型接口", exact: false, permission: "settings:write", keywords: "密钥 端点 模型 api key" },
+      { href: "/admin/settings", label: "外观与设置", exact: false, permission: "settings:write", keywords: "外观 主题 菜单 站点" },
+      { href: "/admin/health", label: "运行状态", exact: false, keywords: "健康检查 系统 数据库 监控" },
+    ],
+  },
+] as const;
+
+/** 命令面板的快捷操作：常见的高频动作，与导航项同列展示 */
+export const ADMIN_QUICK_ACTIONS: readonly AdminNavItem[] = [
+  { href: "/admin/logs/new", label: "新建实践", exact: true, keywords: "写 发布 create" },
+  { href: "/admin/logs/import", label: "导入 Markdown", exact: true, keywords: "批量 导入 import" },
+  { href: "/admin", label: "查看前台", exact: true, keywords: "站点 首页" },
+] as const;
+
+export type AdminCrumb = { label: string; href?: string };
+
+/** 动态子路由的可读名称：键为去掉首段后的路径模式 */
+const SUBROUTE_LABELS: Record<string, string> = {
+  new: "新建",
+  import: "导入",
+  edit: "编辑",
+  history: "版本历史",
+  preview: "预览",
+  snapshot: "存证快照",
+};
+
+function isActive(pathname: string, href: string, exact: boolean) {
+  if (exact) return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * 由路径推导面包屑：工作台 / 分组 / 页面 / 子动作。
+ * 动态 id 段只展示动作名，不暴露 id；未匹配到导航项时回退到「后台」。
+ */
+export function buildBreadcrumb(pathname: string): AdminCrumb[] {
+  const crumbs: AdminCrumb[] = [{ label: "工作台", href: "/admin" }];
+
+  for (const group of ADMIN_GROUPS) {
+    const item = group.items.find((entry) =>
+      isActive(pathname, entry.href, entry.exact),
+    );
+    if (!item) continue;
+
+    if (group.id !== "workbench") {
+      crumbs.push({ label: group.label });
+    }
+    crumbs.push({
+      label: item.label,
+      href: pathname === item.href ? undefined : item.href,
+    });
+
+    // 解析页面之下的子路径：如 /admin/logs/123/edit → 编辑
+    const rest = pathname.slice(item.href.length).replace(/^\//, "");
+    if (rest) {
+      const segments = rest.split("/");
+      const last = segments[segments.length - 1];
+      const label = SUBROUTE_LABELS[last] ?? (segments.length === 1 ? "详情" : "详情");
+      crumbs.push({ label });
+    }
+    return crumbs;
+  }
+
+  return crumbs;
+}
+
+/** 命令面板检索：按 label 与 keywords 匹配，分组名也算命中 */
+export function searchAdminPages(query: string): AdminNavItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+
+  const all = [...ADMIN_GROUPS.flatMap((group) => group.items), ...ADMIN_QUICK_ACTIONS];
+  return all.filter((item) => {
+    const haystack = `${item.label} ${item.keywords ?? ""} ${item.href}`.toLowerCase();
+    return haystack.includes(q);
+  });
+}

@@ -20,14 +20,17 @@
  * - 2026-11-20: a11y 二期 L4：main 容器加 tabIndex={-1}，供 Toast 关闭后程序化交还焦点
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——加控制台顶栏与快捷入口，内容区改面板化底色；
  *               会话判定、跳转链接与 Toast 逻辑未动。
+ * - 2026-12-04: V16 顶栏专业化——内联顶栏抽为 AdminTopbar（面包屑/搜索/主题/账户四区），
+ *               挂载后台 ⌘K 命令面板；会话判定、跳转链接与 Toast 逻辑未动。
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { AdminTopbar } from "@/components/admin/AdminTopbar";
+import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
 import { Toast } from "@/components/admin/Toast";
 
 // 后台读会话与数据库，导航进来必然阻塞。instant = false 只用于退出即时导航校验；
@@ -59,18 +62,7 @@ export default async function AdminLayout({
     <div className="min-h-screen bg-surface md:flex">
       <AdminNav userName={userName} permissions={session.permissions} />
       <div className="min-w-0 flex-1">
-        <div className="admin-topbar">
-          <div className="flex items-baseline gap-3">
-            <span className="ui-kicker">CONSOLE</span>
-            <span className="font-serif text-lg font-medium text-ink">档案工作台</span>
-            <span className="hidden font-sans text-xs text-ink-soft sm:inline">
-              · {userName}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/" className="ui-btn ui-btn--quiet">查看前台 ↗</Link>
-          </div>
-        </div>
+        <AdminTopbar userName={userName} />
         <main
           id="main"
           tabIndex={-1}
@@ -79,6 +71,7 @@ export default async function AdminLayout({
           {children}
         </main>
       </div>
+      <AdminCommandPalette />
       <Suspense fallback={null}>
         <Toast />
       </Suspense>

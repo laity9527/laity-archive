@@ -441,6 +441,12 @@ const BANDS = [
       // Phase C 后台侧栏：深墨导航外壳，与 admin/layout 同属后台壳层；调用方布局已在 ③，
       // 登记 ③ 不动 ①+② 零余量防线（2026-11-13）
       "src/components/admin/AdminNav.tsx",
+      // V16 后台外壳专业化（2026-12-04）：页面索引（面包屑/命令面板共用）、⌘K 面板、
+      // 顶栏组件与独立外壳样式，均属后台排版层，登记 ③ 不占 globals.css 后窗口
+      "src/lib/admin-pages.ts",
+      "src/components/admin/AdminCommandPalette.tsx",
+      "src/components/admin/AdminTopbar.tsx",
+      "src/app/admin-ui.css",
       "src/app/admin/log-actions.ts",
       "src/app/admin/sync-actions.ts",
       // export/route 是 F25 全站数据导出路由处理器（会话校验→查库→组装→JSON 下载响应），
@@ -484,6 +490,12 @@ const BANDS = [
       "src/components/admin/AdminHelp.tsx",
       // 统一页面头（2026-12-04）：纯展示 server 组件，调用方各后台页同段；登记 ③ 不动可见窗口
       "src/components/admin/AdminPageHeader.tsx",
+      // V15 后台扩展（2026-12-04）：AI 接口配置 DAL/动作/页面 + 运行状态页，
+      // 均属后台配置与运维排版层，调用方在 ③/④；登记折走段，不动前后窗口
+      "src/lib/ai-settings.ts",
+      "src/app/admin/ai-settings-actions.ts",
+      "src/app/admin/ai-settings/page.tsx",
+      "src/app/admin/health/page.tsx",
       // 项目详情页让位给后窗口的站点外壳：项目列表页仍在 ④ 段，功能面不缺
       // V2.0 Step 3 阶段一：路由迁至 /u/[handle]/projects/[slug]，收录路径随目录迁移
       "src/app/u/[handle]/projects/[slug]/page.tsx",

@@ -59,8 +59,12 @@ export class AiError extends Error {
  * 调用大模型生成草稿正文文本。成功时返回 choices[0].message.content（模型输出的原始文本，
  * 含可能的 JSON 包裹，交由 parseAiResponse 解析）；失败时抛 AiError，不静默降级。
  */
-export async function generateAiDraft(prompt: string): Promise<string> {
-  const config = resolveAiConfig();
+export async function generateAiDraft(
+  prompt: string,
+  override?: AiConfig,
+): Promise<string> {
+  // V15：后台配置优先（由 action 从 DB 读出传入），未传时仍走原环境变量口径，兼容既有调用与测试
+  const config = override ?? resolveAiConfig();
 
   let response: Response;
 

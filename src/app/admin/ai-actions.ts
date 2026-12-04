@@ -15,7 +15,8 @@
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { recordAudit } from "@/lib/audit";
-import { AiError, generateAiDraft, resolveAiConfig } from "@/lib/ai-client";
+import { AiError, generateAiDraft } from "@/lib/ai-client";
+import { getEffectiveAiConfig } from "@/lib/ai-settings";
 import { AI_MAX_COMMITS, buildContextPrompt, buildPrompt, extractCommits, parseAiResponse } from "@/lib/ai-prompt";
 
 export type AiDraftActionResult =
@@ -75,8 +76,16 @@ export async function generateAiDraftAction(formData: FormData): Promise<AiDraft
       ? buildPrompt(commits, repoNameFromTitle(title))
       : buildContextPrompt({ title, beforeContent, afterContent });
 
+  // V15：后台可配的 AI 接口（DB 优先、环境变量回落）；无库/无配置时 apiKey 为空，
+  // generateAiDraft 的 Bearer 会带空值并被上游拒绝——沿用既有 config 分支降级，不阻塞保存
+  const aiConfig = await getEffectiveAiConfig();
+
   try {
-    const raw = await generateAiDraft(prompt);
+    const raw = await generateAiDraft(prompt, {
+      apiKey: aiConfig.apiKey,
+      baseUrl: aiConfig.baseUrl,
+      modelName: aiConfig.modelName,
+    });
     const draft = parseAiResponse(raw);
 
     // 失败不重试：调用方（编辑器）降级为横幅提示，正文保持现状
@@ -93,7 +102,7 @@ export async function generateAiDraftAction(formData: FormData): Promise<AiDraft
         targetType: "log",
         targetId: logId,
         meta: {
-          model: resolveAiConfig().modelName,
+          model: aiConfig.modelName,
           durationMs: Date.now() - startedAt,
         },
       });

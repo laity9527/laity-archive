@@ -35,6 +35,8 @@
 //               TraceRevision 外键 onDelete: Restrict、@@unique([traceId, version])、version 收紧 NOT NULL；
 //               防篡改触发器 SQL 只注释文档化不执行；20 条版本裁剪逻辑移除（publish.ts 同批改造）。
 //               存量 version 回填由 prisma/migrate-to-v5.ts 在迁移部署前完成（本地库 revision 为 0）。
+// - 2026-12-04: V15 后台扩展——SiteConfig 补 aiApiKey/aiBaseUrl/aiModelName 三列（可空，密文存 key），
+//               AI 接口改后台可配；迁移由本人本地执行 npx prisma migrate dev --name add_ai_settings
 // - 2026-11-18: V5 Phase 2 线索与媒体资产接入：Media 补 originalName/traceId(SetNull)/isEvidence/hash/
 //               deletedAt，url 对齐 ossUrl；Service/Faq 字段对齐任务口径（title/summary/body/sort/enabled/deletedAt）；
 //               TraceRevision 增 mediaHashes（发布时附属媒体哈希清单，正文哈希不变）。迁移：v5_phase2_lead_media
@@ -439,5 +441,10 @@ model SiteConfig {
   // 用 TEXT 存序列化 JSON 而非 Json 列：解析与校验集中在 site-config-data.ts 纯函数，
   // 测试无需 Prisma 运行时；留空时前台回落 DEFAULT_APPEARANCE。
   appearance      String?
+  // V15（2026-12-04）：AI 模型接口后台可配——apiKey 为 AES-256-GCM 密文（复用 token-crypto），
+  // 三项皆可空：未配置时回落环境变量，保证存量库与 CI 无库构建不受影响
+  aiApiKey        String?
+  aiBaseUrl       String?
+  aiModelName     String?
   updatedAt       DateTime @updatedAt
 }

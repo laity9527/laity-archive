@@ -19,6 +19,7 @@
  *               强调色以内联 CSS 变量注入 body（仅覆盖 --accent / --color-brown），元数据与鉴权未动
  * - 2026-12-03: V14 配置一致性——暗色主题不再忽略后台强调色；由配置值派生亮一档的可读变体，
  *               浅色仍原值注入，导航/搜索/公告在两套主题下都跟随同一配置项
+ * - 2026-12-04: V16 后台外壳样式拆分为独立 admin-ui.css（③ 折走段登记），避免挤占 globals.css 后窗口。
  */
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
@@ -27,6 +28,7 @@ import { SiteNav } from "@/components/site/SiteNav";
 import { getSiteConfig } from "@/lib/site-config";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
+import "./admin-ui.css";
 
 const inter = Inter({
   subsets: ["latin"],

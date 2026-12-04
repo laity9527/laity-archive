@@ -23,6 +23,9 @@
  * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-02: V10 后台可用性——分组标题改为可折叠按钮；新增「自定义导航」面板，可按习惯隐藏
  *               不需要的入口、一键恢复默认；偏好存 localStorage，仅影响本机入口显示，不改路由与鉴权。
+ * - 2026-12-04: V15 后台扩展——系统组新增「AI 模型接口」（settings:write）与「运行状态」两个入口。
+ * - 2026-12-04: V16 导航瘦身——分组定义提升为共享源 admin-pages.ts，与面包屑/命令面板共用一份；
+ *               新增「⌘K 搜索」入口；「查看前台」快捷项迁到顶栏统一承担。
  */
 "use client";
 
@@ -30,55 +33,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, useState } from "react";
 import { SignOutButton } from "@/components/admin/SignOutButton";
-
-const GROUPS = [
-  {
-    id: "workbench",
-    label: "工作台",
-    items: [{ href: "/admin", label: "总览", exact: true }],
-  },
-  {
-    id: "content",
-    label: "内容管理",
-    items: [
-      { href: "/admin/logs", label: "实践", exact: false },
-      { href: "/admin/projects", label: "项目", exact: false },
-      { href: "/admin/series", label: "系列", exact: false },
-      { href: "/admin/topics", label: "主题", exact: false },
-    ],
-  },
-  {
-    id: "operation",
-    label: "运营",
-    items: [
-      { href: "/admin/leads", label: "联系线索", exact: false },
-      { href: "/admin/services", label: "服务", exact: false },
-      { href: "/admin/faqs", label: "常见问题", exact: false },
-      { href: "/admin/media", label: "媒体库", exact: false },
-    ],
-  },
-  {
-    id: "insight",
-    label: "洞察",
-    items: [
-      { href: "/admin/stats", label: "统计", exact: false },
-      { href: "/admin/audit", label: "审计", exact: false },
-    ],
-  },
-  {
-    id: "system",
-    label: "账户与系统",
-    items: [
-      { href: "/admin/accounts", label: "账号与权限", exact: false, permission: "users:manage" },
-      { href: "/admin/account", label: "账号设置", exact: false },
-      { href: "/admin/settings", label: "外观与设置", exact: false, permission: "settings:write" },
-    ],
-  },
-] as const;
+import { ADMIN_GROUPS as GROUPS } from "@/lib/admin-pages";
 
 const SHORTCUTS = [
   { href: "/admin/logs/new", label: "新建实践" },
-  { href: "/", label: "查看前台" },
 ] as const;
 
 const STORAGE_KEY = "laity.admin-nav-prefs.v1";
@@ -238,12 +196,23 @@ export function AdminNav({
             <span>快捷操作</span>
             <span aria-hidden="true">{prefs.collapsed.includes("shortcuts") ? "▸" : "▾"}</span>
           </button>
-          {!prefs.collapsed.includes("shortcuts") &&
-            SHORTCUTS.filter((item) => !prefs.hidden.includes(item.href)).map((item) => (
-              <Link key={item.href} href={item.href} className="admin-nav-item shrink-0">
-                <span className="whitespace-nowrap">{item.label}</span>
-              </Link>
-            ))}
+          {!prefs.collapsed.includes("shortcuts") && (
+            <>
+              <button
+                type="button"
+                className="admin-nav-item admin-nav-search shrink-0"
+                onClick={() => window.dispatchEvent(new Event("laity:open-command-palette"))}
+              >
+                <span className="whitespace-nowrap">搜索功能</span>
+                <kbd aria-hidden className="ml-auto font-mono text-[10px] opacity-60">⌘K</kbd>
+              </button>
+              {SHORTCUTS.filter((item) => !prefs.hidden.includes(item.href)).map((item) => (
+                <Link key={item.href} href={item.href} className="admin-nav-item shrink-0">
+                  <span className="whitespace-nowrap">{item.label}</span>
+                </Link>
+              ))}
+            </>
+          )}
         </div>
       </nav>
 
