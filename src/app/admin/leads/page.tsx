@@ -7,6 +7,7 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1.3）。软删除只翻 deletedAt，列表照常可见并带「已删除」标记
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上线索名，满足 Label in Name）
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+  * - 2026-12-04: 页面头接入统一组件并补说明；筛选/分页/行内动作与取数逻辑未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { listLeads, type LeadStatusFilter } from "@/lib/lead-admin";
 import { closeLeadAction, deleteLeadAction } from "@/lib/lead-actions";
 
 import { AdminHelp } from "@/components/admin/AdminHelp";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 export const metadata: Metadata = {
   title: "线索",
@@ -86,15 +88,16 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <p className="font-sans text-xs text-ink-soft">线索 · 共 {total} 条</p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">线索</h1>
-        </div>
-        <Link href="/admin" className="border-b border-ink font-sans text-xs text-ink">
-          ← 概览
-        </Link>
-      </div>
+      <AdminPageHeader
+        domain="OPERATION · 运营"
+        title="线索"
+        description={`来自前台联系表单的收件箱，共 ${total} 条；可标记回复、关闭或删除，不对访客公开。`}
+        actions={
+          <Link href="/admin" className="ui-btn ui-btn--quiet">
+            ← 概览
+          </Link>
+        }
+      />
 
       <AdminHelp kind="leads" />
 

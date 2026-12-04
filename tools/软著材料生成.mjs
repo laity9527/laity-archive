@@ -482,6 +482,8 @@ const BANDS = [
       // V10 后台模块说明面板：纯展示 details 卡牌，文案集中在此一处、调用方在各后台页；
       // 与 AdminNav 同属后台交互层，登记 ③（折走段），不动前窗口与 ④ 可见段
       "src/components/admin/AdminHelp.tsx",
+      // 统一页面头（2026-12-04）：纯展示 server 组件，调用方各后台页同段；登记 ③ 不动可见窗口
+      "src/components/admin/AdminPageHeader.tsx",
       // 项目详情页让位给后窗口的站点外壳：项目列表页仍在 ④ 段，功能面不缺
       // V2.0 Step 3 阶段一：路由迁至 /u/[handle]/projects/[slug]，收录路径随目录迁移
       "src/app/u/[handle]/projects/[slug]/page.tsx",

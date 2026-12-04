@@ -25,6 +25,8 @@
  *               取数、同步/导出动作与全部回执语义未动。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-02: V12 模块导览旧术语清理为「实践大厅」，网格改三列均衡排布。
+ * - 2026-12-04: 页面头接入统一 AdminPageHeader（域徽标/标题/说明/主动作四段），字号收敛到 text-3xl；
+ *               取数、计数、发布节奏与数据工具逻辑未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -32,6 +34,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { syncGithubAction } from "@/app/admin/sync-actions";
 import { requireAdminSession } from "@/auth";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { errorTextOf } from "@/lib/error-text";
 import { pickParam } from "@/lib/forms";
@@ -101,20 +104,16 @@ export default async function AdminHomePage({
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-5">
-        <div>
-          <p className="ui-kicker">OVERVIEW · 控制台</p>
-          <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink">
-            概览
-          </h1>
-          <p className="mt-2 font-sans text-xs text-ink-soft">
-            档案库当前状态与需要处理的工作，都收在这一页。
-          </p>
-        </div>
-        <Link href="/admin/logs/new" className="ui-btn ui-btn--primary">
-          新建实践
-        </Link>
-      </header>
+      <AdminPageHeader
+        domain="OVERVIEW · 控制台"
+        title="概览"
+        description="档案库当前状态与需要处理的工作，都收在这一页。"
+        actions={
+          <Link href="/admin/logs/new" className="ui-btn ui-btn--primary">
+            新建实践
+          </Link>
+        }
+      />
 
       {deleted && (
         <p role="alert" className="ui-alert mt-6">

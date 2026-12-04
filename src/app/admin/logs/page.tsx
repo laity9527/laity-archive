@@ -16,15 +16,20 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               窄屏横向滚动；批量勾选仍通过 form="bulk-form" 关联，不动批量下架语义
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+  * - 2026-12-04: 页面头接入统一组件并补说明；按钮收敛到 ui-btn 主次层级；批量下架与行内下架加原生确认；
+  *               状态改文字胶囊；分页补范围与总数。筛选参数、Server Action 与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { pickParam } from "@/lib/forms";
 import {
   getAdminLogList,
+  LOG_PAGE_SIZE,
   type AdminLogStatus,
 } from "@/lib/logs";
 import { listProjectOptions } from "@/lib/projects";
@@ -138,28 +143,21 @@ export default async function AdminLogsPage({
 
   return (
     <>
-      <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-5">
-        <div>
-          <p className="font-mono text-[9px] tracking-[0.18em] text-ink-soft">
-            ARCHIVE LOGS
-          </p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">实践</h1>
-        </div>
-        <span className="flex flex-wrap items-baseline gap-3">
-          <Link
-            href="/admin/logs/import"
-            className="border border-hairline px-4 py-2 font-sans text-xs text-ink hover:border-ink"
-          >
-            导入
-          </Link>
-          <Link
-            href="/admin/logs/new"
-            className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper"
-          >
-            新建实践
-          </Link>
-        </span>
-      </header>
+      <AdminPageHeader
+        domain="CONTENT · 内容管理"
+        title="实践"
+        description="检索、编辑与发布工程实践；草稿对外不可见，发布后前台立即可见。"
+        actions={
+          <>
+            <Link href="/admin/logs/import" className="ui-btn ui-btn--quiet">
+              导入
+            </Link>
+            <Link href="/admin/logs/new" className="ui-btn ui-btn--primary">
+              新建实践
+            </Link>
+          </>
+        }
+      />
 
       <p className="mt-4 font-sans text-[11px] text-ink-soft">
         共 {counts.all} 条 · 草稿 {counts.draft} · 已发布 {counts.published}
@@ -295,14 +293,14 @@ export default async function AdminLogsPage({
         action={bulkUnpublishAction}
         className="mt-6 flex flex-wrap items-baseline gap-4 border-b border-hairline pb-4"
       >
-        <button
-          type="submit"
-          className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper"
-        >
-          批量下架选中
-        </button>
-        <span className="font-sans text-[11px] text-ink-soft">
-          勾选左侧方框后提交；删除仍需逐条在编辑页确认
+        <SubmitButton
+          label="批量下架选中"
+          pendingLabel="下架中…"
+          className="ui-btn"
+          confirmMessage="确定下架选中的实践吗？下架后前台将不可见，但正文与版本记录仍保留，可重新发布。"
+        />
+        <span className="font-sans text-xs text-ink-soft">
+          勾选左侧方框后提交；下架不会删除数据，删除仍需逐条在编辑页确认
         </span>
       </form>
 
@@ -355,11 +353,13 @@ export default async function AdminLogsPage({
                       className="h-3.5 w-3.5 accent-ink"
                     />
                   </td>
-                  <td
-                    aria-hidden
-                    className="py-3 pr-2 font-mono text-[10px] text-ink"
-                  >
-                    {log.isPublished ? "●" : "○"}
+                  <td className="py-3 pr-2">
+                    <span className="ui-chip whitespace-nowrap text-[11px]">
+                      <span aria-hidden className="font-mono">
+                        {log.isPublished ? "●" : "○"}
+                      </span>
+                      {log.isPublished ? "已发布" : "草稿"}
+                    </span>
                   </td>
 
                   <td className="py-3 pr-6">
@@ -377,13 +377,8 @@ export default async function AdminLogsPage({
                     </p>
                   </td>
 
-                  <td className="whitespace-nowrap py-3 pr-6 text-[11px] text-ink-soft">
-                    <span className="font-sans">
-                      {log.isPublished ? "已发布" : "草稿"} ·{" "}
-                    </span>
-                    <span className="font-mono">
-                      {log.updatedAt.toISOString().slice(0, 10)}
-                    </span>
+                  <td className="whitespace-nowrap py-3 pr-6 font-mono text-xs text-ink-soft">
+                    {log.updatedAt.toISOString().slice(0, 10)}
                   </td>
 
                   <td className="py-3 text-right">
@@ -396,12 +391,21 @@ export default async function AdminLogsPage({
                         }
                       >
                         <input type="hidden" name="id" value={log.id} />
-                        <button
-                          type="submit"
-                          className="border-b border-ink text-ink"
-                        >
-                          {log.isPublished ? "下架" : "发布"}
-                        </button>
+                        {log.isPublished ? (
+                          <SubmitButton
+                            label="下架"
+                            pendingLabel="下架中…"
+                            className="border-b border-ink text-ink"
+                            confirmMessage={`确定下架「${log.title}」吗？下架后前台将不可见，数据仍保留，可重新发布。`}
+                          />
+                        ) : (
+                          <button
+                            type="submit"
+                            className="border-b border-ink text-ink"
+                          >
+                            发布
+                          </button>
+                        )}
                       </form>
                       <Link
                         href={`/admin/logs/${log.id}/edit`}
@@ -433,15 +437,16 @@ export default async function AdminLogsPage({
       )}
 
       {items.length > 0 && (
-        <div className="mt-8 flex flex-wrap items-baseline justify-between gap-3 border-t border-hairline pt-4 font-sans text-[11px] text-ink-soft">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4 font-sans text-xs text-ink-soft">
           <span>
-            {hasFilter ? "筛选后 " : ""}第 {page} / {pageCount} 页 · 共 {total} 条
+            {hasFilter ? "筛选后 · " : ""}显示第 {(page - 1) * LOG_PAGE_SIZE + 1}–
+            {Math.min(page * LOG_PAGE_SIZE, total)} 条，共 {total} 条 · 第 {page} / {pageCount} 页
           </span>
-          <span className="flex items-baseline gap-4">
+          <span className="flex flex-wrap items-center gap-2">
             {page > 1 && (
               <Link
                 href={listHref({ status, q, project, sort, page: page - 1 })}
-                className="border-b border-ink text-ink"
+                className="ui-btn ui-btn--quiet"
               >
                 ← 上一页
               </Link>
@@ -449,7 +454,7 @@ export default async function AdminLogsPage({
             {page < pageCount && (
               <Link
                 href={listHref({ status, q, project, sort, page: page + 1 })}
-                className="border-b border-ink text-ink"
+                className="ui-btn ui-btn--quiet"
               >
                 下一页 →
               </Link>

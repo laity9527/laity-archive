@@ -26,12 +26,14 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               三处横幅与保存/取消按钮的中文从 Mono 改回 Inter；表单逻辑一字未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+  * - 2026-12-04: 页面头接入统一组件并补说明，新建按钮收敛到 ui-btn--primary；表单与取数逻辑未动。
 */
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { deleteProjectAction, saveProjectAction } from "@/app/admin/project-actions";
 import { requireAdminSession } from "@/auth";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { errorCodeChip, errorTextOf } from "@/lib/error-text";
 import { LIMITS, REPO_URL_SOURCE, SLUG_SOURCE, pickParam } from "@/lib/forms";
@@ -152,24 +154,16 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
 
   return (
     <>
-      <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-5">
-        <div>
-          <p className="font-mono text-[9px] tracking-[0.18em] text-ink-soft">
-            PROJECTS
-          </p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">项目</h1>
-        </div>
-        <a
-          href="#project-form"
-          className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper"
-        >
-          新建项目
-        </a>
-      </header>
-
-      <p className="mt-3 font-sans text-[11px] text-ink-soft">
-        共 {projects.length} 个项目 · {totalLogs} 条实践（含草稿）
-      </p>
+      <AdminPageHeader
+        domain="CONTENT · 内容管理"
+        title="项目"
+        description={`按项目聚合作品档案，前台出现在项目页、首页精选与归档索引；当前共 ${projects.length} 个项目、${totalLogs} 条实践（含草稿）。`}
+        actions={
+          <a href="#project-form" className="ui-btn ui-btn--primary">
+            新建项目
+          </a>
+        }
+      />
 
       {errorText && (
         <p

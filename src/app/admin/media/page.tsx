@@ -14,6 +14,7 @@
  * - 2026-11-20: a11y 二期 L3：证据/确认两个复选框补 aria-label（带上文件名，满足 Label in Name）
  * - 2026-11-24: 权限收口 P2：媒体列表传入 session.userId，traceId 筛选与所有权条件叠加
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+  * - 2026-12-04: 页面头接入统一组件并补说明；上传/筛选/绑定/删除逻辑未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -33,6 +34,7 @@ import {
 } from "@/lib/media-actions";
 
 import { AdminHelp } from "@/components/admin/AdminHelp";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 export const metadata: Metadata = {
   title: "媒体库",
@@ -89,15 +91,16 @@ export default async function AdminMediaPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <p className="font-sans text-xs text-ink-soft">媒体库 · 共 {media.total} 条</p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">媒体库</h1>
-        </div>
-        <Link href="/admin" className="border-b border-ink font-sans text-xs text-ink">
-          ← 概览
-        </Link>
-      </div>
+      <AdminPageHeader
+        domain="OPERATION · 运营"
+        title="媒体库"
+        description={`上传的证据与配图统一在此管理，共 ${media.total} 条；可绑定实践、标记证据或移入回收站。`}
+        actions={
+          <Link href="/admin" className="ui-btn ui-btn--quiet">
+            ← 概览
+          </Link>
+        }
+      />
 
       <AdminHelp kind="media" />
 
