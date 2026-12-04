@@ -248,7 +248,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                         label="删除"
                         pendingLabel="删除中…"
                         confirmMessage="确认要彻底删除吗？此操作不可恢复。"
-                        className="border-b border-ink text-ink disabled:text-ink-soft"
+                        className="ui-danger disabled:text-ink-soft"
                       />
                     </form>
                   </span>

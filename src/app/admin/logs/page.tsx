@@ -383,7 +383,7 @@ export default async function AdminLogsPage({
                           <SubmitButton
                             label="下架"
                             pendingLabel="下架中…"
-                            className="border-b border-ink text-ink"
+                            className="ui-danger"
                             confirmMessage={`确定下架「${log.title}」吗？下架后前台将不可见，数据仍保留，可重新发布。`}
                           />
                         ) : (

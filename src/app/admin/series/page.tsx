@@ -143,7 +143,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
                   />
                   确认
                 </label>
-                <button type="submit" className="border-b border-ink text-ink">删除</button>
+                <button type="submit" className="ui-danger">删除</button>
               </form>
             </li>
           ))}

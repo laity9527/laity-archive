@@ -191,7 +191,7 @@ export default async function AdminAccountsPage({ searchParams }: Props) {
                     <label className="flex items-center gap-1 font-sans text-xs text-ink-soft">
                       <input type="checkbox" name="confirmDelete" value="1" required /> 确认删除
                     </label>
-                    <button type="submit" className="ui-btn">删除</button>
+                    <button type="submit" className="ui-btn ui-btn--danger">删除</button>
                   </form>
                 </div>
               </details>
