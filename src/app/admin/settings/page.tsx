@@ -18,6 +18,7 @@
  *               (AppearanceEditor)：分组表单可增删/排序/显隐/改名/配色，JSON 作为高级模式保留；
  *               仍提交同一 appearanceJson 字段，action 与校验契约一字未动。
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，双表单与保存动作未动。
+ * - 2026-12-08: T11 拒绝事件写审计——权限拒绝分支在 redirect 前写一条 permission.denied；判据与跳转未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -34,6 +35,7 @@ import {
 import { db } from "@/lib/db";
 import { pickParam } from "@/lib/forms";
 import { hasPermission } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { getSiteConfig } from "@/lib/site-config";
 import {
   FIELD_LABELS,
@@ -143,6 +145,7 @@ export default async function AdminSettingsPage({
     redirect("/login?callbackUrl=%2Fadmin%2Fsettings");
   }
   if (!hasPermission(session.role, "settings:write")) {
+    await recordPermissionDenial(session, "settings:write", "page", "/admin/settings");
     redirect("/admin?denied=1");
   }
 

@@ -39,6 +39,8 @@
  *               活跃使用可无限续期。换 NEXTAUTH_SECRET 仍是即时吊销手段。准入判据未动。
  * - 2026-12-08: V24 权限收口——requireAdminSession 增可选 permission 参数，判据仍取 hasPermission；
  *               无权限统一跳 /admin?denied=1；未传参的只读页面与登录判定行为完全不变。
+ * - 2026-12-08: T11 拒绝事件写审计——统一入口的权限拒绝分支在 redirect 前写一条 permission.denied；
+ *               判据、跳转地址与未授权返回 null 的行为均未动。
  */
 import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
@@ -59,6 +61,7 @@ import {
   recordLoginFailure,
 } from "@/lib/login-throttle";
 import { hasPermission, normalizeRole, permissionsForRole, type Permission } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { verifyPassword } from "@/lib/password";
 import { encryptToken } from "@/lib/token-crypto";
 
@@ -397,6 +400,7 @@ export async function requireAdminSession(
   // 权限门禁与会话判定同源：传 permission 时无权限直接跳 denied，
   // 调用方无需各自写 if (!hasPermission(...))，杜绝"页面挡住、动作没挡"的断层。
   if (permission && !hasPermission(consoleSession.role, permission)) {
+    await recordPermissionDenial(consoleSession, permission, "session");
     redirect("/admin?denied=1");
   }
 

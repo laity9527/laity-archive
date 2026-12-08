@@ -380,6 +380,9 @@ const BANDS = [
       // audit（2026-11-17 V4 P3）：审计写入/读取与动作标签；写入失败只打日志，
       // 不阻塞主动作；调用方动作层与审计页都在 ③
       "src/lib/audit.ts",
+      // permission-audit（2026-12-08 T11）：越权拒绝事件的审计 payload 纯函数 + 尽力写库；
+      // 与 audit.ts 同族（调用方是 auth.ts 与后台动作/接口层），登记 ③ 不动 ①+② 防线
+      "src/lib/permission-audit.ts",
       // related 是 B2 的前后篇与相关阅读纯函数（同标签优先 → 同项目兜底，排除已展示的前后篇），
       // 与 toc/log-search 同族；调用方 logs.ts 与详情页已在可见载体，登记 ③
       "src/lib/related.ts",

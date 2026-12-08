@@ -7,6 +7,8 @@
  * 创建日期：2026-12-08
  * 修改记录：
  * - 2026-12-08: 初始创建（批次4 统计概览下钻收口）。
+ * - 2026-12-08: T01 统计范围切换——统计页取数入口断言由 loadStats() 改为 loadStats(rangeDays)，
+ *               断言意图（入口仍是 loadStats、未引入写动作）不变。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -58,7 +60,8 @@ test("统计页四个 KPI 都带下钻链接，筛选参数与目标页能力一
 
 test("下钻只读不改取数：概览与统计口径入口保留", () => {
   assert.match(overview, /getAdminOverview\(session\.userId\)/);
-  assert.match(stats, /loadStats\(\)/);
+  // T01 起统计页按范围取数，入口仍是 loadStats（只多一个 rangeDays 实参），未换成别的取数函数
+  assert.match(stats, /loadStats\(rangeDays\)/);
   // 未引入写动作；保留原有未登录 redirect（stats 页既有鉴权），但不新增带筛选参数的重定向
   assert.doesNotMatch(overview, /revalidate/);
   assert.doesNotMatch(stats, /revalidate/);

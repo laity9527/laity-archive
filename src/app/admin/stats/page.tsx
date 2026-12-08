@@ -13,6 +13,8 @@
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
   * - 2026-12-04: 页面头接入统一组件并补说明；四块裸 section 改面板分区，只读聚合口径与 SVG 条形未动。
   * - 2026-12-08: 批次4 收口——四个 KPI 卡加「查看明细」下钻链接（跳对应列表页/带筛选参数）；只读聚合口径未动。
+  * - 2026-12-08: T01 统计范围切换——新增 ?range=7|30|90 切换（URL 参数 + aria-current）、两个时间窗指标的环比、
+  *               每个数字的来源与刷新时间标注；快照类指标标「快照，无环比」。只读聚合口径未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,6 +22,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { loadStats } from "@/lib/stats-admin";
+import { RANGE_DAYS, normalizeRangeDays } from "@/lib/stats-core";
 
 import { AdminHelp } from "@/components/admin/AdminHelp";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -70,12 +73,48 @@ function dictText(dict: Record<string, number>): string {
     .join(" · ");
 }
 
-export default async function AdminStatsPage() {
+/** 环比文案：上一窗口为 0（null）显示 —，正数带 + 号 */
+function deltaText(value: number | null): string {
+  if (value === null) return "—";
+  const rounded = Math.round(value);
+  return `${rounded > 0 ? "+" : ""}${rounded}%`;
+}
+
+/** 每个数字的来源与刷新时间；快照类指标额外标「快照，无环比」 */
+function SourceNote({
+  source,
+  refreshedAt,
+  snapshot = false,
+}: {
+  source: string;
+  refreshedAt: string;
+  snapshot?: boolean;
+}) {
+  return (
+    <p className="mt-2 font-sans text-xs text-ink-soft">
+      来源：{source} · 刷新：{refreshedAt}
+      {snapshot ? " · 快照，无环比" : ""}
+    </p>
+  );
+}
+
+type StatsPageProps = {
+  searchParams: Promise<{ range?: string | string[] }>;
+};
+
+function pick(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function AdminStatsPage({ searchParams }: StatsPageProps) {
+  const query = await searchParams;
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fstats");
 
-  const stats = await loadStats();
+  const rangeDays = normalizeRangeDays(pick(query.range));
+  const stats = await loadStats(rangeDays);
+  const refreshedAt = `${stats.generatedAt.slice(0, 16).replace("T", " ")} UTC`;
   const statusMax = Math.max(1, ...Object.values(stats.leads.byStatus));
   const mediaMax = Math.max(1, stats.media.total, stats.media.deleted, stats.media.evidence);
   const overturnText =
@@ -98,22 +137,52 @@ export default async function AdminStatsPage() {
 
       <AdminHelp kind="stats" />
 
+      <nav
+        aria-label="统计范围"
+        className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2 border-y border-hairline py-3 font-sans text-xs"
+      >
+        {RANGE_DAYS.map((days) => (
+          <Link
+            key={days}
+            href={`/admin/stats?range=${days}`}
+            aria-current={days === rangeDays ? "true" : undefined}
+            className={
+              days === rangeDays
+                ? "border-b border-ink text-ink"
+                : "border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"
+            }
+          >
+            近 {days} 天
+          </Link>
+        ))}
+        <span className="font-mono text-ink-soft">
+          窗口 {stats.window.start.slice(0, 10)} → {stats.window.end.slice(0, 10)}
+        </span>
+      </nav>
+
       <div className="ui-stat-grid mt-6">
         <div className="ui-stat">
           <p className="ui-stat-label"><Link href="/admin/leads" className="ui-stat-link" aria-label="查看线索总量明细">线索总量 <span aria-hidden>↗</span></Link></p>
           <p className="ui-stat-value">{stats.leads.total}</p>
+          <SourceNote source="Lead 表 count" refreshedAt={refreshedAt} snapshot />
         </div>
         <div className="ui-stat">
           <p className="ui-stat-label"><Link href="/admin/leads?status=NEW" className="ui-stat-link" aria-label="查看待处理线索明细">待处理线索 <span aria-hidden>↗</span></Link></p>
           <p className="ui-stat-value">{stats.leads.new}</p>
+          <SourceNote source="Lead 表 status=NEW count" refreshedAt={refreshedAt} snapshot />
         </div>
         <div className="ui-stat">
           <p className="ui-stat-label"><Link href="/admin/media" className="ui-stat-link" aria-label="查看媒体在库明细">媒体在库 <span aria-hidden>↗</span></Link></p>
           <p className="ui-stat-value">{stats.media.total}</p>
+          <SourceNote source="Media 表 deletedAt 为空 count" refreshedAt={refreshedAt} snapshot />
         </div>
         <div className="ui-stat">
-          <p className="ui-stat-label"><Link href="/admin/logs?status=published" className="ui-stat-link" aria-label="查看近 7 天发布明细">近 7 天发布 <span aria-hidden>↗</span></Link></p>
-          <p className="ui-stat-value">{stats.derived.publishedLast7Days}</p>
+          <p className="ui-stat-label"><Link href="/admin/logs?status=published" className="ui-stat-link" aria-label={`查看近 ${rangeDays} 天发布明细`}>近 {rangeDays} 天发布 <span aria-hidden>↗</span></Link></p>
+          <p className="ui-stat-value">{stats.window.published.current}</p>
+          <p className="mt-1 font-mono text-xs text-ink-soft">
+            环比 {deltaText(stats.window.published.deltaPercent)}（上一窗口 {stats.window.published.previous}）
+          </p>
+          <SourceNote source="Trace 表已发布 + publishedAt 窗口 count" refreshedAt={refreshedAt} />
         </div>
       </div>
 
@@ -126,7 +195,10 @@ export default async function AdminStatsPage() {
         </div>
         <div className="ui-panel-body">
         <p className="font-mono text-sm text-ink">
-          总量 {stats.leads.total} · 待处理 {stats.leads.new} · 近 7 天 {stats.leads.last7Days}
+          总量 {stats.leads.total} · 待处理 {stats.leads.new} · 近 {rangeDays} 天 {stats.window.leads.current}
+        </p>
+        <p className="mt-1 font-mono text-xs text-ink-soft">
+          近 {rangeDays} 天线索环比 {deltaText(stats.window.leads.deltaPercent)}（上一窗口 {stats.window.leads.previous}）
         </p>
         <div className="mt-4 flex flex-col gap-2.5">
           {STATUS_ORDER.map((status) => (
@@ -139,6 +211,7 @@ export default async function AdminStatsPage() {
           ))}
         </div>
         <p className="mt-3 font-sans text-xs text-ink-soft">状态分布：{dictText(stats.leads.byStatus)}</p>
+        <SourceNote source="Lead 表 groupBy status + createdAt 窗口 count" refreshedAt={refreshedAt} />
         </div>
       </section>
 
@@ -153,6 +226,7 @@ export default async function AdminStatsPage() {
         <p className="mt-3 font-sans text-xs text-ink-soft">
           占比以三者的最大值为满条基准；证据媒体为 isEvidence 且未软删。
         </p>
+        <SourceNote source="Media 表 deletedAt / isEvidence count" refreshedAt={refreshedAt} snapshot />
         </div>
       </section>
 
@@ -163,6 +237,7 @@ export default async function AdminStatsPage() {
             服务页 {stats.visits.services.services ?? 0} · FAQ 页 {stats.visits.faq.faq ?? 0}
           </p>
           <p className="mt-2 font-sans text-xs text-ink-soft">内存计数，重启清零。</p>
+          <SourceNote source="进程内计数器快照（非数据库）" refreshedAt={refreshedAt} snapshot />
         </section>
         <section className="ui-panel ui-panel-body">
           <h2 className="ui-panel-title">派生指标</h2>
@@ -173,6 +248,7 @@ export default async function AdminStatsPage() {
           <p className="mt-2 font-sans text-xs text-ink-soft">
             反转率 = 被推翻 / (已验证 + 被推翻)，已发布轨迹口径；「—」表示暂无已裁决轨迹。
           </p>
+          <SourceNote source="Trace / TraceRevision 聚合（固定 7 天与全量口径）" refreshedAt={refreshedAt} snapshot />
         </section>
       </div>
     </>

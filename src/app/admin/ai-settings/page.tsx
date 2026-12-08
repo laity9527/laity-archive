@@ -6,6 +6,7 @@
  * 创建日期：2026-12-04
  * 修改记录：
  * - 2026-12-04: 初始创建（V15 后台扩展），登记折走段 ③。
+ * - 2026-12-08: T11 拒绝事件写审计——权限拒绝分支在 redirect 前写一条 permission.denied；判据与跳转未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { hasPermission } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { getAiSettingsView } from "@/lib/ai-settings";
 import { saveAiSettingsAction, testAiConnectionAction } from "@/app/admin/ai-settings-actions";
 
@@ -36,7 +38,10 @@ export default async function AdminAiSettingsPage({ searchParams }: Props) {
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fai-settings");
-  if (!hasPermission(session.role, "settings:write")) redirect("/admin?denied=1");
+  if (!hasPermission(session.role, "settings:write")) {
+    await recordPermissionDenial(session, "settings:write", "page", "/admin/ai-settings");
+    redirect("/admin?denied=1");
+  }
 
   const rawStatus = pick((await searchParams).status) ?? "";
   const view = await getAiSettingsView();

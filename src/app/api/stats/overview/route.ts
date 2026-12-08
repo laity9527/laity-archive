@@ -9,16 +9,19 @@
  *               内存计数快照），响应 no-store
  * - 2026-11-24: BT-09 为 401 鉴权分支补 Cache-Control: no-store，200 分支保持原样
  * - 2026-11-30: 契约路径由 docs/openapi.yaml 迁移至 docs/contracts/openapi.yaml
+ * - 2026-12-08: T01 统计范围切换——读 ?range=7|30|90（非法回落 7，window.rangeDays 如实回显），
+ *               响应新增 window 块；既有字段与 401 分支未动。
  */
 import { NextResponse } from "next/server";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { errorTextOf } from "@/lib/error-text";
 import { loadStats } from "@/lib/stats-admin";
+import { normalizeRangeDays } from "@/lib/stats-core";
 
 export const instant = false;
 
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
   const session = await requireAdminSession();
 
@@ -29,7 +32,9 @@ export async function GET() {
     );
   }
 
-  const stats = await loadStats();
+  // 非法 range 静默回落 7 天并在 window.rangeDays 如实回显，不返 400 打断现有调用方
+  const rangeDays = normalizeRangeDays(new URL(request.url).searchParams.get("range"));
+  const stats = await loadStats(rangeDays);
 
   return NextResponse.json(
     { ok: true, data: stats },

@@ -11,6 +11,7 @@
  *               记 media.reject 审计；登记失败时清理 OSS 对象，不留无登记的孤儿文件
  * - 2026-11-24: 权限收口 P4：complete 只接受 logs/media/<当前 userId>/... 对象键
  * - 2026-12-08: V24 权限收口——登记需 media:write，无权限 403；内容校验与清理未动。
+ * - 2026-12-08: T11 拒绝事件写审计——403 分支在返回前写一条 permission.denied；状态码与信封未动。
  */
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -18,6 +19,7 @@ import { requireAdminSession } from "@/auth";
 import { createMedia } from "@/lib/media-admin";
 import { errorTextOf } from "@/lib/error-text";
 import { hasPermission } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { isMediaObjectKeyOwnedBy } from "@/lib/object-key";
 import {
   MEDIA_MAX_BYTES,
@@ -60,6 +62,7 @@ export async function POST(request: Request) {
     );
   }
   if (!hasPermission(session.role, "media:write")) {
+    await recordPermissionDenial(session, "media:write", "api", "/api/media/complete");
     return fail("PERM_001", 403);
   }
 

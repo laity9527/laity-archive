@@ -11,12 +11,14 @@
  * - 2026-11-19: 收尾自检：OSS 客户端构造包 try/catch 转 500 信封（此前裸抛）；签发动作记 media.sign 审计
  * - 2026-11-24: 权限收口 P4：对象键改为 logs/media/<userId>/...，绑定签发会话所有权
  * - 2026-12-08: V24 权限收口——签名需 media:write，无权限 403；预检与对象键规则未动。
+ * - 2026-12-08: T11 拒绝事件写审计——403 分支在返回前写一条 permission.denied；状态码与信封未动。
  */
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { errorTextOf } from "@/lib/error-text";
 import { hasPermission } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { buildMediaObjectKey, isObjectKeySafe } from "@/lib/object-key";
 import { MEDIA_MAX_BYTES, isAllowedMediaFile } from "@/lib/media-whitelist";
 import { createOssClient } from "@/lib/oss";
@@ -60,6 +62,7 @@ export async function POST(request: Request) {
     );
   }
   if (!hasPermission(session.role, "media:write")) {
+    await recordPermissionDenial(session, "media:write", "api", "/api/media/sign");
     return fail("PERM_001", 403);
   }
 

@@ -6,6 +6,8 @@
  * 创建日期：2026-12-02
  * 修改记录：
  * - 2026-12-02: V10 账号与权限——新增账号管理动作层，复用统一会话判据与权限纯函数。
+ * - 2026-12-08: T11 拒绝事件写审计——五个写动作的权限拒绝分支在 redirect 前各写一条 permission.denied；
+ *               无会话（session 为 null）时不写，判据与跳转未动。
  */
 "use server";
 
@@ -14,6 +16,7 @@ import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { db } from "@/lib/db";
 import { hasPermission, normalizeRole } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { hashPassword, passwordIssue, verifyPassword } from "@/lib/password";
 
 const HANDLE_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{1,39}$/;
@@ -30,6 +33,9 @@ function back(error: string): never {
 export async function createAccountAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session || !hasPermission(session.role, "users:manage")) {
+    if (session) {
+      await recordPermissionDenial(session, "users:manage", "action", "/admin/accounts");
+    }
     redirect("/admin?denied=1");
   }
 
@@ -71,6 +77,9 @@ export async function createAccountAction(formData: FormData) {
 export async function updateAccountRoleAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session || !hasPermission(session.role, "users:manage")) {
+    if (session) {
+      await recordPermissionDenial(session, "users:manage", "action", "/admin/accounts");
+    }
     redirect("/admin?denied=1");
   }
   const id = text(formData.get("id"), 100);
@@ -88,6 +97,9 @@ export async function updateAccountRoleAction(formData: FormData) {
 export async function setAccountPasswordAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session || !hasPermission(session.role, "users:manage")) {
+    if (session) {
+      await recordPermissionDenial(session, "users:manage", "action", "/admin/accounts");
+    }
     redirect("/admin?denied=1");
   }
   const id = text(formData.get("id"), 100);
@@ -102,6 +114,9 @@ export async function setAccountPasswordAction(formData: FormData) {
 export async function toggleAccountActiveAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session || !hasPermission(session.role, "users:manage")) {
+    if (session) {
+      await recordPermissionDenial(session, "users:manage", "action", "/admin/accounts");
+    }
     redirect("/admin?denied=1");
   }
   const id = text(formData.get("id"), 100);
@@ -118,6 +133,9 @@ export async function toggleAccountActiveAction(formData: FormData) {
 export async function deleteAccountAction(formData: FormData) {
   const session = await requireAdminSession();
   if (!session || !hasPermission(session.role, "users:manage")) {
+    if (session) {
+      await recordPermissionDenial(session, "users:manage", "action", "/admin/accounts");
+    }
     redirect("/admin?denied=1");
   }
   const id = text(formData.get("id"), 100);

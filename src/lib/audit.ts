@@ -8,6 +8,8 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               写失败只 console.error，不把审计故障升级成业务失败；meta 只放非敏感摘要。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+  * - 2026-12-08: T11 拒绝事件写审计——新增 permission.denied 动作标签，审计页筛选器自动出现该动作；
+  *               写入实现仍在 src/lib/permission-audit.ts，本文件只补展示口径。
 */
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -64,4 +66,5 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "series.create": "新建系列",
   "series.update": "更新系列",
   "series.delete": "删除系列",
+  "permission.denied": "越权被拒",
 };

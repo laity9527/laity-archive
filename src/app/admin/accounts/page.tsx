@@ -7,6 +7,7 @@
  * - 2026-12-02: V10 账号与权限——新增管理页，写操作全部走 account-actions 的权限校验。
  * - 2026-12-02: V12 角色改中文标签，账号状态改分组标签，联系方式独立成行便于扫读。
  * - 2026-12-07: V19 视觉一致性——页头接入 AdminPageHeader，保持角色与账号数说明；写操作与权限校验未动。
+ * - 2026-12-08: T11 拒绝事件写审计——权限拒绝分支在 redirect 前写一条 permission.denied；判据与跳转未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { hasPermission, ROLE_LABELS, ROLES, type Role } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { db } from "@/lib/db";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import {
@@ -59,7 +61,10 @@ export default async function AdminAccountsPage({ searchParams }: Props) {
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Faccounts");
-  if (!hasPermission(session.role, "users:manage")) redirect("/admin?denied=1");
+  if (!hasPermission(session.role, "users:manage")) {
+    await recordPermissionDenial(session, "users:manage", "page", "/admin/accounts");
+    redirect("/admin?denied=1");
+  }
 
   const users = await db.user.findMany({
     orderBy: { createdAt: "asc" },

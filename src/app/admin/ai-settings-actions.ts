@@ -6,6 +6,8 @@
  * 创建日期：2026-12-04
  * 修改记录：
  * - 2026-12-04: 初始创建（V15 后台扩展），登记折走段 ③。
+ * - 2026-12-08: T11 拒绝事件写审计——assertSettingsWrite 改异步，拒绝时先写一条 permission.denied 再 redirect；
+ *               两个调用点同步加 await，权限判据与跳转地址未动。
  */
 "use server";
 
@@ -14,6 +16,7 @@ import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
 import { recordAudit } from "@/lib/audit";
 import { hasPermission } from "@/lib/permissions";
+import { recordPermissionDenial } from "@/lib/permission-audit";
 import { saveAiSettings, testAiConnection } from "@/lib/ai-settings";
 
 function text(value: FormDataEntryValue | null, max = 300): string {
@@ -25,15 +28,18 @@ function back(status: string): never {
 }
 
 // 权限校验：各 action 首行仍显式 requireAdminSession（admin-action-guards 门禁），随后调用本函数
-function assertSettingsWrite(role: string, userId: string): string {
-  if (!hasPermission(role, "settings:write")) redirect("/admin?denied=1");
+async function assertSettingsWrite(role: string, userId: string): Promise<string> {
+  if (!hasPermission(role, "settings:write")) {
+    await recordPermissionDenial({ userId, role }, "settings:write", "action", "/admin/ai-settings");
+    redirect("/admin?denied=1");
+  }
   return userId;
 }
 
 export async function saveAiSettingsAction(formData: FormData): Promise<void> {
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fai-settings");
-  const actorId = assertSettingsWrite(session.role, session.userId);
+  const actorId = await assertSettingsWrite(session.role, session.userId);
 
   const apiKey = text(formData.get("apiKey"), 300);
   const baseUrl = text(formData.get("baseUrl"), 200);
@@ -60,7 +66,7 @@ export async function saveAiSettingsAction(formData: FormData): Promise<void> {
 export async function testAiConnectionAction(): Promise<void> {
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fai-settings");
-  const actorId = assertSettingsWrite(session.role, session.userId);
+  const actorId = await assertSettingsWrite(session.role, session.userId);
 
   const result = await testAiConnection();
   await recordAudit({
