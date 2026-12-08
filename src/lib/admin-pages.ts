@@ -11,11 +11,17 @@
  *               跳回后台自身，属自指死路）；导航分组、权限关键词与命令面板过滤逻辑未动。
  * - 2026-12-07: V19 信息架构——「运行状态」由「账户与系统」移入「洞察」组，与统计、审计同属监控类；
  *               路由、权限与关键词未动。
+ * - 2026-12-08: V24 权限收口——审计入口标 audit:read；新建/导入快捷操作标 content:write。
+ *               内容列表保持"全员可读、写动作按权限"，搜索函数支持按会话权限过滤。
+ * - 2026-12-08: 批次2 步骤①——每项补 shortLabel（侧栏 64px 折叠态的两字缩写，可访问名仍用 label）。
+ *               分组、组名、顺序与权限标注均未动。
  */
 
 export type AdminNavItem = {
   href: string;
   label: string;
+  /** 侧栏 64px 折叠态的中文缩写；读屏与 title 仍用 label（批次2 步骤①） */
+  shortLabel?: string;
   exact: boolean;
   permission?: string;
   keywords?: string;
@@ -31,55 +37,65 @@ export const ADMIN_GROUPS: readonly AdminNavGroup[] = [
   {
     id: "workbench",
     label: "工作台",
-    items: [{ href: "/admin", label: "总览", exact: true, keywords: "概览 首页 dashboard" }],
+    items: [{ href: "/admin", label: "总览", shortLabel: "总览", exact: true, keywords: "概览 首页 dashboard" }],
   },
   {
     id: "content",
     label: "内容管理",
     items: [
-      { href: "/admin/logs", label: "实践", exact: false, keywords: "工程实践 日志 复盘 lessons" },
-      { href: "/admin/projects", label: "项目", exact: false, keywords: "作品 档案 projects" },
-      { href: "/admin/series", label: "系列", exact: false, keywords: "合集 series" },
-      { href: "/admin/topics", label: "主题", exact: false, keywords: "标签 topics tags" },
+      { href: "/admin/logs", label: "实践", shortLabel: "实践", exact: false, keywords: "工程实践 日志 复盘 lessons" },
+      { href: "/admin/projects", label: "项目", shortLabel: "项目", exact: false, keywords: "作品 档案 projects" },
+      { href: "/admin/series", label: "系列", shortLabel: "系列", exact: false, keywords: "合集 series" },
+      { href: "/admin/topics", label: "主题", shortLabel: "主题", exact: false, keywords: "标签 topics tags" },
     ],
   },
   {
     id: "operation",
     label: "运营",
     items: [
-      { href: "/admin/leads", label: "联系线索", exact: false, keywords: "留言 咨询 leads" },
-      { href: "/admin/services", label: "服务", exact: false, keywords: "服务项 services" },
-      { href: "/admin/faqs", label: "常见问题", exact: false, keywords: "FAQ 问答 faqs" },
-      { href: "/admin/media", label: "媒体库", exact: false, keywords: "图片 附件 上传 media" },
+      { href: "/admin/leads", label: "联系线索", shortLabel: "线索", exact: false, keywords: "留言 咨询 leads" },
+      { href: "/admin/services", label: "服务", shortLabel: "服务", exact: false, keywords: "服务项 services" },
+      { href: "/admin/faqs", label: "常见问题", shortLabel: "问答", exact: false, keywords: "FAQ 问答 faqs" },
+      { href: "/admin/media", label: "媒体库", shortLabel: "媒体", exact: false, keywords: "图片 附件 上传 media" },
     ],
   },
   {
     id: "insight",
     label: "洞察",
     items: [
-      { href: "/admin/stats", label: "统计", exact: false, keywords: "数据 看板 dashboard" },
-      { href: "/admin/audit", label: "审计", exact: false, keywords: "操作记录 日志 audit" },
-      { href: "/admin/health", label: "运行状态", exact: false, keywords: "健康检查 系统 数据库 监控" },
+      { href: "/admin/stats", label: "统计", shortLabel: "统计", exact: false, keywords: "数据 看板 dashboard" },
+      { href: "/admin/audit", label: "审计", shortLabel: "审计", exact: false, permission: "audit:read", keywords: "操作记录 日志 audit" },
+      { href: "/admin/health", label: "运行状态", shortLabel: "状态", exact: false, keywords: "健康检查 系统 数据库 监控" },
     ],
   },
   {
     id: "system",
     label: "账户与系统",
     items: [
-      { href: "/admin/accounts", label: "账号与权限", exact: false, permission: "users:manage", keywords: "用户 权限 roles" },
-      { href: "/admin/account", label: "账号设置", exact: false, keywords: "个人资料 密码 github 绑定" },
-      { href: "/admin/ai-settings", label: "AI 模型接口", exact: false, permission: "settings:write", keywords: "密钥 端点 模型 api key" },
-      { href: "/admin/settings", label: "外观与设置", exact: false, permission: "settings:write", keywords: "外观 主题 菜单 站点" },
+      { href: "/admin/accounts", label: "账号与权限", shortLabel: "账号", exact: false, permission: "users:manage", keywords: "用户 权限 roles" },
+      { href: "/admin/account", label: "账号设置", shortLabel: "设置", exact: false, keywords: "个人资料 密码 github 绑定" },
+      { href: "/admin/ai-settings", label: "AI 模型接口", shortLabel: "AI", exact: false, permission: "settings:write", keywords: "密钥 端点 模型 api key" },
+      { href: "/admin/settings", label: "外观与设置", shortLabel: "外观", exact: false, permission: "settings:write", keywords: "外观 主题 菜单 站点" },
     ],
   },
 ] as const;
 
 /** 命令面板的快捷操作：常见的高频动作，与导航项同列展示 */
 export const ADMIN_QUICK_ACTIONS: readonly AdminNavItem[] = [
-  { href: "/admin/logs/new", label: "新建实践", exact: true, keywords: "写 发布 create" },
-  { href: "/admin/logs/import", label: "导入 Markdown", exact: true, keywords: "批量 导入 import" },
+  { href: "/admin/logs/new", label: "新建实践", exact: true, permission: "content:write", keywords: "写 发布 create" },
+  { href: "/admin/logs/import", label: "导入 Markdown", exact: true, permission: "content:write", keywords: "批量 导入 import" },
   { href: "/", label: "查看前台", exact: true, keywords: "站点 首页" },
 ] as const;
+
+/** 按会话权限过滤导航项：菜单、快捷入口与命令面板共用同一判据 */
+export function allowedItems(
+  items: readonly AdminNavItem[],
+  permissions: readonly string[],
+): AdminNavItem[] {
+  return items.filter(
+    (item) => !item.permission || permissions.includes(item.permission),
+  );
+}
 
 export type AdminCrumb = { label: string; href?: string };
 
@@ -134,12 +150,18 @@ export function buildBreadcrumb(pathname: string): AdminCrumb[] {
 }
 
 /** 命令面板检索：按 label 与 keywords 匹配，分组名也算命中 */
-export function searchAdminPages(query: string): AdminNavItem[] {
+export function searchAdminPages(
+  query: string,
+  permissions: readonly string[] = [],
+): AdminNavItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
 
-  const all = [...ADMIN_GROUPS.flatMap((group) => group.items), ...ADMIN_QUICK_ACTIONS];
-  return all.filter((item) => {
+  const all = [
+    ...ADMIN_GROUPS.flatMap((group) => group.items),
+    ...ADMIN_QUICK_ACTIONS,
+  ];
+  return allowedItems(all, permissions).filter((item) => {
     const haystack = `${item.label} ${item.keywords ?? ""} ${item.href}`.toLowerCase();
     return haystack.includes(q);
   });

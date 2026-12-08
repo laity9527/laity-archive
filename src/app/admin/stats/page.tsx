@@ -12,6 +12,7 @@
  *               （近 7 天发布/待锚定版本/反转率，null 显示 —）；鉴权与只读口径不变
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
   * - 2026-12-04: 页面头接入统一组件并补说明；四块裸 section 改面板分区，只读聚合口径与 SVG 条形未动。
+  * - 2026-12-08: 批次4 收口——四个 KPI 卡加「查看明细」下钻链接（跳对应列表页/带筛选参数）；只读聚合口径未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -99,19 +100,19 @@ export default async function AdminStatsPage() {
 
       <div className="ui-stat-grid mt-6">
         <div className="ui-stat">
-          <p className="ui-stat-label">线索总量</p>
+          <p className="ui-stat-label"><Link href="/admin/leads" className="ui-stat-link" aria-label="查看线索总量明细">线索总量 <span aria-hidden>↗</span></Link></p>
           <p className="ui-stat-value">{stats.leads.total}</p>
         </div>
         <div className="ui-stat">
-          <p className="ui-stat-label">待处理线索</p>
+          <p className="ui-stat-label"><Link href="/admin/leads?status=NEW" className="ui-stat-link" aria-label="查看待处理线索明细">待处理线索 <span aria-hidden>↗</span></Link></p>
           <p className="ui-stat-value">{stats.leads.new}</p>
         </div>
         <div className="ui-stat">
-          <p className="ui-stat-label">媒体在库</p>
+          <p className="ui-stat-label"><Link href="/admin/media" className="ui-stat-link" aria-label="查看媒体在库明细">媒体在库 <span aria-hidden>↗</span></Link></p>
           <p className="ui-stat-value">{stats.media.total}</p>
         </div>
         <div className="ui-stat">
-          <p className="ui-stat-label">近 7 天发布</p>
+          <p className="ui-stat-label"><Link href="/admin/logs?status=published" className="ui-stat-link" aria-label="查看近 7 天发布明细">近 7 天发布 <span aria-hidden>↗</span></Link></p>
           <p className="ui-stat-value">{stats.derived.publishedLast7Days}</p>
         </div>
       </div>

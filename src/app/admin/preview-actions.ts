@@ -8,6 +8,7 @@
  *               库里只有哈希。撤销按日志一次性清空，避免逐条管理的复杂度
  * - 2026-11-24: 权限收口 P1：两个动作改为第一行 requireAdminSession，id 读取移到鉴权之后
  * - 2026-11-27: ERR-RISK-03：非法 id 回跳追加 VAL_001 与 field=id
+ * - 2026-12-08: V24 权限收口——预览令牌两个动作需 content:write；令牌规则未动。
  */
 "use server";
 
@@ -25,7 +26,7 @@ function backTo(id: string) {
 }
 
 export async function createPreviewLinkAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Flogs");
@@ -60,7 +61,7 @@ export async function createPreviewLinkAction(formData: FormData) {
 }
 
 export async function revokePreviewLinksAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Flogs");

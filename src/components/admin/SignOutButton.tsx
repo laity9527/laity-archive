@@ -7,6 +7,8 @@
  * - 2026-11-04: 初始创建（I012-B 只替换了登录页，退出仍落框架默认页）
  * - 2026-11-13: 后台侧栏改为深墨底，新增 tone="dark" 变体；中文按钮文案改走 Inter
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/admin/（纯结构调整，组件逻辑/样式/导出未变）
+ * - 2026-12-08: V23 顶栏用户菜单补键盘导航——新增可选 role/tabIndex 透传，支持作为 menuitem 接入焦点环；
+ *               默认调用方不传，侧栏退出按钮语义与样式未变。
  */
 "use client";
 
@@ -16,11 +18,15 @@ import { useState } from "react";
 type SignOutButtonProps = {
   callbackUrl?: string;
   tone?: "light" | "dark";
+  role?: "menuitem";
+  tabIndex?: 0 | -1;
 };
 
 export function SignOutButton({
   callbackUrl = "/",
   tone = "light",
+  role,
+  tabIndex,
 }: SignOutButtonProps) {
   const [pending, setPending] = useState(false);
 
@@ -47,6 +53,8 @@ export function SignOutButton({
   return (
     <button
       type="button"
+      role={role}
+      tabIndex={tabIndex}
       onClick={onClick}
       disabled={pending}
       aria-busy={pending ? true : undefined}

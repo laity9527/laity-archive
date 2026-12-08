@@ -10,6 +10,7 @@
  * - 2026-11-04: 上传的文件参数改按 Blob 判定并显式拒零字节：原先写 instanceof File，
  *               反序列化后的实体不是 File，真实上传一律 IMG_001（I061，这是那条"未实测分支"第一次跑通）
  * - 2026-11-09: V2.0 Step 4-B：把 session.userId 传给 uploadImage，对象键落 logs/<userId>/ 前缀
+ * - 2026-12-08: V24 权限收口——插图上传需 media:write；对象键与 Blob 校验未动。
  */
 "use server";
 
@@ -23,7 +24,7 @@ export type UploadActionResult =
 export async function uploadImageAction(
   formData: FormData,
 ): Promise<UploadActionResult> {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("media:write");
 
   if (!session) {
     return { ok: false, code: "AUTH_001" };

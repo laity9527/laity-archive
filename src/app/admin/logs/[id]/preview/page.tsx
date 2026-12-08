@@ -12,6 +12,7 @@
  * - 2026-11-20: a11y 二期回归 F-2：正常分支页级标签 p 改 h1（补齐页面唯一 h1，className 不变、视觉零变化）
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-08: 批次5 步骤①——「返回编辑」按 content:write 隐藏；预览正文与「看前台」只读入口保留。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -44,6 +45,7 @@ export default async function PreviewLogPage({ params }: PreviewLogPageProps) {
   if (!session) {
     redirect(`/login?callbackUrl=${encodeURIComponent(`/admin/logs/${id}/preview`)}`);
   }
+  const canWrite = session.permissions.includes("content:write");
 
   const log = await getAdminLogById(id, session.userId);
 
@@ -102,6 +104,7 @@ export default async function PreviewLogPage({ params }: PreviewLogPageProps) {
           <Link
             href={`/admin/logs/${log.id}/edit`}
             className="border-b border-ink text-ink"
+            hidden={!canWrite}
           >
             返回编辑
           </Link>

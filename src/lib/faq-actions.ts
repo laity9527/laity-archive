@@ -7,6 +7,7 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 4.2）。保存动作复用 saveFaq（DAL 内写审计）
  * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
  * - 2026-11-26: FORM-RISK-07：保存校验失败 redirect 携带 field 参数
+ * - 2026-12-08: V24 权限收口——FAQ 三个动作需 content:write；校验未动。
  */
 "use server";
 
@@ -25,7 +26,7 @@ function back(formData: FormData) {
 }
 
 export async function saveFaqAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Ffaqs");
 
   const id = text(formData, "id");
@@ -49,7 +50,7 @@ export async function saveFaqAction(formData: FormData) {
 }
 
 export async function setFaqEnabledAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Ffaqs");
 
   const result = await setFaqEnabled(text(formData, "id"), text(formData, "enabled") === "on", session.userId);
@@ -61,7 +62,7 @@ export async function setFaqEnabledAction(formData: FormData) {
 }
 
 export async function deleteFaqAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Ffaqs");
 
   if (text(formData, "confirmDelete") !== "on") {

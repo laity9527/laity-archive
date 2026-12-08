@@ -8,6 +8,7 @@
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上线索名，满足 Label in Name）
  * - 2026-11-26: FORM-RISK-02：回复备注 maxLength 引用服务端共享上限
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，线索名与删除标记保留；回复/关闭/删除动作未动。
+ * - 2026-12-08: V29 写操作权限显示——回复/关闭/软删除按 content:write 隐藏（叠加既有状态判据），字段展示可读。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -52,6 +53,7 @@ export default async function AdminLeadDetailPage({ params, searchParams }: Prop
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect(`/login?callbackUrl=${encodeURIComponent(`/admin/leads/${id}`)}`);
+  const canWrite = session.permissions.includes("content:write");
 
   const lead = await getLead(id);
   if (!lead) {
@@ -135,7 +137,7 @@ export default async function AdminLeadDetailPage({ params, searchParams }: Prop
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        {canReply && (
+        {canWrite && canReply && (
           <form action={replyLeadAction} className="flex flex-col gap-2 border-y border-hairline py-4">
             <input type="hidden" name="id" value={lead.id} />
             <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
@@ -152,12 +154,13 @@ export default async function AdminLeadDetailPage({ params, searchParams }: Prop
           </form>
         )}
         <div className="flex flex-col gap-3 border-y border-hairline py-4">
-          {canClose && (
+          {canWrite && canClose && (
             <form action={closeLeadAction} className="flex items-center gap-3 font-sans text-xs">
               <input type="hidden" name="id" value={lead.id} />
               <button type="submit" className="border border-ink px-4 py-2 text-ink">关闭线索</button>
             </form>
           )}
+          {canWrite && (
           <form action={deleteLeadAction} className="flex items-center gap-3 font-sans text-xs">
             <input type="hidden" name="id" value={lead.id} />
             <label className="flex items-center gap-1 text-ink-soft">
@@ -170,6 +173,7 @@ export default async function AdminLeadDetailPage({ params, searchParams }: Prop
             </label>
             <button type="submit" className="border-b border-ink text-ink">软删除</button>
           </form>
+          )}
         </div>
       </div>
     </>

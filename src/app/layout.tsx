@@ -20,13 +20,15 @@
  * - 2026-12-03: V14 配置一致性——暗色主题不再忽略后台强调色；由配置值派生亮一档的可读变体，
  *               浅色仍原值注入，导航/搜索/公告在两套主题下都跟随同一配置项
  * - 2026-12-04: V16 后台外壳样式拆分为独立 admin-ui.css（③ 折走段登记），避免挤占 globals.css 后窗口。
+ * - 2026-12-08: V22 安全——JSON-LD 注入改 jsonForScript（尖括号转 \u003c），防后台可控字段里的
+ *               </script> 闭合脚本形成存储型 XSS；结构化数据语义与元数据未动。
  */
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
 import { getSiteConfig } from "@/lib/site-config";
-import { siteUrl } from "@/lib/site";
+import { jsonForScript, siteUrl } from "@/lib/site";
 import "./globals.css";
 import "./admin-ui.css";
 
@@ -144,11 +146,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonForScript(organizationJsonLd) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonForScript(websiteJsonLd) }}
         />
         {/* 2026-12-01 a11y：跳转正文链接提到根布局，登录/后台等非公开页也能用。
             此前只在 SiteNav（公开页）与 admin/layout 各写一份，现统一为这一份。 */}

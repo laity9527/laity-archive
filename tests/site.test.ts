@@ -10,10 +10,11 @@
  * - 2026-11-09: V2.0 Step 3：公开路由示例随 /u/[handle] 体系更新——/logs/some-slug 改
  *               /u/some-handle/logs/some-slug，并补 /u/some-handle（租户主页）与 /u/some-handle/projects/some-slug
  *               两个正例；分类逻辑（/admin、/login 前缀制）未动，仅示例路径跟随现行路由
+ * - 2026-12-08: V22 安全——补 jsonForScript 契约：< 转 \u003c 不闭合脚本、JSON.parse 语义等价
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { siteIcp, siteName, siteUrl } from "../src/lib/site.ts";
+import { jsonForScript, siteIcp, siteName, siteUrl } from "../src/lib/site.ts";
 import { isPublicRoute } from "../src/lib/routes.ts";
 
 // 用例外层保存原值、结束后复原：被测函数读的是 process.env，
@@ -88,4 +89,13 @@ test("前台路径与首页都算公开，空串防御性返回 false", () => {
 test("相邻前缀不能被误判（/administrative 不是后台）", () => {
   assert.equal(isPublicRoute("/administrative"), true);
   assert.equal(isPublicRoute("/logstash"), true);
+});
+
+test("jsonForScript 转义尖括号但保持 JSON 语义等价", () => {
+  const value = { name: "A</script><script>alert(1)</script>B", nested: ["<x>", "&", "\u2028"] };
+  const serialized = jsonForScript(value);
+
+  assert.doesNotMatch(serialized, /</, "不能留下字面 '<'，否则可闭合 ld+json 脚本");
+  assert.match(serialized, /\\u003c/);
+  assert.deepEqual(JSON.parse(serialized), JSON.parse(JSON.stringify(value)), "转义后语义必须不变");
 });

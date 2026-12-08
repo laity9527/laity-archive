@@ -7,6 +7,8 @@
  * 修改记录：
  * - 2026-12-04: 初始创建——复用前台 CommandPalette 的 combobox/焦点陷阱/活区模式，
  *               检索改为纯本地索引，空态给分组快捷入口。
+ * - 2026-12-08: V24 权限收口——接收会话权限，搜索结果与快捷入口都按 allowedItems 过滤；
+ *               ⌘K / 焦点约定与纯本地索引未动。
  */
 "use client";
 
@@ -16,13 +18,18 @@ import { IconSearch } from "@/components/ui/icons";
 import {
   ADMIN_GROUPS,
   ADMIN_QUICK_ACTIONS,
+  allowedItems,
   searchAdminPages,
   type AdminNavItem,
 } from "@/lib/admin-pages";
 
 const OPEN_EVENT = "laity:open-command-palette";
 
-export function AdminCommandPalette() {
+export function AdminCommandPalette({
+  permissions = [],
+}: {
+  permissions?: readonly string[];
+} = {}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -31,7 +38,10 @@ export function AdminCommandPalette() {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
 
-  const results = useMemo(() => searchAdminPages(q), [q]);
+  const results = useMemo(
+    () => searchAdminPages(q, permissions),
+    [q, permissions],
+  );
 
   function doOpen() {
     triggerRef.current = document.activeElement as HTMLElement | null;
@@ -175,7 +185,10 @@ export function AdminCommandPalette() {
               <>
                 <p className="ui-kicker">QUICK ACCESS · 快捷前往</p>
                 <nav aria-label="快捷前往" className="acp-quick-grid">
-                  {ADMIN_QUICK_ACTIONS.filter((item) => item.href !== "/admin").map((item) => (
+                  {allowedItems(
+                    ADMIN_QUICK_ACTIONS.filter((item) => item.href !== "/admin"),
+                    permissions,
+                  ).map((item) => (
                     <button
                       key={item.href}
                       type="button"
@@ -193,7 +206,7 @@ export function AdminCommandPalette() {
                     <div key={group.id} className="acp-group">
                       <p className="acp-group-label">{group.label}</p>
                       <div className="acp-group-links">
-                        {group.items.map((item) => (
+                        {allowedItems(group.items, permissions).map((item) => (
                           <button key={item.href} type="button" onClick={() => go(item)}>
                             {item.label}
                           </button>

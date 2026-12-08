@@ -9,6 +9,7 @@
  *               softDeleteLead（DAL 内写审计），失败码 LEAD_003/LEAD_004 经 URL 回传
  * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
  * - 2026-11-27: ERR-RISK-02：回复备注超限回跳追加 field=replyNote
+ * - 2026-12-08: V24 权限收口——线索三个动作需 content:write；校验未动。
  */
 "use server";
 
@@ -23,7 +24,7 @@ function text(formData: FormData, key: string) {
 }
 
 export async function replyLeadAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fleads");
 
   const backTo = safeCallbackUrl(`/admin/leads/${text(formData, "id")}`);
@@ -39,7 +40,7 @@ export async function replyLeadAction(formData: FormData) {
 }
 
 export async function closeLeadAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fleads");
 
   const backTo = safeCallbackUrl(text(formData, "backTo") || "/admin/leads");
@@ -52,7 +53,7 @@ export async function closeLeadAction(formData: FormData) {
 }
 
 export async function deleteLeadAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fleads");
 
   const backTo = safeCallbackUrl(text(formData, "backTo") || "/admin/leads");

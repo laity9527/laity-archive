@@ -11,6 +11,8 @@
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-03: 站点描述与新导入的 24 篇工程实践对齐，与 src/lib/site-config-data.ts 默认值
  *               同步同一句（tests/site-config.test.ts 钉住两者逐字一致）；只改文案，路由与常量名未动。
+ * - 2026-12-08: V22 安全——新增 jsonForScript()：JSON.stringify 不转义 <，后台可控字段若含
+ *               </script> 会闭合 ld+json 脚本形成存储型 XSS；统一把 < 转成 \u003c 后再内插。
 */
 
 // NEXTAUTH_URL 在开发（http://localhost:3000）与生产（https://<正式域名>）两套环境里
@@ -49,4 +51,10 @@ export function sitePoliceIcp(): string | null {
 // 对外联系与侵权投诉邮箱。没有公开邮箱就不渲染，禁止拿个人邮箱硬凑
 export function siteContactEmail(): string | null {
   return readPublicTextEnv("SITE_CONTACT_EMAIL");
+}
+
+// 供 ld+json dangerouslySetInnerHTML 用：JSON.stringify 不转义 '<'，后台可控字段（站点名/
+// 描述/项目名/日志标题）含 '</script>' 会闭合脚本注入标记；转 \u003c 后语义不变但无法闭合标签。
+export function jsonForScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }

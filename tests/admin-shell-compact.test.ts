@@ -1,0 +1,98 @@
+/**
+ * 文件：tests/admin-shell-compact.test.ts
+ * 描述：批次2 步骤①契约——菜单项短标签、侧栏折叠偏好兼容旧 JSON、草稿徽标阈值、
+ *       顶栏新建下拉按 content:write 过滤与独立 ARIA 状态。纯源码结构断言，不连数据库。
+ * 作者：张磊
+ * 创建日期：2026-12-08
+ * 修改记录：
+ * - 2026-12-08: 初始创建（后台 IA 与外壳步骤①）。
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+
+const ROOT = process.cwd();
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+const pages = read("src/lib/admin-pages.ts");
+const nav = read("src/components/admin/AdminNav.tsx");
+const topbar = read("src/components/admin/AdminTopbar.tsx");
+const layout = read("src/app/admin/layout.tsx");
+const css = read("src/app/admin-ui.css");
+
+test("菜单项全部带 shortLabel，分组与顺序未变", () => {
+  assert.match(pages, /shortLabel\?: string;/);
+  const entries = pages.match(/shortLabel: "[^"]+"/g) ?? [];
+  assert.equal(entries.length, 16, "5 组 15 项 + 快捷入口 1 项应各有 shortLabel");
+  // 折叠态缩写都不超过两字（AI 两个字符），避免 64px 侧栏溢出
+  for (const entry of entries) {
+    const value = entry.match(/"([^"]+)"/)?.[1] ?? "";
+    assert.ok(value.length <= 2, `${entry} 超过两字`);
+  }
+  assert.match(pages, /id: "workbench"/);
+  assert.match(pages, /id: "content"/);
+  assert.match(pages, /id: "operation"/);
+  assert.match(pages, /id: "insight"/);
+  assert.match(pages, /id: "system"/);
+});
+
+test("侧栏折叠偏好沿用 v1 key，旧 JSON 缺字段按展开态读取", () => {
+  assert.match(nav, /laity\.admin-nav-prefs\.v1/);
+  assert.match(nav, /compact: boolean/);
+  assert.match(nav, /compact: parsed\.compact === true/);
+  assert.match(nav, /compact: false/);
+  assert.match(nav, /md:w-\[64px\]/);
+  assert.match(nav, /md:w-\[224px\]/);
+  assert.match(nav, /aria-label=\{compact \? "展开侧栏" : "收起侧栏"\}/);
+});
+
+test("折叠态显示缩写，读屏与 title 仍用完整 label", () => {
+  assert.match(nav, /admin-nav-short/);
+  assert.match(nav, /title=\{item\.label\}/);
+  assert.match(nav, /aria-label=\{showBadge \? `\$\{item\.label\}，\$\{draftCount\} 条草稿` : item\.label\}/);
+  // CSS 里两个选择器合并声明，且源码为 CRLF
+  assert.match(css, /\.admin-sidebar\.is-compact \.admin-nav-short,\s*\.admin-sidebar\.is-compact \.admin-brand-short \{ display: inline; \}/);
+});
+
+test("草稿徽标阈值：0 不显示、99 原样、100 收为 99+", () => {
+  assert.match(nav, /if \(count <= 0\) return null;/);
+  assert.match(nav, /return count >= 100 \? "99\+" : String\(count\);/);
+  assert.match(nav, /item\.href === "\/admin\/logs" \? draftBadge : null/);
+  // 徽标只标在实践项，不能做成分组标题徽标
+  assert.doesNotMatch(nav, /group\.label.*admin-nav-badge/);
+});
+
+test("layout 复用概览聚合下传草稿数，并放宽内容区", () => {
+  assert.match(layout, /getAdminOverview\(session\.userId\)/);
+  assert.match(layout, /draftCount=\{draftCount\}/);
+  assert.match(nav, /draftCount\?: number/);
+  assert.match(layout, /max-w-\[1440px\]/);
+  assert.doesNotMatch(layout, /max-w-\[1200px\]/);
+});
+
+test("顶栏新建下拉按 content:write 过滤，且独立于用户菜单 ARIA 状态", () => {
+  assert.match(topbar, /const NEW_MENU_COUNT = 2;/);
+  assert.match(topbar, /const canWrite = permissions\.includes\("content:write"\)/);
+  assert.match(topbar, /\{canWrite \? \(/);
+  assert.match(topbar, /aria-label="新建"/);
+  assert.match(topbar, /onNewTriggerKeyDown/);
+  assert.match(topbar, /onNewMenuKeyDown/);
+  assert.match(topbar, /newActiveIndex === index \? 0 : -1/);
+  // 两个下拉各自独立 ref / state，不共用 MENU_ITEM_COUNT
+  assert.match(topbar, /const newMenuRef = useRef<HTMLDivElement>\(null\)/);
+  assert.match(topbar, /const newTriggerRef = useRef<HTMLButtonElement>\(null\)/);
+});
+
+test("新建下拉只包含新建实践与导入 Markdown", () => {
+  assert.match(topbar, /href: "\/admin\/logs\/new", label: "新建实践"/);
+  assert.match(topbar, /href: "\/admin\/logs\/import", label: "导入 Markdown"/);
+  // 不得夹带项目/系列/主题等需要上下文的新建
+  assert.doesNotMatch(topbar, /NEW_ITEMS[\s\S]*?\/admin\/projects\/new/);
+});
+
+test("环境标识复用 NODE_ENV 口径，顶栏纯文字弱显示", () => {
+  assert.equal((topbar.match(/NODE_ENV === "production" \? "生产" : "开发"/g) ?? []).length, 2);
+  assert.match(topbar, /className="admin-env hidden font-sans text-\[11px\] text-ink-soft sm:inline"/);
+  assert.match(css, /\.admin-env \{ letter-spacing: 0\.04em; opacity: 0\.8; \}/);
+});

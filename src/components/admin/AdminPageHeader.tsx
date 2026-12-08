@@ -6,6 +6,7 @@
  * 创建日期：2026-12-04
  * 修改记录：
  * - 2026-12-04: 初始创建——四段结构统一，窄屏动作区整行换行，视觉只复用既有令牌类。
+ * - 2026-12-08: V26 步骤②——标题字阶 font-serif text-3xl → font-sans text-xl；域标识、说明、动作区与全局字体令牌未动。
  */
 import type { ReactNode } from "react";
 
@@ -24,7 +25,7 @@ export function AdminPageHeader({
     <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-5">
       <div className="min-w-0 max-w-[72ch]">
         <p className="ui-kicker">{domain}</p>
-        <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink">
+        <h1 className="mt-2 font-sans text-xl font-medium tracking-tight text-ink">
           {title}
         </h1>
         <p className="mt-2 font-sans text-xs leading-relaxed text-ink-soft">

@@ -10,12 +10,14 @@
  * - 2026-11-19: 收尾自检：OSS 客户端构造包 try/catch 转 500 信封；两条拒收路径（超限/内容不符）
  *               记 media.reject 审计；登记失败时清理 OSS 对象，不留无登记的孤儿文件
  * - 2026-11-24: 权限收口 P4：complete 只接受 logs/media/<当前 userId>/... 对象键
+ * - 2026-12-08: V24 权限收口——登记需 media:write，无权限 403；内容校验与清理未动。
  */
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { createMedia } from "@/lib/media-admin";
 import { errorTextOf } from "@/lib/error-text";
+import { hasPermission } from "@/lib/permissions";
 import { isMediaObjectKeyOwnedBy } from "@/lib/object-key";
 import {
   MEDIA_MAX_BYTES,
@@ -56,6 +58,9 @@ export async function POST(request: Request) {
       { ok: false, error: { code: "AUTH_001", message: errorTextOf("AUTH_001") } },
       { status: 401 },
     );
+  }
+  if (!hasPermission(session.role, "media:write")) {
+    return fail("PERM_001", 403);
   }
 
   const body = (await request.json().catch(() => null)) as

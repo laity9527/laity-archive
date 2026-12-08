@@ -7,6 +7,7 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 3.2）。保存动作复用 saveService（DAL 内写审计）
  * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
  * - 2026-11-26: FORM-RISK-06：保存校验失败 redirect 携带 field 参数
+ * - 2026-12-08: V24 权限收口——服务三个动作需 content:write；校验未动。
  */
 "use server";
 
@@ -25,7 +26,7 @@ function back(formData: FormData) {
 }
 
 export async function saveServiceAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fservices");
 
   const id = text(formData, "id");
@@ -50,7 +51,7 @@ export async function saveServiceAction(formData: FormData) {
 }
 
 export async function setServiceEnabledAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fservices");
 
   const result = await setServiceEnabled(text(formData, "id"), text(formData, "enabled") === "on", session.userId);
@@ -62,7 +63,7 @@ export async function setServiceEnabledAction(formData: FormData) {
 }
 
 export async function deleteServiceAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fservices");
 
   if (text(formData, "confirmDelete") !== "on") {

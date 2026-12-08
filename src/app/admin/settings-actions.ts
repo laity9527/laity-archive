@@ -9,6 +9,7 @@
  * - 2026-12-01: 按负责人授权突破原裁定——站点配置改为 DB 驱动、后台可编辑。
  *               新增 updateSiteConfigAction：校验复用 site-config-data.ts，写后
  *               revalidateTag + revalidatePath 形成缓存失效闭环；原有显示名 action 不变
+ * - 2026-12-08: V24 权限收口——三个配置保存动作需 settings:write；校验与缓存失效未动。
  */
 "use server";
 
@@ -30,7 +31,7 @@ import {
  * 校验失败重定向回表单并带字段名，由页面渲染成可访问的逐项错误提示。
  */
 export async function updateSiteConfigAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("settings:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Fsettings");
@@ -71,7 +72,7 @@ export async function updateSiteConfigAction(formData: FormData) {
  * 坏 JSON 或非法链接被降级为默认值，不会让后台写入前台渲染不出的脏数据。
  */
 export async function updateAppearanceAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("settings:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Fsettings");
@@ -107,7 +108,7 @@ export async function updateAppearanceAction(formData: FormData) {
 const NAME_LIMIT = 40;
 
 export async function updateDisplayNameAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("settings:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Fsettings");

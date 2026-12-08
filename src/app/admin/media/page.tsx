@@ -15,6 +15,8 @@
  * - 2026-11-24: 权限收口 P2：媒体列表传入 session.userId，traceId 筛选与所有权条件叠加
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
   * - 2026-12-04: 页面头接入统一组件并补说明；上传/筛选/绑定/删除逻辑未动。
+ * - 2026-12-08: 批次5 步骤②——写操作按 media:write 隐藏（独立于 content:write）；只读列表/预览/筛选保留。
+ *               顺手修复实测发现的既有 390px 溢出：筛选 select 长选项撑破栅格，label 加 min-w-0、select 加 w-full。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -72,6 +74,8 @@ export default async function AdminMediaPage({ searchParams }: Props) {
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fmedia");
 
+  const canMediaWrite = session.permissions.includes("media:write");
+
   const traceFilter = pick(query.traceId) ?? "";
   const page = Math.max(1, Number(pick(query.page) ?? "1") || 1);
 
@@ -104,7 +108,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
 
       <AdminHelp kind="media" />
 
-      <MediaUpload />
+      {canMediaWrite && <MediaUpload />}
 
       {error && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">
@@ -117,12 +121,12 @@ export default async function AdminMediaPage({ searchParams }: Props) {
       {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除（软删除，仍在列表可见）。</p>}
 
       <form method="get" action="/admin/media" className="mt-8 grid gap-3 border-y border-hairline py-4 sm:grid-cols-[200px_auto]">
-        <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
+        <label className="flex min-w-0 flex-col gap-1 font-sans text-xs text-ink-soft">
           按轨迹筛选
           <select
             name="traceId"
             defaultValue={traceFilter}
-            className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
+            className="w-full min-w-0 border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
           >
             <option value="">全部</option>
             {traces.map((trace) => (
@@ -144,7 +148,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
 
       {media.items.length === 0 ? (
         <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
-          还没有媒体。用上方上传入口添加。
+          暂无媒体。
         </p>
       ) : (
         <ul className="mt-8 border-t border-ink">
@@ -188,7 +192,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
                     )}
                   </div>
                 </div>
-                <div className="flex flex-col gap-2 font-sans text-xs">
+                <div className="flex flex-col gap-2 font-sans text-xs" hidden={!canMediaWrite}>
                   {item.traceId ? (
                     <form action={unbindMediaAction} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={item.id} />

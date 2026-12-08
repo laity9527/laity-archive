@@ -22,12 +22,16 @@
  *               会话判定、跳转链接与 Toast 逻辑未动。
  * - 2026-12-04: V16 顶栏专业化——内联顶栏抽为 AdminTopbar（面包屑/搜索/主题/账户四区），
  *               挂载后台 ⌘K 命令面板；会话判定、跳转链接与 Toast 逻辑未动。
+ * - 2026-12-08: V24 权限收口——命令面板接收会话权限以过滤无权入口；布局鉴权与 Toast 未动。
+ * - 2026-12-08: 批次2 步骤①——复用 getAdminOverview 的 draftCount 下传侧栏徽标；顶栏接收权限
+ *               以过滤「新建」下拉；内容区 max 1200→1440。鉴权、Toast 与滚动模型未动。
  */
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { requireAdminSession } from "@/auth";
+import { getAdminOverview } from "@/lib/projects";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
 import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
@@ -57,21 +61,24 @@ export default async function AdminLayout({
   }
 
   const userName = session.user?.name ?? "已登录";
+  // 草稿数复用概览页同一聚合入口（不另写查询链路）；该函数内部并行取多项统计，
+  // 布局每次进入后台都会执行一次——个人站量小可接受，若日后变慢应拆出轻量 count 再评估
+  const { draftCount } = await getAdminOverview(session.userId);
 
   return (
     <div className="min-h-screen bg-surface md:flex">
-      <AdminNav userName={userName} permissions={session.permissions} />
+      <AdminNav userName={userName} permissions={session.permissions} draftCount={draftCount} />
       <div className="min-w-0 flex-1">
-        <AdminTopbar userName={userName} />
+        <AdminTopbar userName={userName} permissions={session.permissions} />
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto max-w-[1200px] px-5 py-8 md:px-8 md:py-10"
+          className="mx-auto max-w-[1440px] px-5 py-8 md:px-8 md:py-10"
         >
           {children}
         </main>
       </div>
-      <AdminCommandPalette />
+      <AdminCommandPalette permissions={session.permissions} />
       <Suspense fallback={null}>
         <Toast />
       </Suspense>

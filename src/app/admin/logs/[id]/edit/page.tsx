@@ -33,6 +33,7 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-08: V21 视觉一致性——错误态标题接入 AdminPageHeader；正常态 LogEditHeader 是含发布/快照/预览状态的专用富页头，保留不动。
+ * - 2026-12-08: V24 权限收口——编辑页需 content:write；编辑器与发布按钮逻辑未动。
 */
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -80,7 +81,7 @@ export default async function EditLogPage({
   const { id } = await params;
   const query = await searchParams;
   await connection();
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(`/login?callbackUrl=${encodeURIComponent(`/admin/logs/${id}/edit`)}`);

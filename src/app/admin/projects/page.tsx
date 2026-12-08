@@ -27,12 +27,15 @@
  *               三处横幅与保存/取消按钮的中文从 Mono 改回 Inter；表单逻辑一字未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
   * - 2026-12-04: 页面头接入统一组件并补说明，新建按钮收敛到 ui-btn--primary；表单与取数逻辑未动。
+  * - 2026-12-08: 批次3——本地 Field/Select 抽为公共 AdminField/AdminSelect；必填标记与校验语义未动。
+ * - 2026-12-08: 批次5 步骤①——新建/编辑/删除与整块表单按 content:write 隐藏；表单隐藏时栅格改单列，避免留空栏。
 */
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { deleteProjectAction, saveProjectAction } from "@/app/admin/project-actions";
 import { requireAdminSession } from "@/auth";
+import { AdminField, AdminSelect } from "@/components/admin/AdminFormFields";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { errorCodeChip, errorTextOf } from "@/lib/error-text";
@@ -54,78 +57,7 @@ type ProjectsPageProps = {
   }>;
 };
 
-// maxLength/pattern 让高频错误在浏览器里就提交不出去；服务端仍是唯一判据
-function Field({
-  label,
-  name,
-  defaultValue,
-  placeholder,
-  required,
-  maxLength,
-  pattern,
-  invalid,
-}: {
-  label: string;
-  name: string;
-  defaultValue?: string;
-  placeholder?: string;
-  required?: boolean;
-  maxLength?: number;
-  pattern?: string;
-  invalid?: boolean;
-}) {
-  return (
-    <label className="flex flex-col gap-2">
-      <span className="font-sans text-[10px] text-ink-soft">
-        {label}
-      </span>
-      <input
-        name={name}
-        defaultValue={defaultValue}
-        placeholder={placeholder}
-        required={required}
-        maxLength={maxLength}
-        pattern={pattern}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? "form-error" : undefined}
-        className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-      />
-    </label>
-  );
-}
-
-function Select({
-  label,
-  name,
-  options,
-  defaultValue,
-  labelMap = (value: string) => value,
-}: {
-  label: string;
-  name: string;
-  options: string[];
-  defaultValue: string;
-  labelMap?: (value: string) => string;
-}) {
-  return (
-    <label className="flex flex-col gap-2">
-      <span className="font-sans text-[10px] text-ink-soft">
-        {label}
-      </span>
-      <select
-        name={name}
-        defaultValue={defaultValue}
-        className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {labelMap(option)}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
+// 字段组件已抽到 @/components/admin/AdminFormFields；maxLength/pattern 浏览器前置校验与服务端判据均未动。
 
 export default async function ProjectsPage({ searchParams }: ProjectsPageProps) {
   const params = await searchParams;
@@ -140,6 +72,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Fprojects");
   }
+  const canWrite = session.permissions.includes("content:write");
 
   const projects = await listProjects(session.userId);
   const editing = editId ? await getProjectById(editId, session.userId) : null;
@@ -159,7 +92,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         title="项目"
         description={`按项目聚合作品档案，前台出现在项目页、首页精选与归档索引；当前共 ${projects.length} 个项目、${totalLogs} 条实践（含草稿）。`}
         actions={
-          <a href="#project-form" className="ui-btn ui-btn--primary">
+          <a href="#project-form" className="ui-btn ui-btn--primary" hidden={!canWrite}>
             新建项目
           </a>
         }
@@ -186,7 +119,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         </p>
       )}
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className={`mt-10 grid gap-12 ${canWrite ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-1"}`}>
         <section aria-labelledby="project-list-title">
           <div className="flex items-baseline justify-between border-b border-ink pb-3">
             <h2
@@ -235,7 +168,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                   <span className="font-sans text-[11px] text-ink-soft">
                     {logsCountLabel(project._count.logs)}
                   </span>
-                  <span className="ml-auto flex items-baseline gap-4 font-sans text-[11px]">
+                  <span className="ml-auto flex items-baseline gap-4 font-sans text-[11px]" hidden={!canWrite}>
                     <Link
                       href={`/admin/projects?edit=${project.id}`}
                       className="border-b border-ink text-ink"
@@ -262,6 +195,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
           id="project-form"
           aria-labelledby="project-form-title"
           className="scroll-mt-6 border border-hairline p-5 lg:sticky lg:top-6 lg:self-start"
+          hidden={!canWrite}
         >
           <h2
             id="project-form-title"
@@ -281,7 +215,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
             className="mt-5 grid gap-5"
           >
           {editing && <input type="hidden" name="id" value={editing.id} />}
-          <Field
+          <AdminField
             label="标识"
             name="slug"
             defaultValue={editing?.slug}
@@ -290,7 +224,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
             pattern={SLUG_SOURCE}
             invalid={bad("slug")}
           />
-          <Field
+          <AdminField
             label="名称"
             name="name"
             defaultValue={editing?.name}
@@ -299,28 +233,28 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
             maxLength={LIMITS.projectName}
             invalid={bad("name")}
           />
-          <Select
+          <AdminSelect
             label="类型"
             name="kind"
             options={PROJECT_KINDS}
             labelMap={kindLabel}
             defaultValue={editing?.kind ?? PROJECT_KINDS[0]}
           />
-          <Select
+          <AdminSelect
             label="状态"
             name="status"
             options={PROJECT_STATUSES}
             labelMap={statusLabel}
             defaultValue={editing?.status ?? PROJECT_STATUSES[0]}
           />
-          <Field
+          <AdminField
             label="简介"
             name="summary"
             defaultValue={editing?.summary ?? undefined}
             maxLength={LIMITS.projectSummary}
             invalid={bad("summary")}
           />
-          <Field
+          <AdminField
             label="仓库 URL"
             name="repoUrl"
             defaultValue={editing?.repoUrl ?? undefined}

@@ -9,6 +9,7 @@
  * - 2026-11-10: 初始创建（Step 6 Commit 2）
  * - 2026-11-13: 把笼统的 AI_001 拆开：AI_003 未配置密钥 / AI_004 上游失败或超时 /
  *               AI_005 返回无法解析 / AI_006 正文没有提交列表；失败原因写服务端日志（不回显密钥）
+ * - 2026-12-08: V24 权限收口——会话判定改为 requireAdminSession("content:write")；AI 调用逻辑未动。
  */
 "use server";
 
@@ -39,7 +40,7 @@ function repoNameFromTitle(title: string): string {
 }
 
 export async function generateAiDraftAction(formData: FormData): Promise<AiDraftActionResult> {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin");

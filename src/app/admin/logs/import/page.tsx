@@ -10,6 +10,7 @@
  *               覆盖是破坏性动作，先让作者在编辑页看到差异再决定
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，英文 kicker 改中文；导入逻辑未动。
+ * - 2026-12-08: V24 权限收口——导入页需 content:write；导入逻辑未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -39,7 +40,7 @@ export default async function ImportLogPage({ searchParams }: ImportPageProps) {
   const errorCode = pickParam(params.error);
   const errorField = pickParam(params.field);
   await connection();
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Flogs%2Fimport");

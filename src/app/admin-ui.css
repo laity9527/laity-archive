@@ -1,6 +1,7 @@
 /* 文件：src/app/admin-ui.css
  * 描述：后台 V16 外壳样式：专业化顶栏、面包屑、搜索触发、用户菜单与 ⌘K 命令面板。
- *       全部引用 globals.css 既有语义令牌，明暗主题自动跟随；不新增色值/圆角令牌。
+ *       引用 globals.css 既有语义令牌，明暗主题自动跟随；批次3 仅在本文件新增后台局部状态色，
+ *       不新增全站色值与圆角令牌。
  * 作者：张磊
  * 创建日期：2026-12-04
  * 修改记录：
@@ -8,6 +9,12 @@
  * - 2026-12-07: V18 两处可用性修复——设置页分区锚点偏移从 1.5rem 提到 4.75rem（sticky 顶栏
  *               60px + 16px 呼吸位，原值让锚点标题被顶栏盖住）；新增移动端后台导航抽屉样式
  *               （横滚改抽屉，解决 25 个入口必须横向滑才能触达的问题）。
+ * - 2026-12-08: V23 用户菜单键盘导航——menuitem 聚焦态补底色提示，与 hover 同口径；色值沿用既有令牌。
+ * - 2026-12-08: 批次2 步骤①——侧栏 64px 折叠态（缩写/全名切换、徽标）、顶栏新建下拉与环境标识样式。
+ *               只加类，不覆盖 globals.css 令牌与侧栏基础配色。
+ * - 2026-12-08: 批次3——列表状态语义色点、已选条件 chip、表格密度切换样式。状态色只在本文件定义，
+ *               明暗各一组且实算对比度≥4.5:1；仅用于色点，禁用于按钮边框。
+ * - 2026-12-08: 批次4 收口——KPI 卡标签下钻链接 .ui-stat-link，颜色与 focus 沿用既有令牌。
  */
 
 /* ── 顶栏 ───────────────────────────────────────────── */
@@ -169,7 +176,8 @@
   text-decoration: none;
 }
 
-.admin-user-menu-item:hover {
+.admin-user-menu-item:hover,
+.admin-user-menu [role="menuitem"]:focus-visible {
   background: var(--surface-sunken);
 }
 
@@ -401,6 +409,22 @@
   display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1rem;
   margin-top:1rem; padding:.75rem 0; border-top:1px solid var(--line);
 }
+/* 批次3 列表：状态语义色点（不靠颜色单独表意，文字仍在）、已选条件 chip、密度切换 */
+:root { --status-published: #2f6b4f; --status-draft: #8a5a1f; }
+html[data-theme="dark"] { --status-published: #7fd1a2; --status-draft: #dfb46e; }
+.admin-status-dot { margin-right:.35rem; font-family:var(--font-mono); }
+.admin-status-dot--published { color:var(--status-published); }
+.admin-status-dot--draft { color:var(--status-draft); }
+.admin-filter-chips { display:flex; flex-wrap:wrap; gap:.4rem; padding-top:.6rem; }
+.admin-filter-chip {
+  display:inline-flex; align-items:center; gap:.3rem; padding:.15rem .5rem;
+  border:1px solid var(--line); border-radius:999px;
+  font-family:var(--font-sans); font-size:11px; color:var(--color-ink);
+}
+.admin-filter-chip:hover { border-color:var(--line-strong); }
+.admin-density-toggle { font-family:var(--font-sans); font-size:11px; color:var(--color-ink-soft); border-bottom:1px solid var(--line-strong); }
+.admin-density-compact .admin-table thead th { padding:.4rem .6rem; }
+.admin-density-compact .admin-table tbody td { padding:.35rem .6rem; font-size:12px; }
 /* V17.1 设置分区折叠 + V17.2 危险操作降级 */
 /* 虚线+辅助灰，hover 强化，不新增色值；危险按钮均有确认机制 */
 .admin-cfg-section { margin-bottom:1.5rem; padding:1.25rem; border:1px solid var(--line); background:var(--surface-raised); scroll-margin-top:4.75rem; }
@@ -426,3 +450,68 @@
   .admin-nav-scrim{position:fixed;inset:0;z-index:44;width:100%;border:0;background:rgb(10 9 8 / .55)}
   .admin-sidebar .admin-nav-mini{min-height:40px;padding:.4rem .65rem;font-size:12px}
 }
+
+/* ── 批次2 步骤①：侧栏 64px 折叠态 ───────────────────
+   桌面 min-width:768px 且带 is-compact 时切到缩写；窄屏抽屉不带此类，恒为全名。
+   只控制显隐与内边距，配色仍走 globals.css 的 .admin-nav-item / .admin-sidebar。 */
+.admin-brand-short,
+.admin-nav-short { display: none; }
+
+@media (min-width:768px){
+  .admin-sidebar.is-compact .admin-nav-full,
+  .admin-sidebar.is-compact .admin-brand-full { display: none; }
+  .admin-sidebar.is-compact .admin-nav-short,
+  .admin-sidebar.is-compact .admin-brand-short { display: inline; }
+  .admin-sidebar.is-compact .admin-sidebar-divider { padding-inline: 0.75rem; }
+  .admin-sidebar.is-compact .admin-nav-item { position: relative; justify-content: center; padding-inline: 0.35rem; }
+  .admin-sidebar.is-compact .admin-group-toggle { justify-content: center; padding-inline: 0.35rem; }
+  .admin-sidebar.is-compact .admin-group-toggle > span:last-child { display: none; }
+  .admin-sidebar.is-compact .admin-nav-search kbd { display: none; }
+  .admin-sidebar.is-compact .admin-sidebar-collapse { width: 100%; }
+}
+
+/* 草稿徽标：小号计数，随缩写态居中；不引入新色，沿用侧栏强调色 */
+.admin-nav-badge {
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgb(192 138 90 / 0.2);
+  color: #e8e3da;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+}
+.admin-sidebar.is-compact .admin-nav-badge {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  margin: 0;
+  padding: 0 3px;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+/* ── 批次2 步骤①：顶栏新建下拉与环境标识 ─────────────── */
+.admin-new { position: relative; }
+.admin-new-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--ui-radius);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.admin-new-trigger:hover { filter: brightness(1.08); }
+.admin-new-trigger .admin-user-caret { color: var(--accent-contrast); }
+.admin-env { letter-spacing: 0.04em; opacity: 0.8; }
+
+/* 批次4 收口：KPI 卡标签下钻——继承既有文本色，hover/focus 走 underline，不新增色值 */
+.ui-stat-link { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--line-strong); }
+.ui-stat-link:hover { color: var(--foreground); border-bottom-style: solid; }
+.ui-stat-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -9,10 +9,12 @@
  *               末项不渲染链接，避免"点了回到自己"
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/site/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-12-01: SEO 补 BreadcrumbList JSON-LD，与可见面包屑同源，避免结构化数据与页面脱节
+ * - 2026-12-08: V22 安全——JSON-LD 改用 site.ts 的 jsonForScript（尖括号转 \u003c），
+ *               防项目名/日志标题含 </script> 时闭合脚本形成存储型 XSS；可见面包屑未动。
  */
 
 import Link from "next/link";
-import { siteUrl } from "@/lib/site";
+import { jsonForScript, siteUrl } from "@/lib/site";
 
 export type Crumb = {
   label: string;
@@ -40,7 +42,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
     <>
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: jsonForScript(jsonLd) }}
     />
     <nav aria-label="面包屑">
       <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-ink-soft">

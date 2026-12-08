@@ -37,10 +37,13 @@
  * - 2026-12-08: V21 会话滑动续期——session.updateAge=1h，JWT 策略下活跃用户每次取会话时若距上次
  *               刷新超过 1h 则重签 token 并顺延 expires；maxAge=12h 是单次会话有效期（闲置 12h 过期），
  *               活跃使用可无限续期。换 NEXTAUTH_SECRET 仍是即时吊销手段。准入判据未动。
+ * - 2026-12-08: V24 权限收口——requireAdminSession 增可选 permission 参数，判据仍取 hasPermission；
+ *               无权限统一跳 /admin?denied=1；未传参的只读页面与登录判定行为完全不变。
  */
 import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
 import type { Session } from "next-auth";
+import { redirect } from "next/navigation";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GitHubProvider from "next-auth/providers/github";
 import { hasAdminAccess } from "@/lib/admin-access";
@@ -55,7 +58,7 @@ import {
   isLoginLocked,
   recordLoginFailure,
 } from "@/lib/login-throttle";
-import { normalizeRole, permissionsForRole } from "@/lib/permissions";
+import { hasPermission, normalizeRole, permissionsForRole, type Permission } from "@/lib/permissions";
 import { verifyPassword } from "@/lib/password";
 import { encryptToken } from "@/lib/token-crypto";
 
@@ -371,7 +374,9 @@ export type ConsoleSession = Session & {
   active: boolean;
 };
 
-export async function requireAdminSession(): Promise<ConsoleSession | null> {
+export async function requireAdminSession(
+  permission?: Permission,
+): Promise<ConsoleSession | null> {
   const session = await getServerSession(authOptions);
 
   if (!session) {
@@ -387,5 +392,13 @@ export async function requireAdminSession(): Promise<ConsoleSession | null> {
     return null;
   }
 
-  return identity as ConsoleSession;
+  const consoleSession = identity as ConsoleSession;
+
+  // 权限门禁与会话判定同源：传 permission 时无权限直接跳 denied，
+  // 调用方无需各自写 if (!hasPermission(...))，杜绝"页面挡住、动作没挡"的断层。
+  if (permission && !hasPermission(consoleSession.role, permission)) {
+    redirect("/admin?denied=1");
+  }
+
+  return consoleSession;
 }

@@ -8,6 +8,7 @@
  *               本页只读展示时间 / 动作 / 对象 / 操作者 / 非敏感 meta，不展示正文或 token。
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
  * - 2026-12-07: V19 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；筛选与只读未动。
+ * - 2026-12-08: V24 权限收口——审计页需 audit:read；列表与筛选未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -50,7 +51,7 @@ function metaText(meta: unknown) {
 export default async function AuditPage({ searchParams }: AuditPageProps) {
   const query = await searchParams;
   await connection();
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("audit:read");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Faudit");

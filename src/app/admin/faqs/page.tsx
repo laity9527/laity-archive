@@ -8,12 +8,15 @@
  * - 2026-11-20: a11y 二期 L3：启用/确认两个复选框补 aria-label（带上条目问题名，满足 Label in Name）
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；增删改排序未动。
+ * - 2026-12-08: 批次3——内联字段改用公共 AdminField（必填标记/aria-invalid）；校验与动作未动。
+ * - 2026-12-08: V29 写操作权限显示——新建/编辑表单、启用与删除按 content:write 隐藏，列表可读。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
+import { AdminField } from "@/components/admin/AdminFormFields";
 import { getFaq, listFaqs } from "@/lib/faq-admin";
 import { deleteFaqAction, saveFaqAction, setFaqEnabledAction } from "@/lib/faq-actions";
 
@@ -55,6 +58,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Ffaqs");
+  const canWrite = session.permissions.includes("content:write");
 
   const id = pick(query.id);
   const [list, editing] = await Promise.all([
@@ -85,27 +89,10 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
       {enabled && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">启用状态已更新。</p>}
       {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除（软删除）。</p>}
 
-      <form action={saveFaqAction} className="mt-8 grid gap-4 border-y border-hairline py-5 sm:grid-cols-[2fr_70px_auto]">
+      <form action={saveFaqAction} className="mt-8 grid gap-4 border-y border-hairline py-5 sm:grid-cols-[2fr_70px_auto]" hidden={!canWrite}>
         {editing && <input type="hidden" name="id" value={editing.id} />}
-        <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-          问题
-          <input
-            name="question"
-            required
-            maxLength={200}
-            defaultValue={editing?.question ?? ""}
-            className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-          />
-        </label>
-        <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-          排序
-          <input
-            name="sort"
-            type="number"
-            defaultValue={editing?.sort ?? 0}
-            className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-          />
-        </label>
+        <AdminField label="问题" name="question" required maxLength={200} defaultValue={editing?.question ?? ""} />
+        <AdminField label="排序" name="sort" type="number" defaultValue={editing?.sort ?? 0} />
         <div className="flex items-end gap-3">
           <button type="submit" className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper">
             {editing ? "保存修改" : "新建常见问题"}
@@ -146,7 +133,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 font-sans text-xs">
-                <form action={setFaqEnabledAction} className="flex items-center gap-2">
+                <form action={setFaqEnabledAction} className="flex items-center gap-2" hidden={!canWrite}>
                   <input type="hidden" name="id" value={item.id} />
                   <label className="flex items-center gap-1 text-ink-soft">
                     <input
@@ -159,7 +146,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
                   </label>
                   <button type="submit" className="border-b border-ink text-ink">保存状态</button>
                 </form>
-                <form action={deleteFaqAction} className="flex items-center gap-2">
+                <form action={deleteFaqAction} className="flex items-center gap-2" hidden={!canWrite}>
                   <input type="hidden" name="id" value={item.id} />
                   <label className="flex items-center gap-1 text-ink-soft">
                     <input

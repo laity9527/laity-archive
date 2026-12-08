@@ -9,9 +9,11 @@
  *               按官方文档下载范例改用 Route Handler——Content-Disposition 是真实响应头驱动下载；
  *               where 带 userId 复合条件（D33 口径），User 只 select handle，导出面不触加密 token 列
  * - 2026-11-13: 导出失败补服务端日志（O3），只记错误消息，错误码与前端文案不变
+ * - 2026-12-08: V24 权限收口——导出全站数据需 audit:read，无权限 403 JSON；查询与载荷未动。
  */
 import { requireAdminSession } from "@/auth";
 import { recordAudit } from "@/lib/audit";
+import { hasPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { buildExportPayload } from "@/lib/export";
 
@@ -21,6 +23,9 @@ export async function GET() {
   if (!session) {
     // API 请求走 401 比 redirect 更标准——浏览器下载场景下 redirect 会打断响应
     return new Response("Unauthorized", { status: 401 });
+  }
+  if (!hasPermission(session.role, "audit:read")) {
+    return Response.json({ error: "PERM_001" }, { status: 403 });
   }
 
   const userId = session.userId;

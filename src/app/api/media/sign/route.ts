@@ -10,11 +10,13 @@
  * - 2026-11-19: 类型/大小预检前置到会话判定之前——拒绝非法类型不泄露信息，合法类型仍须管理员会话才发签名
  * - 2026-11-19: 收尾自检：OSS 客户端构造包 try/catch 转 500 信封（此前裸抛）；签发动作记 media.sign 审计
  * - 2026-11-24: 权限收口 P4：对象键改为 logs/media/<userId>/...，绑定签发会话所有权
+ * - 2026-12-08: V24 权限收口——签名需 media:write，无权限 403；预检与对象键规则未动。
  */
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { errorTextOf } from "@/lib/error-text";
+import { hasPermission } from "@/lib/permissions";
 import { buildMediaObjectKey, isObjectKeySafe } from "@/lib/object-key";
 import { MEDIA_MAX_BYTES, isAllowedMediaFile } from "@/lib/media-whitelist";
 import { createOssClient } from "@/lib/oss";
@@ -56,6 +58,9 @@ export async function POST(request: Request) {
       { ok: false, error: { code: "AUTH_001", message: errorTextOf("AUTH_001") } },
       { status: 401 },
     );
+  }
+  if (!hasPermission(session.role, "media:write")) {
+    return fail("PERM_001", 403);
   }
 
   const key = buildMediaObjectKey(

@@ -19,6 +19,7 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，编辑表单与校验未动。
+ * - 2026-12-08: V24 权限收口——新建页需 content:write；表单与校验未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -56,7 +57,7 @@ export default async function NewLogPage({ searchParams }: NewLogPageProps) {
   const errorField = pickParam(params.field);
   const errorText = errorCode ? errorTextOf(errorCode, "log", errorField) : null;
   await connection();
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Flogs%2Fnew");

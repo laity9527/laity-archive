@@ -25,8 +25,12 @@
  *               取数、同步/导出动作与全部回执语义未动。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-02: V12 模块导览旧术语清理为「实践大厅」，网格改三列均衡排布。
- * - 2026-12-04: 页面头接入统一 AdminPageHeader（域徽标/标题/说明/主动作四段），字号收敛到 text-3xl；
+  * - 2026-12-04: 页面头接入统一 AdminPageHeader（域徽标/标题/说明/主动作四段），字号收敛到 text-3xl；
  *               取数、计数、发布节奏与数据工具逻辑未动。
+ * - 2026-12-08: V24 权限收口——?denied=1 补可见横幅，越权重定向不再静默；取数与动作未动。
+ * - 2026-12-08: 批次4 收口——四个 KPI 标签加「查看明细」下钻链接（跳带筛选参数的列表页）；计数口径与取数未动。
+ * - 2026-12-08: 批次5 步骤①——新建实践/草稿编辑/GitHub 同步按 content:write 隐藏；导出(audit:read)与站点设置(settings:write)入口留待步骤②。
+ * - 2026-12-08: 批次5 步骤②——导出按 audit:read、站点设置按 settings:write 隐藏，与各自动作层判据同源；下钻与只读内容保留。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -62,6 +66,7 @@ type AdminHomePageProps = {
     synced?: string | string[];
     skipped?: string | string[];
     error?: string | string[];
+    denied?: string | string[];
   }>;
 };
 
@@ -73,12 +78,16 @@ export default async function AdminHomePage({
   const synced = pickParam(query.synced);
   const skipped = pickParam(query.skipped);
   const errorCode = pickParam(query.error);
+  const denied = pickParam(query.denied) === "1";
   await connection();
   const session = await requireAdminSession();
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin");
   }
+  const canWrite = session.permissions.includes("content:write");
+  const canAuditRead = session.permissions.includes("audit:read");
+  const canSettingsWrite = session.permissions.includes("settings:write");
 
   const {
     projectCount,
@@ -91,10 +100,10 @@ export default async function AdminHomePage({
   } = await getAdminOverview(session.userId);
 
   const stats = [
-    { label: "项目总数", value: projectCount },
-    { label: "已发布", value: publishedCount },
-    { label: "草稿", value: draftCount },
-    { label: "近 7 天发布", value: publishedThisWeek },
+    { label: "项目总数", value: projectCount, href: "/admin/projects" },
+    { label: "已发布", value: publishedCount, href: "/admin/logs?status=published" },
+    { label: "草稿", value: draftCount, href: "/admin/logs?status=draft" },
+    { label: "近 7 天发布", value: publishedThisWeek, href: "/admin/logs?status=published" },
   ];
 
   const trendTotal = weeklyPublishes.reduce((sum, count) => sum + count, 0);
@@ -109,11 +118,17 @@ export default async function AdminHomePage({
         title="概览"
         description="档案库当前状态与需要处理的工作，都收在这一页。"
         actions={
-          <Link href="/admin/logs/new" className="ui-btn ui-btn--primary">
+          <Link href="/admin/logs/new" className="ui-btn ui-btn--primary" hidden={!canWrite}>
             新建实践
           </Link>
         }
       />
+
+      {denied && (
+        <p role="alert" className="ui-alert mt-6">
+          当前角色无权执行该操作，已为你返回概览。
+        </p>
+      )}
 
       {deleted && (
         <p role="alert" className="ui-alert mt-6">
@@ -148,7 +163,7 @@ export default async function AdminHomePage({
       <div className="ui-stat-grid mt-8">
         {stats.map((item) => (
           <div key={item.label} className="ui-stat">
-            <p className="ui-stat-label">{item.label}</p>
+            <p className="ui-stat-label"><Link href={item.href} className="ui-stat-link" aria-label={`查看${item.label}明细`}>{item.label} <span aria-hidden>↗</span></Link></p>
             <p className="ui-stat-value">{item.value}</p>
           </div>
         ))}
@@ -233,7 +248,7 @@ export default async function AdminHomePage({
                   <p className="mt-1 font-mono text-xs text-ink-soft">{log.project.name}</p>
                 </div>
                 <span className="ui-chip">草稿 · {log.updatedAt.toISOString().slice(0, 10)}</span>
-                <Link href={`/admin/logs/${log.id}/edit`} className="ui-btn">
+                <Link href={`/admin/logs/${log.id}/edit`} className="ui-btn" hidden={!canWrite}>
                   编辑
                 </Link>
               </li>
@@ -251,16 +266,16 @@ export default async function AdminHomePage({
         </div>
         <div className="ui-panel mt-5 p-5">
           <div className="flex flex-wrap items-center gap-3">
-            <form action={syncGithubAction} className="inline">
+            <form action={syncGithubAction} className="inline" hidden={!canWrite}>
               <SubmitButton
                 label="从 GitHub 同步"
                 pendingLabel="同步中…"
                 className="ui-btn"
               />
             </form>
-            <a href="/admin/export" className="ui-btn">导出所有数据</a>
+            <a href="/admin/export" className="ui-btn" hidden={!canAuditRead}>导出所有数据</a>
             <Link href="/admin/projects" className="ui-action">管理项目 →</Link>
-            <Link href="/admin/settings" className="ui-action">站点设置 →</Link>
+            <Link href="/admin/settings" className="ui-action" hidden={!canSettingsWrite}>站点设置 →</Link>
           </div>
           <p className="mt-4 max-w-2xl font-sans text-xs leading-relaxed text-ink-soft">
             同步会拉取公开仓库的提交生成草稿，挂在 github-sync 项目下；导出包含当前账号全部项目与实践（含草稿）。

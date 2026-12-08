@@ -16,8 +16,11 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               窄屏横向滚动；批量勾选仍通过 form="bulk-form" 关联，不动批量下架语义
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
-  * - 2026-12-04: 页面头接入统一组件并补说明；按钮收敛到 ui-btn 主次层级；批量下架与行内下架加原生确认；
-  *               状态改文字胶囊；分页补范围与总数。筛选参数、Server Action 与取数未动。
+ * - 2026-12-04: 页面头接入统一组件并补说明；按钮收敛到 ui-btn 主次层级；批量下架与行内下架加原生确认；
+ *               状态改文字胶囊；分页补范围与总数。筛选参数、Server Action 与取数未动。
+ * - 2026-12-08: 批次3——状态改色点+文字双线索、已选条件 chip 可逐个清除、表格密度切换（URL 参数）。
+ *               取数、分页大小、Server Action 与批量语义未动。
+ * - 2026-12-08: V32 VIEWER 真机走查补漏——空态「新建第一条实践」漏加 hidden={!canWrite}（页头入口 V29 已挡、空态未挡），补齐。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -56,8 +59,11 @@ type AdminLogsPageProps = {
     project?: string | string[];
     sort?: string | string[];
     page?: string | string[];
+    density?: string | string[];
   }>;
 };
+
+type AdminLogDensity = "comfortable" | "compact";
 
 const STATUSES: { key: AdminLogStatus; label: string }[] = [
   { key: "all", label: "全部" },
@@ -82,12 +88,18 @@ function parsePage(value: string | undefined) {
   return Number.isFinite(page) && page > 0 ? page : 1;
 }
 
+// 密度只影响 CSS 类，不写 cookie/localStorage；随 URL 参数保留，便于分享同一视图
+function parseDensity(value: string | undefined): AdminLogDensity {
+  return value === "compact" ? "compact" : "comfortable";
+}
+
 function listHref(params: {
   status?: AdminLogStatus;
   q?: string;
   project?: string;
   sort?: AdminLogSort;
   page?: number;
+  density?: AdminLogDensity;
 }) {
   const query = new URLSearchParams();
 
@@ -111,6 +123,10 @@ function listHref(params: {
     query.set("page", String(params.page));
   }
 
+  if (params.density && params.density !== "comfortable") {
+    query.set("density", params.density);
+  }
+
   const search = query.toString();
 
   return search ? `/admin/logs?${search}` : "/admin/logs";
@@ -125,12 +141,14 @@ export default async function AdminLogsPage({
   const project = pickParam(params.project);
   const sort = parseAdminSort(pickParam(params.sort));
   const page = parsePage(pickParam(params.page));
+  const density = parseDensity(pickParam(params.density));
   await connection();
   const session = await requireAdminSession();
 
   if (!session) {
     redirect("/login?callbackUrl=%2Fadmin%2Flogs");
   }
+  const canWrite = session.permissions.includes("content:write");
 
   // 下拉只取 slug 与名称；项目多了也只多一行选项，不额外查日志计数
   const [result, projectOptions] = await Promise.all([
@@ -149,10 +167,10 @@ export default async function AdminLogsPage({
         description="检索、编辑与发布工程实践；草稿对外不可见，发布后前台立即可见。"
         actions={
           <>
-            <Link href="/admin/logs/import" className="ui-btn ui-btn--quiet">
+            <Link href="/admin/logs/import" className="ui-btn ui-btn--quiet" hidden={!canWrite}>
               导入
             </Link>
-            <Link href="/admin/logs/new" className="ui-btn ui-btn--primary">
+            <Link href="/admin/logs/new" className="ui-btn ui-btn--primary" hidden={!canWrite}>
               新建实践
             </Link>
           </>
@@ -164,13 +182,13 @@ export default async function AdminLogsPage({
           <span className="font-sans text-xs text-ink-soft">
             共 <strong>{counts.all}</strong> 条 · 草稿 {counts.draft} · 已发布 {counts.published}
           </span>
-          {project && (
-            <span className="font-sans text-xs text-ink-soft">
-              {projectName
-                ? `只看项目「${projectName}」`
-                : "项目筛选无匹配，结果为空"}
-            </span>
-          )}
+          <Link
+            href={listHref({ status, q, project, sort, page, density: density === "compact" ? "comfortable" : "compact" })}
+            className="admin-density-toggle"
+            aria-label={density === "compact" ? "切换到舒适密度" : "切换到紧凑密度"}
+          >
+            {density === "compact" ? "舒适密度" : "紧凑密度"}
+          </Link>
         </div>
 
         <nav
@@ -189,7 +207,7 @@ export default async function AdminLogsPage({
           return (
             <Link
               key={item.key}
-              href={listHref({ status: item.key, q, project, sort })}
+              href={listHref({ status: item.key, q, project, sort, density })}
               aria-current={active ? "true" : undefined}
               className={`border-b pb-1 font-sans text-xs ${
                 active
@@ -216,7 +234,7 @@ export default async function AdminLogsPage({
           return (
             <Link
               key={item.key}
-              href={listHref({ status, q, project, sort: item.key })}
+              href={listHref({ status, q, project, sort: item.key, density })}
               aria-current={active ? "true" : undefined}
               className={`border-b pb-0.5 font-sans text-[11px] ${
                 active
@@ -251,6 +269,9 @@ export default async function AdminLogsPage({
         {sort !== "updated" && (
           <input type="hidden" name="sort" value={sort} />
         )}
+        {density !== "comfortable" && (
+          <input type="hidden" name="density" value={density} />
+        )}
         {projectOptions.length > 0 && (
           <span className="flex items-baseline gap-2">
             <label
@@ -280,15 +301,29 @@ export default async function AdminLogsPage({
         >
           搜索
         </button>
-        {hasFilter && (
-          <Link
-            href="/admin/logs"
-            className="border-b border-transparent font-sans text-[11px] text-ink-soft hover:border-ink hover:text-ink"
-          >
-            清除筛选 ×
-          </Link>
-        )}
       </form>
+        {hasFilter && (
+          <div className="admin-filter-chips">
+            {status !== "all" && (
+              <Link className="admin-filter-chip" aria-label="清除状态筛选" href={listHref({ q, project, sort, density })}>
+                状态：{status === "draft" ? "草稿" : "已发布"} <span aria-hidden="true">×</span>
+              </Link>
+            )}
+            {q && (
+              <Link className="admin-filter-chip" aria-label="清除标题筛选" href={listHref({ status, project, sort, density })}>
+                标题：{q} <span aria-hidden="true">×</span>
+              </Link>
+            )}
+            {project && (
+              <Link className="admin-filter-chip" aria-label="清除项目筛选" href={listHref({ status, q, sort, density })}>
+                项目：{projectName ?? project} <span aria-hidden="true">×</span>
+              </Link>
+            )}
+            <Link className="admin-filter-chip" aria-label="清除全部筛选" href={listHref({ density })}>
+              清除全部 <span aria-hidden="true">×</span>
+            </Link>
+          </div>
+        )}
       </div>
       </div>
 
@@ -301,13 +336,14 @@ export default async function AdminLogsPage({
             <Link
               href="/admin/logs/new"
               className="ui-btn ui-btn--primary mt-4"
+              hidden={!canWrite}
             >
               新建第一条实践
             </Link>
           )}
         </div>
       ) : (
-        <div className="admin-table-wrap">
+        <div className={`admin-table-wrap ${density === "compact" ? "admin-density-compact" : ""}`}>
           <table className="admin-table">
             <thead>
               <tr>
@@ -343,7 +379,10 @@ export default async function AdminLogsPage({
                   </td>
                   <td>
                     <span className="ui-chip whitespace-nowrap text-[11px]">
-                      <span aria-hidden className="font-mono">
+                      <span
+                        aria-hidden
+                        className={`admin-status-dot admin-status-dot--${log.isPublished ? "published" : "draft"}`}
+                      >
                         {log.isPublished ? "●" : "○"}
                       </span>
                       {log.isPublished ? "已发布" : "草稿"}
@@ -372,6 +411,7 @@ export default async function AdminLogsPage({
                   <td className="op-col">
                     <span className="flex flex-wrap items-baseline justify-end gap-3 font-sans text-xs">
                       <form
+                        hidden={!canWrite}
                         action={
                           log.isPublished
                             ? quickUnpublishAction
@@ -398,6 +438,7 @@ export default async function AdminLogsPage({
                       <Link
                         href={`/admin/logs/${log.id}/edit`}
                         className="border-b border-ink text-ink"
+                        hidden={!canWrite}
                       >
                         编辑
                       </Link>
@@ -425,12 +466,14 @@ export default async function AdminLogsPage({
       )}
 
       {/* 批量操作只做“下架”：发布需逐条确认摘要与敏感扫描，删除是破坏性动作。
-          放在表格之后，紧邻其作用对象（上方勾选框）。 */}
+          放在表格之后，紧邻其作用对象（上方勾选框）。 * - 2026-12-08: V29 写操作权限显示——新建/导入/发布/下架/批量/编辑入口按 content:write 隐藏，只读入口保留。
+ */}
       {items.length > 0 && (
         <form
           id="bulk-form"
           action={bulkUnpublishAction}
           className="admin-bulk-bar"
+          hidden={!canWrite}
         >
           <SubmitButton
             label="批量下架选中"
@@ -453,7 +496,7 @@ export default async function AdminLogsPage({
           <span className="flex flex-wrap items-center gap-2">
             {page > 1 && (
               <Link
-                href={listHref({ status, q, project, sort, page: page - 1 })}
+                href={listHref({ status, q, project, sort, page: page - 1, density })}
                 className="ui-btn ui-btn--quiet"
               >
                 ← 上一页
@@ -461,7 +504,7 @@ export default async function AdminLogsPage({
             )}
             {page < pageCount && (
               <Link
-                href={listHref({ status, q, project, sort, page: page + 1 })}
+                href={listHref({ status, q, project, sort, page: page + 1, density })}
                 className="ui-btn ui-btn--quiet"
               >
                 下一页 →

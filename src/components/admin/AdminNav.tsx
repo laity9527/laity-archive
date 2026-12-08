@@ -29,6 +29,11 @@
  * - 2026-12-07: V18 移动端导航抽屉——≤767px 由横滚条改为按需展开的抽屉（25 个入口不再靠横向滑
  *               才能触达）；Esc / 遮罩关闭、打开锁正文滚动并聚焦首项、关闭回焦触发按钮。
  *               桌面侧栏结构、分组折叠、隐藏偏好、鉴权与 aria-current 语义均未动。
+ * - 2026-12-08: V24 权限收口——快捷操作按 content:write 过滤；「自定义导航」更名「常用布局」，
+ *               明确它只管本机入口显隐、不承担授权。分组折叠与偏好存储未动。
+ * - 2026-12-08: 批次2 步骤①——桌面侧栏 224↔64px 折叠（偏好 key 不变、旧 JSON 兼容）；
+ *               折叠态用 shortLabel 两字缩写、title/读屏仍为 label；「实践」项加草稿数徽标。
+ *               V18 抽屉、分组折叠、隐藏偏好、鉴权与 aria-current 语义均未动。
  */
 "use client";
 
@@ -43,9 +48,10 @@ const SHORTCUTS = [
 ] as const;
 
 const STORAGE_KEY = "laity.admin-nav-prefs.v1";
-const EMPTY_PREFS: NavPrefs = { collapsed: [], hidden: [] };
+// 批次2 步骤①：新增 compact 字段，沿用 v1 key；旧 JSON 缺字段时按展开态读取，不清洗用户既有偏好
+const EMPTY_PREFS: NavPrefs = { collapsed: [], hidden: [], compact: false };
 
-type NavPrefs = { collapsed: string[]; hidden: string[] };
+type NavPrefs = { collapsed: string[]; hidden: string[]; compact: boolean };
 
 function loadPrefs(): NavPrefs {
   try {
@@ -59,6 +65,7 @@ function loadPrefs(): NavPrefs {
       hidden: Array.isArray(parsed.hidden)
         ? parsed.hidden.filter((v): v is string => typeof v === "string")
         : [],
+      compact: parsed.compact === true,
     };
   } catch {
     return EMPTY_PREFS;
@@ -93,12 +100,20 @@ function isActive(pathname: string, href: string, exact: boolean) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** 徽标阈值：0 不显示，≥100 收成 99+；读屏走 label 里的完整数字，不受缩写影响 */
+function badgeText(count: number): string | null {
+  if (count <= 0) return null;
+  return count >= 100 ? "99+" : String(count);
+}
+
 export function AdminNav({
   userName,
   permissions,
+  draftCount = 0,
 }: {
   userName: string;
   permissions: readonly string[];
+  draftCount?: number;
 }) {
   const pathname = usePathname();
   const prefs = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -128,11 +143,10 @@ export function AdminNav({
     mobileMenuRef.current?.focus();
   };
 
-  // V10：按会话权限过滤无权入口；VIEWER 看不到任何写操作页与设置页。
-  const allowed = (item: object) => {
-    const permission = (item as { permission?: string }).permission;
-    return !permission || permissions.includes(permission);
-  };
+  // V24：权限过滤走共享的 allowedItems，与命令面板同源；VIEWER 看不到任何写入口。
+  const allowed = (item: { permission?: string }) =>
+    !item.permission || permissions.includes(item.permission);
+  const canWrite = permissions.includes("content:write");
 
   const toggleGroup = (id: string) =>
     updatePrefs({
@@ -151,14 +165,20 @@ export function AdminNav({
     });
 
   const hiddenCount = prefs.hidden.length;
+  // 折叠只在桌面生效；≤767px 抽屉恒为展开态，避免缩写出现在窄屏抽屉里
+  const compact = prefs.compact;
+  const draftBadge = badgeText(draftCount);
 
   return (
-    <aside className={`admin-sidebar relative flex flex-col md:sticky md:top-0 md:h-screen md:w-[224px] md:shrink-0 ${mobileOpen ? "is-open" : ""}`}>
+    <aside className={`admin-sidebar relative flex flex-col md:sticky md:top-0 md:h-screen md:shrink-0 ${compact ? "is-compact md:w-[64px]" : "md:w-[224px]"} ${mobileOpen ? "is-open" : ""}`}>
       <div className="admin-sidebar-divider flex items-center justify-between gap-4 border-b px-4 py-4 md:block md:px-5 md:py-6">
         <div>
-          <p className="admin-muted font-mono text-xs tracking-[0.24em]">LAITY</p>
-          <p className="mt-1 font-serif text-lg font-medium text-[#e8e3da]">管理后台</p>
-          <p className="admin-muted mt-1 font-sans text-xs">档案工作台</p>
+          <p className="admin-muted font-mono text-xs tracking-[0.24em]">
+            <span className="admin-brand-full">LAITY</span>
+            <span aria-hidden className="admin-brand-short">L</span>
+          </p>
+          <p className="admin-brand-full mt-1 font-serif text-lg font-medium text-[#e8e3da]">管理后台</p>
+          <p className="admin-brand-full admin-muted mt-1 font-sans text-xs">档案工作台</p>
         </div>
         <div className="flex items-center gap-2 md:hidden">
           <button
@@ -203,25 +223,37 @@ export function AdminNav({
                 type="button"
                 onClick={() => toggleGroup(group.id)}
                 aria-expanded={!collapsed}
+                aria-label={group.label}
+                title={group.label}
                 className="admin-group-toggle"
               >
-                <span>{group.label}</span>
+                <span aria-hidden className="admin-nav-full">{group.label}</span>
+                <span aria-hidden className="admin-nav-short">{group.label.slice(0, 2)}</span>
                 <span aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
               </button>
               {!collapsed &&
                 visibleItems.map((item) => {
                   const active = isActive(pathname, item.href, item.exact);
+                  const showBadge = item.href === "/admin/logs" ? draftBadge : null;
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
+                      aria-label={showBadge ? `${item.label}，${draftCount} 条草稿` : item.label}
+                      title={item.label}
                       onClick={closeMobile}
                       className={`admin-nav-item shrink-0 md:py-2 ${
                         active ? "" : "border-b-2 border-b-transparent md:border-b-0"
                       }`}
                     >
-                      <span className="whitespace-nowrap">{item.label}</span>
+                      <span aria-hidden className="admin-nav-full whitespace-nowrap">{item.label}</span>
+                      <span aria-hidden className="admin-nav-short whitespace-nowrap">
+                        {item.shortLabel ?? item.label.slice(0, 2)}
+                      </span>
+                      {showBadge ? (
+                        <span aria-hidden className="admin-nav-badge">{showBadge}</span>
+                      ) : null}
                     </Link>
                   );
                 })}
@@ -234,9 +266,12 @@ export function AdminNav({
             type="button"
             onClick={() => toggleGroup("shortcuts")}
             aria-expanded={!prefs.collapsed.includes("shortcuts")}
+            aria-label="快捷操作"
+            title="快捷操作"
             className="admin-group-toggle"
           >
-            <span>快捷操作</span>
+            <span aria-hidden className="admin-nav-full">快捷操作</span>
+            <span aria-hidden className="admin-nav-short">快捷</span>
             <span aria-hidden="true">{prefs.collapsed.includes("shortcuts") ? "▸" : "▾"}</span>
           </button>
           {!prefs.collapsed.includes("shortcuts") && (
@@ -244,17 +279,28 @@ export function AdminNav({
               <button
                 type="button"
                 className="admin-nav-item admin-nav-search shrink-0"
+                aria-label="搜索功能"
+                title="搜索功能"
                 onClick={() => {
                   closeMobile();
                   window.dispatchEvent(new Event("laity:open-command-palette"));
                 }}
               >
-                <span className="whitespace-nowrap">搜索功能</span>
+                <span aria-hidden className="admin-nav-full whitespace-nowrap">搜索功能</span>
+                <span aria-hidden className="admin-nav-short whitespace-nowrap">搜索</span>
                 <kbd aria-hidden className="ml-auto font-mono text-[10px] opacity-60">⌘K</kbd>
               </button>
-              {SHORTCUTS.filter((item) => !prefs.hidden.includes(item.href)).map((item) => (
-                <Link key={item.href} href={item.href} onClick={closeMobile} className="admin-nav-item shrink-0">
-                  <span className="whitespace-nowrap">{item.label}</span>
+              {canWrite && SHORTCUTS.filter((item) => !prefs.hidden.includes(item.href)).map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMobile}
+                  aria-label={item.label}
+                  title={item.label}
+                  className="admin-nav-item shrink-0"
+                >
+                  <span aria-hidden className="admin-nav-full whitespace-nowrap">{item.label}</span>
+                  <span aria-hidden className="admin-nav-short whitespace-nowrap">{item.label.slice(0, 2)}</span>
                 </Link>
               ))}
             </>
@@ -265,7 +311,7 @@ export function AdminNav({
       {customOpen && (
         <div className="admin-nav-custom" aria-label="自定义后台导航">
           <div className="flex items-center justify-between gap-2">
-            <p className="admin-muted font-sans text-xs">自定义导航</p>
+            <p className="admin-muted font-sans text-xs">常用布局</p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -277,7 +323,7 @@ export function AdminNav({
               <button
                 type="button"
                 onClick={() => setCustomOpen(false)}
-                aria-label="完成自定义导航"
+                aria-label="完成常用布局"
                 className="admin-nav-mini"
               >
                 完成
@@ -285,7 +331,7 @@ export function AdminNav({
             </div>
           </div>
           <p className="admin-muted mt-1 font-sans text-[11px] leading-relaxed">
-            取消勾选即可从侧栏移除入口；页面仍可通过地址访问。偏好只保存在本机。
+            取消勾选即可从侧栏移除入口；页面仍可通过地址访问。这里只管本机布局，不承担权限。
           </p>
           {GROUPS.map((group) => (
             <div key={group.id} className="mt-3">
@@ -304,7 +350,7 @@ export function AdminNav({
           ))}
           <div className="mt-3">
             <p className="admin-muted font-sans text-[11px] tracking-wide">快捷操作</p>
-            {SHORTCUTS.map((item) => (
+            {canWrite && SHORTCUTS.map((item) => (
               <label key={item.href} className="admin-nav-check">
                 <input
                   type="checkbox"
@@ -320,14 +366,24 @@ export function AdminNav({
 
       <div className="admin-sidebar-divider hidden border-t px-5 py-4 md:block">
         <div className="flex items-center justify-between gap-2">
-          <p className="admin-muted truncate font-sans text-xs">{userName}</p>
+          <p className="admin-nav-full admin-muted truncate font-sans text-xs">{userName}</p>
           <button
             type="button"
             onClick={() => setCustomOpen((v) => !v)}
             aria-expanded={customOpen}
-            className="admin-nav-mini shrink-0"
+            className="admin-nav-full admin-nav-mini shrink-0"
           >
             自定义{hiddenCount > 0 ? ` (${hiddenCount})` : ""}
+          </button>
+          <button
+            type="button"
+            onClick={() => updatePrefs({ ...prefs, compact: !prefs.compact })}
+            aria-expanded={!compact}
+            aria-label={compact ? "展开侧栏" : "收起侧栏"}
+            title={compact ? "展开侧栏" : "收起侧栏"}
+            className="admin-sidebar-collapse admin-nav-mini shrink-0"
+          >
+            <span aria-hidden="true">{compact ? "»" : "«"}</span>
           </button>
         </div>
         <div className="mt-2">

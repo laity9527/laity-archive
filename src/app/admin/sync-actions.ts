@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-10: 初始创建（V2.0 Step 5 Commit 2）。全部写路径带 session.userId；token 只在服务端解密，不回传
  * - 2026-11-10: 移除调试日志（[sync-debug] console.log），代码保持极简
+ * - 2026-12-08: V24 权限收口——GitHub 同步需 content:write；token 处理未动。
  */
 "use server";
 
@@ -80,7 +81,7 @@ async function saveWithSlugCollision(
 }
 
 export async function syncGithubAction() {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect("/admin?error=AUTH_001");

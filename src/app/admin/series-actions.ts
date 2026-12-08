@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-11-18: 初始创建；会话判定走 requireAdminSession，删除前检查关联日志
  * - 2026-11-26: FORM-RISK-04：保存校验失败 redirect 携带 field 参数
+ * - 2026-12-08: V24 权限收口——系列保存/删除需 content:write；校验未动。
  */
 "use server";
 
@@ -19,7 +20,7 @@ function text(formData: FormData, key: string) {
 }
 
 export async function saveSeriesAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fseries");
 
   const id = text(formData, "id");
@@ -37,7 +38,7 @@ export async function saveSeriesAction(formData: FormData) {
 }
 
 export async function deleteSeriesAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fseries");
 
   const id = text(formData, "id");

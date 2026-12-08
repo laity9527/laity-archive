@@ -8,6 +8,8 @@
  *               aria-label（Label in Name），以及 logs preview / history / snapshot 的页级唯一 h1
  *               与文章标题 h2 层级、Toast 关闭后焦点交还 #main。骨架由本机 `npm run test:e2e` 实跑，
  *               AI 侧不执行浏览器
+ * - 2026-12-08: V23 顶栏用户菜单键盘导航用例——↑↓ 移动焦点、Esc 关闭并归还触发按钮；
+ *               登录助手兼容 STUDIO_TEST_LOGIN=1 的一键模式（本机 .env 与该用例骨架的账号表单假设不一致）。
  */
 import { test, expect } from "@playwright/test";
 import {
@@ -25,9 +27,15 @@ test.afterAll(async () => {
 
 async function login(page: import("@playwright/test").Page) {
   await page.goto("/login");
-  await page.locator('input[name="username"]').fill("admin");
-  await page.locator('input[name="password"]').fill("e2e-pass-2026");
-  await page.getByRole("button", { name: "本地登录" }).click();
+  // 本机 .env 置了 STUDIO_TEST_LOGIN=1，登录页只渲染一键入口；兼容两种模式避免用例绑定环境
+  const username = page.locator('input[name="username"]');
+  if ((await username.count()) > 0) {
+    await username.fill("admin");
+    await page.locator('input[name="password"]').fill("e2e-pass-2026");
+    await page.getByRole("button", { name: "本地登录" }).click();
+  } else {
+    await page.getByRole("button", { name: "一键进入后台" }).click();
+  }
   await expect(page).toHaveURL(/\/admin/);
 }
 
@@ -144,4 +152,28 @@ test("Toast：关闭回执后焦点交还 #main", async ({ page }) => {
 
   // 关闭后焦点交还主区域（a11y 二期 L4），而非落回 body
   await expect(page.locator("#main")).toBeFocused();
+});
+
+test("顶栏用户菜单：方向键循环焦点，Esc 关闭并归还触发按钮", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin");
+
+  const trigger = page.locator(".admin-user-trigger");
+  await trigger.focus();
+  await trigger.press("ArrowDown");
+
+  const items = page.locator('.admin-user-menu [role="menuitem"]');
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toBeFocused();
+
+  await items.nth(0).press("ArrowUp");
+  await expect(items.nth(3)).toBeFocused();
+  await items.nth(3).press("ArrowDown");
+  await expect(items.nth(0)).toBeFocused();
+  await items.nth(0).press("End");
+  await expect(items.nth(3)).toBeFocused();
+
+  await items.nth(3).press("Escape");
+  await expect(page.locator(".admin-user-menu")).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });

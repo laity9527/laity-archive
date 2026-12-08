@@ -9,6 +9,7 @@
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
   * - 2026-12-04: 页面头接入统一组件并补说明；筛选/分页/行内动作与取数逻辑未动。
  * - 2026-12-08: V21 空态容器统一为 admin-empty + role=status；筛选与取数未动。
+ * - 2026-12-08: V29 写操作权限显示——关闭/删除按 content:write 隐藏，详情入口保留。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -70,6 +71,7 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fleads");
+  const canWrite = session.permissions.includes("content:write");
 
   const rawStatus = pick(query.status);
   const status: LeadStatusFilter =
@@ -154,13 +156,13 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
                     详情
                   </Link>
                   {lead.status !== "REPLIED" && lead.status !== "ARCHIVED" && (
-                    <form action={closeLeadAction} className="flex items-center gap-2">
+                    <form action={closeLeadAction} className="flex items-center gap-2" hidden={!canWrite}>
                       <input type="hidden" name="id" value={lead.id} />
                       <input type="hidden" name="backTo" value="/admin/leads" />
                       <button type="submit" className="border-b border-ink text-ink">关闭</button>
                     </form>
                   )}
-                  <form action={deleteLeadAction} className="flex items-center gap-2">
+                  <form action={deleteLeadAction} className="flex items-center gap-2" hidden={!canWrite}>
                     <input type="hidden" name="id" value={lead.id} />
                     <input type="hidden" name="backTo" value="/admin/leads" />
                     <label className="flex items-center gap-1 text-ink-soft">

@@ -6,6 +6,7 @@
  * 创建日期：2026-12-04
  * 修改记录：
  * - 2026-12-04: 初始创建（V15 后台扩展），登记折走段 ③。
+ * - 2026-12-08: 批次5 步骤②——「配置 AI 接口」按 settings:write 隐藏（指向整页守卫页），「账号设置」保留；只读健康检查未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,6 +27,8 @@ export default async function AdminHealthPage() {
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fhealth");
+
+  const canSettingsWrite = session.permissions.includes("settings:write");
 
   // 各项独立兜底：任一探测失败不影响整页渲染，最坏显示"不可用"，不外泄连接串与主机信息
   let dbOk = false;
@@ -106,7 +109,7 @@ export default async function AdminHealthPage() {
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/admin/ai-settings" className="ui-btn ui-btn--primary">配置 AI 接口</Link>
+        <Link href="/admin/ai-settings" className="ui-btn ui-btn--primary" hidden={!canSettingsWrite}>配置 AI 接口</Link>
         <Link href="/admin/account" className="ui-btn">账号设置</Link>
       </div>
     </>

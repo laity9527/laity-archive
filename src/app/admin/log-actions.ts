@@ -31,6 +31,8 @@
  *               失败回 SYNC_003 不阻断页面）；模型改名 Log→Trace（@@map 表名不变）
  * - 2026-11-24: 权限收口 P1：所有动作改为第一行 requireAdminSession，参数读取全部移到鉴权之后
  * - 2026-11-30: Phase 3：登录回调、backTo、非法 id 与结果错误回跳收敛到纯函数，动作顺序与 URL 不变
+ * - 2026-12-08: V24 权限收口——九个写动作会话判定统一带 content:write；参数与写路径未动。
+ * - 2026-12-08: V24 权限收口——九个写动作会话判定统一带 content:write；参数与写路径未动。
  */
 "use server";
 
@@ -193,7 +195,7 @@ function refreshLogViews() {
 }
 
 export async function saveLogAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));
@@ -227,7 +229,7 @@ export async function saveLogAction(formData: FormData) {
  * slug 冲突由 saveLog 的 LOG_001 回传（不覆盖已有日志）；成功后进编辑页补齐时间与标签。
  */
 export async function importLogAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs/import"));
@@ -253,7 +255,7 @@ export async function importLogAction(formData: FormData) {
 }
 
 export async function publishLogAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));
@@ -317,7 +319,7 @@ export async function publishLogAction(formData: FormData) {
  * 成功后回填 gitSha/gitTag/gitSyncedAt 并记审计；失败回 SYNC_003，不阻断页面。
  */
 export async function retryGitAnchorAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));
@@ -389,7 +391,7 @@ export async function retryGitAnchorAction(formData: FormData) {
 }
 
 export async function unpublishLogAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));
@@ -420,7 +422,7 @@ export async function unpublishLogAction(formData: FormData) {
 
 // 彻底删除：行连同摘要一起消失，与"下架"不同，因此回跳的是后台首页而不是编辑页
 export async function deleteLogAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));
@@ -453,7 +455,7 @@ export async function deleteLogAction(formData: FormData) {
 // 也就是按库中正文重算 SHA-256 并做敏感扫描（命中即回落 LOG_003，让用户去编辑页处理），
 // 语义与编辑页的「保存并发布」一致，不另开一套写路径
 export async function quickPublishAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));
@@ -485,7 +487,7 @@ export async function quickPublishAction(formData: FormData) {
 }
 
 export async function quickUnpublishAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));
@@ -517,7 +519,7 @@ export async function quickUnpublishAction(formData: FormData) {
 // 批量下架（B3）：只收 id 列表，逐条复用 unpublishLog。不提供批量发布与批量删除——
 // 发布要按正文重算摘要并过敏感扫描（应逐条确认），删除是破坏性动作（要求输 slug 确认）
 export async function bulkUnpublishAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     redirect(adminLoginUrl("/admin/logs"));

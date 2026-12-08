@@ -7,6 +7,7 @@
  * 修改记录：
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 2.3）。四个动作复用 media-admin（DAL 内写审计）
  * - 2026-11-24: 权限收口 P4：backTo 统一经 safeCallbackUrl 过滤，拒绝站外回跳
+ * - 2026-12-08: V24 权限收口——媒体四个动作需 media:write；归属校验未动。
  */
 "use server";
 
@@ -25,7 +26,7 @@ function back(formData: FormData) {
 }
 
 export async function bindMediaAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("media:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fmedia");
 
   const result = await bindMedia(text(formData, "id"), text(formData, "traceId"), session.userId);
@@ -36,7 +37,7 @@ export async function bindMediaAction(formData: FormData) {
 }
 
 export async function unbindMediaAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("media:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fmedia");
 
   const result = await unbindMedia(text(formData, "id"), session.userId);
@@ -47,7 +48,7 @@ export async function unbindMediaAction(formData: FormData) {
 }
 
 export async function setMediaEvidenceAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("media:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fmedia");
 
   const result = await setMediaEvidence(text(formData, "id"), text(formData, "isEvidence") === "on", session.userId);
@@ -58,7 +59,7 @@ export async function setMediaEvidenceAction(formData: FormData) {
 }
 
 export async function deleteMediaAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("media:write");
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fmedia");
 
   if (text(formData, "confirmDelete") !== "on") {

@@ -11,12 +11,15 @@
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；增删改未动。
+ * - 2026-12-08: 批次3——内联字段改用公共 AdminField（必填标记/aria-invalid）；校验与动作未动。
+ * - 2026-12-08: 批次5 步骤①——新建/保存表单与删除表单按 content:write 隐藏；列表与只读字段保留。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
+import { AdminField } from "@/components/admin/AdminFormFields";
 import { getAdminSeries, listAdminSeries } from "@/lib/series-admin";
 import { deleteSeriesAction, saveSeriesAction } from "@/app/admin/series-actions";
 
@@ -55,6 +58,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
   await connection();
   const session = await requireAdminSession();
   if (!session) redirect("/login?callbackUrl=%2Fadmin%2Fseries");
+  const canWrite = session.permissions.includes("content:write");
 
   const id = pick(query.id);
   const [list, editing] = await Promise.all([
@@ -83,27 +87,10 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
       {saved && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已保存。</p>}
       {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除。</p>}
 
-      <form action={saveSeriesAction} className="mt-8 grid gap-4 border-y border-hairline py-5 sm:grid-cols-[1fr_2fr_auto]">
+      <form action={saveSeriesAction} className="mt-8 grid gap-4 border-y border-hairline py-5 sm:grid-cols-[1fr_2fr_auto]" hidden={!canWrite}>
         {editing && <input type="hidden" name="id" value={editing.id} />}
-        <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-          名称
-          <input
-            name="name"
-            required
-            maxLength={40}
-            defaultValue={editing?.name ?? ""}
-            className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-          />
-        </label>
-        <label className="flex flex-col gap-1 font-sans text-xs text-ink-soft">
-          摘要（可空，≤120 字）
-          <input
-            name="summary"
-            maxLength={120}
-            defaultValue={editing?.summary ?? ""}
-            className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"
-          />
-        </label>
+        <AdminField label="名称" name="name" required maxLength={40} defaultValue={editing?.name ?? ""} />
+        <AdminField label="摘要（可空，≤120 字）" name="summary" maxLength={120} defaultValue={editing?.summary ?? ""} />
         <div className="flex items-end gap-3">
           <button type="submit" className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper">
             {editing ? "保存修改" : "新建系列"}
@@ -131,7 +118,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
                 <p className="mt-1 font-mono text-[11px] text-ink-soft">{item.slug} · {item.count} 条实践</p>
                 {item.summary && <p className="mt-1 font-sans text-xs text-ink-soft">{item.summary}</p>}
               </div>
-              <form action={deleteSeriesAction} className="flex items-baseline gap-3 font-sans text-xs">
+              <form action={deleteSeriesAction} className="flex items-baseline gap-3 font-sans text-xs" hidden={!canWrite}>
                 <input type="hidden" name="id" value={item.id} />
                 <label className="flex items-center gap-1 text-ink-soft">
                   <input

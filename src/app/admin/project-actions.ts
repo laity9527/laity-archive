@@ -11,6 +11,7 @@
  *               原先删除一击生效且成功后跳回裸列表页，既没有确认步也没有任何结果反馈
  * - 2026-11-09: V2.0 Step 4-B：两个动作把 session.userId 传给数据层——写入按租户落 userId，
  *               更新/删除按 {id,userId} 复合条件执行，0 行命中报资源不存在（跨租户与不存在同表现）
+ * - 2026-12-08: V24 权限收口——项目保存/删除需 content:write；校验与归属未动。
  */
 "use server";
 
@@ -91,7 +92,7 @@ function refreshProjectViews() {
 }
 
 export async function saveProjectAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     backToProjects("AUTH_001");
@@ -121,7 +122,7 @@ export async function saveProjectAction(formData: FormData) {
 }
 
 export async function deleteProjectAction(formData: FormData) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSession("content:write");
 
   if (!session) {
     backToProjects("AUTH_001");
