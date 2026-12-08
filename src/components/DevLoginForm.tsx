@@ -9,11 +9,13 @@
  * - 2026-12-01: 加 mode="test"：测试阶段一键登录（无用户名/密码框，提交 test-admin）。
  *               默认 mode="dev" 的原表单行为与视觉一字未动。
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——输入框与按钮接入统一字段/按钮层，提交逻辑未动。
+ * - 2026-12-07: V20 错误提示——失败文案走 ERROR_TEXT 单源，不再让用户"查看服务端日志"；提交逻辑未动。
  */
 "use client";
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { ERROR_TEXT } from "@/lib/error-text";
 
 type DevLoginFormProps = {
   callbackUrl: string;
@@ -51,13 +53,13 @@ export function DevLoginForm({
       });
 
       if (result?.error) {
-        setError(isTest ? "测试登录失败，请查看服务端日志。" : "账号或密码不正确。");
+        setError(isTest ? ERROR_TEXT.LOGIN_002 : ERROR_TEXT[result.error] ?? ERROR_TEXT.LOGIN_002);
         return;
       }
 
       window.location.href = result?.url ?? callbackUrl;
     } catch {
-      setError("登录请求失败，请查看服务端日志。");
+      setError(ERROR_TEXT.LOGIN_002);
     } finally {
       setPending(false);
     }

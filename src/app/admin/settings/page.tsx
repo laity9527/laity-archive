@@ -17,6 +17,7 @@
  * - 2026-12-02: V8 交互升级——外观配置由「手改 22 行 JSON」换成可视化编辑器
  *               (AppearanceEditor)：分组表单可增删/排序/显隐/改名/配色，JSON 作为高级模式保留；
  *               仍提交同一 appearanceJson 字段，action 与校验契约一字未动。
+ * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，双表单与保存动作未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AppearanceEditor } from "@/components/admin/AppearanceEditor";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import {
   updateAppearanceAction,
   updateDisplayNameAction,
@@ -185,18 +187,11 @@ export default async function AdminSettingsPage({
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-5">
-        <div>
-          <p className="ui-kicker">SETTINGS · 系统</p>
-          <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink">
-            站点设置
-          </h1>
-          <p className="mt-2 font-sans text-xs text-ink-soft">
-            这里的每一项都会同步到前台；保存后立即生效。
-          </p>
-        </div>
-        <Link href="/" className="ui-btn ui-btn--quiet">查看前台 ↗</Link>
-      </header>
+      <AdminPageHeader
+        domain="SETTINGS · 系统" title="站点设置"
+        description="这里的每一项都会同步到前台；保存后立即生效。"
+        actions={<Link href="/" className="ui-btn ui-btn--quiet">查看前台 ↗</Link>}
+      />
 
       {saved === "site" && (
         <p role="status" className="ui-alert mt-6">

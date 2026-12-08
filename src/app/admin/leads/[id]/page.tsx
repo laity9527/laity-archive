@@ -7,6 +7,7 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1.3）。回复与关闭的失败码经 URL 回传
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上线索名，满足 Label in Name）
  * - 2026-11-26: FORM-RISK-02：回复备注 maxLength 引用服务端共享上限
+ * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，线索名与删除标记保留；回复/关闭/删除动作未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { SubmitButton } from "@/components/admin/SubmitButton";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { getLead } from "@/lib/lead-admin";
 import { LEAD_LIMITS } from "@/lib/lead-validate";
 import { closeLeadAction, deleteLeadAction, replyLeadAction } from "@/lib/lead-actions";
@@ -65,18 +67,11 @@ export default async function AdminLeadDetailPage({ params, searchParams }: Prop
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <p className="font-sans text-xs text-ink-soft">
-            线索详情
-            {lead.deletedAt && <span className="ml-2 border border-ink px-1.5 text-[10px]">已删除</span>}
-          </p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">{lead.name}</h1>
-        </div>
-        <Link href="/admin/leads" className="border-b border-ink font-sans text-xs text-ink">
-          ← 线索列表
-        </Link>
-      </div>
+      <AdminPageHeader
+        domain={lead.deletedAt ? "LEADS · 已删除" : "LEADS · 线索详情"} title={lead.name}
+        description="查看留言内容、回复记录与处理状态。"
+        actions={<Link href="/admin/leads" className="ui-action">← 线索列表</Link>}
+      />
 
       {error && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">

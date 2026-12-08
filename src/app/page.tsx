@@ -35,6 +35,7 @@
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-02: V12 指标条三项标签改读 appearance.metricLabels，数值仍取真实数据。
  * - 2026-12-02: V13 指标标签键改 practices（兼容旧 cases）；问答文案统一为常见问题。
+ * - 2026-12-07: V20 空状态——「最近更新」无已发布实践时保留区块并给出空态说明；取数与 appearance 未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -126,31 +127,35 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {sec.latest.visible && latestLogs.length > 0 && (
+      {sec.latest.visible && (
         <section className="site-section">
           <SectionHead
             index=""
             title={sec.latest.title}
             action={<Link href="/logs" className="ui-action">全部实践 →</Link>}
           />
-          <ul className="case-grid">
-            {latestLogs.map((log) => (
-              <li key={log.slug}>
-                <Link href={`/u/${log.user.handle}/logs/${log.slug}`} className="case-card">
-                  <p className="case-card__meta">
-                    <span>{log.project.name}</span>
-                    <time dateTime={log.publishedAt?.toISOString()}>
-                      {log.publishedAt ? formatUtc(log.publishedAt) : "—"}
-                    </time>
-                  </p>
-                  <h3 className="case-card__title">{log.title}</h3>
-                  {log.lessonLearned && (
-                    <p className="case-card__excerpt line-clamp-2">{log.lessonLearned}</p>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {latestLogs.length === 0 ? (
+            <p className="ui-empty">还没有已发布的实践。第一批内容上线后会显示在这里。</p>
+          ) : (
+            <ul className="case-grid">
+              {latestLogs.map((log) => (
+                <li key={log.slug}>
+                  <Link href={`/u/${log.user.handle}/logs/${log.slug}`} className="case-card">
+                    <p className="case-card__meta">
+                      <span>{log.project.name}</span>
+                      <time dateTime={log.publishedAt?.toISOString()}>
+                        {log.publishedAt ? formatUtc(log.publishedAt) : "—"}
+                      </time>
+                    </p>
+                    <h3 className="case-card__title">{log.title}</h3>
+                    {log.lessonLearned && (
+                      <p className="case-card__excerpt line-clamp-2">{log.lessonLearned}</p>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

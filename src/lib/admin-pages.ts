@@ -7,6 +7,10 @@
  * 修改记录：
  * - 2026-12-04: 初始创建——把 AdminNav 的分组定义提升为共享源，供面包屑与命令面板复用；
  *               路由、权限与鉴权逻辑未动。
+ * - 2026-12-07: V18 操作路径修复——「查看前台」快捷项 href 由 /admin 改为 /（原值在 ⌘K 搜索命中后
+ *               跳回后台自身，属自指死路）；导航分组、权限关键词与命令面板过滤逻辑未动。
+ * - 2026-12-07: V19 信息架构——「运行状态」由「账户与系统」移入「洞察」组，与统计、审计同属监控类；
+ *               路由、权限与关键词未动。
  */
 
 export type AdminNavItem = {
@@ -55,6 +59,7 @@ export const ADMIN_GROUPS: readonly AdminNavGroup[] = [
     items: [
       { href: "/admin/stats", label: "统计", exact: false, keywords: "数据 看板 dashboard" },
       { href: "/admin/audit", label: "审计", exact: false, keywords: "操作记录 日志 audit" },
+      { href: "/admin/health", label: "运行状态", exact: false, keywords: "健康检查 系统 数据库 监控" },
     ],
   },
   {
@@ -65,7 +70,6 @@ export const ADMIN_GROUPS: readonly AdminNavGroup[] = [
       { href: "/admin/account", label: "账号设置", exact: false, keywords: "个人资料 密码 github 绑定" },
       { href: "/admin/ai-settings", label: "AI 模型接口", exact: false, permission: "settings:write", keywords: "密钥 端点 模型 api key" },
       { href: "/admin/settings", label: "外观与设置", exact: false, permission: "settings:write", keywords: "外观 主题 菜单 站点" },
-      { href: "/admin/health", label: "运行状态", exact: false, keywords: "健康检查 系统 数据库 监控" },
     ],
   },
 ] as const;
@@ -74,7 +78,7 @@ export const ADMIN_GROUPS: readonly AdminNavGroup[] = [
 export const ADMIN_QUICK_ACTIONS: readonly AdminNavItem[] = [
   { href: "/admin/logs/new", label: "新建实践", exact: true, keywords: "写 发布 create" },
   { href: "/admin/logs/import", label: "导入 Markdown", exact: true, keywords: "批量 导入 import" },
-  { href: "/admin", label: "查看前台", exact: true, keywords: "站点 首页" },
+  { href: "/", label: "查看前台", exact: true, keywords: "站点 首页" },
 ] as const;
 
 export type AdminCrumb = { label: string; href?: string };

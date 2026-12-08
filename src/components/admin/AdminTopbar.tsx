@@ -7,6 +7,8 @@
  * 修改记录：
  * - 2026-12-04: 初始创建——顶栏从「标题 + 查看前台」升级为面包屑/搜索/主题/账户四区，
  *               面包屑与命令面板共用 admin-pages 索引，路由与鉴权未动。
+ * - 2026-12-07: V18 窄屏减拥挤——「查看前台」在 ≤640px 从顶栏收起，改进用户菜单（菜单内常驻）；
+ *               桌面保留原按钮位置，主题/搜索/账户与跳转逻辑未动。
  */
 "use client";
 
@@ -96,6 +98,9 @@ export function AdminTopbar({ userName }: { userName: string }) {
                 <p className="font-sans text-sm text-ink">{userName}</p>
                 <p className="font-sans text-xs text-ink-soft">已登录管理员</p>
               </div>
+              <Link role="menuitem" href="/" className="admin-user-menu-item" onClick={closeMenu}>
+                查看前台 ↗
+              </Link>
               <Link role="menuitem" href="/admin/account" className="admin-user-menu-item" onClick={closeMenu}>
                 账号设置
               </Link>
@@ -109,7 +114,7 @@ export function AdminTopbar({ userName }: { userName: string }) {
           )}
         </div>
 
-        <Link href="/" className="ui-btn ui-btn--quiet admin-front-link">
+        <Link href="/" className="ui-btn ui-btn--quiet admin-front-link hidden sm:inline-flex">
           查看前台 ↗
         </Link>
       </div>

@@ -12,6 +12,8 @@
  * - 2026-12-01: 阅读体验重构（视觉风格不动）——移动端目录项点击后自动折叠 details 面板，
  *               避免跳转后目录常驻遮挡正文；TocLinks 新增可选 onNavigate 回调（桌面 rail 不传，行为不变），
  *               不新增 state、不改导出签名、不改任何视觉类；详情页哈希基线锁的是组件 props 非内部 DOM，故不受影响
+ * - 2026-12-08: V21 锚点对齐——TOP_OFFSET 32→128 与 globals.css 的 scroll-margin-top:8rem 同口径，
+ *               让开 sticky 双行头；自证与 scrollspy 逻辑未动。
  */
 "use client";
 
@@ -24,8 +26,8 @@ export type TocGroup = {
   items: TocItem[];
 };
 
-// 与 globals.css 的 scroll-margin-top: 2rem 同口径：进度条 3px + 呼吸位
-const TOP_OFFSET = 32;
+// 与 globals.css 的 scroll-margin-top: 8rem 同口径：前台 sticky 双行头约 121px + 呼吸位
+const TOP_OFFSET = 128;
 
 // 文本对拍前剥掉空白与标点/符号：容忍两侧对强调记号、实体残留的口径差，
 // 但标题正文不同必然不同——错位（指到别的标题）一定露馅

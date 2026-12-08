@@ -10,6 +10,7 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+ * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；增删改未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,6 +21,7 @@ import { getAdminSeries, listAdminSeries } from "@/lib/series-admin";
 import { deleteSeriesAction, saveSeriesAction } from "@/app/admin/series-actions";
 
 import { AdminHelp } from "@/components/admin/AdminHelp";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 export const metadata: Metadata = {
   title: "系列",
@@ -65,15 +67,11 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <p className="font-sans text-xs text-ink-soft">系列 · 共 {list.length} 个</p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">系列</h1>
-        </div>
-        <Link href="/admin" className="border-b border-ink font-sans text-xs text-ink">
-          ← 概览
-        </Link>
-      </div>
+      <AdminPageHeader
+        domain="CONTENT · 内容" title="系列"
+        description={`共 ${list.length} 个，可新建、改名与删除。`}
+        actions={<Link href="/admin" className="ui-action">← 概览</Link>}
+      />
 
       <AdminHelp kind="series" />
 
@@ -119,7 +117,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
       </form>
 
       {list.length === 0 ? (
-        <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
+        <p role="status" className="admin-empty font-sans text-sm text-ink-soft">
           还没有系列。新建后，实践编辑器里可填同名系列。
         </p>
       ) : (

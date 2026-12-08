@@ -7,6 +7,7 @@
  * - 2026-11-17: 初始创建（V4 P3 §7.7）。审计写入在 src/lib/audit.ts，动作层尽力而为；
  *               本页只读展示时间 / 动作 / 对象 / 操作者 / 非敏感 meta，不展示正文或 token。
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+ * - 2026-12-07: V19 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；筛选与只读未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/audit";
 
 import { AdminHelp } from "@/components/admin/AdminHelp";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 export const metadata: Metadata = {
   title: "审计",
@@ -60,15 +62,11 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <p className="font-sans text-xs text-ink-soft">审计 · 最近 100 条</p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">后台动作</h1>
-        </div>
-        <Link href="/admin" className="border-b border-ink font-sans text-xs text-ink">
-          ← 概览
-        </Link>
-      </div>
+      <AdminPageHeader
+        domain="AUDIT · 系统" title="审计"
+        description="最近 100 条后台动作，可按动作筛选；记录只读，不可修改。"
+        actions={<Link href="/admin" className="ui-action">← 概览</Link>}
+      />
 
       <AdminHelp kind="audit" />
 

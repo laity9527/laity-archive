@@ -6,6 +6,7 @@
  * 修改记录：
  * - 2026-12-02: V10 账号与权限——新增管理页，写操作全部走 account-actions 的权限校验。
  * - 2026-12-02: V12 角色改中文标签，账号状态改分组标签，联系方式独立成行便于扫读。
+ * - 2026-12-07: V19 视觉一致性——页头接入 AdminPageHeader，保持角色与账号数说明；写操作与权限校验未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { hasPermission, ROLE_LABELS, ROLES, type Role } from "@/lib/permissions";
 import { db } from "@/lib/db";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import {
   createAccountAction,
   deleteAccountAction,
@@ -81,16 +83,11 @@ export default async function AdminAccountsPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line-strong pb-5">
-        <div>
-          <p className="ui-kicker">ACCESS · 后台准入</p>
-          <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink">账号与权限</h1>
-          <p className="mt-2 font-sans text-xs text-ink-soft">
-            当前身份：{ROLE_LABELS[session.role as Role]} · 共 {users.length} 个账号。角色决定后台可见菜单与可执行操作。
-          </p>
-        </div>
-        <Link href="/admin" className="ui-action">← 返回概览</Link>
-      </div>
+      <AdminPageHeader
+        domain="ACCESS · 后台准入" title="账号与权限"
+        description={`当前身份：${ROLE_LABELS[session.role as Role]} · 共 ${users.length} 个账号。角色决定后台可见菜单与可执行操作。`}
+        actions={<Link href="/admin" className="ui-action">← 返回概览</Link>}
+      />
 
       {error && <p role="alert" className="ui-alert mt-6">{ERROR_TEXT[error] ?? "操作没有完成。"}</p>}
       {saved && <p role="status" className="ui-alert mt-6">{SUCCESS_TEXT[saved] ?? "已保存。"}</p>}

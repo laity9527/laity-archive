@@ -7,6 +7,7 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 4.2）。排序用 sort 表单项，软删除只翻 deletedAt
  * - 2026-11-20: a11y 二期 L3：启用/确认两个复选框补 aria-label（带上条目问题名，满足 Label in Name）
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
+ * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；增删改排序未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { getFaq, listFaqs } from "@/lib/faq-admin";
 import { deleteFaqAction, saveFaqAction, setFaqEnabledAction } from "@/lib/faq-actions";
 
 import { AdminHelp } from "@/components/admin/AdminHelp";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -66,15 +68,11 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <p className="font-sans text-xs text-ink-soft">FAQ · 共 {list.total} 条</p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">FAQ</h1>
-        </div>
-        <Link href="/admin" className="border-b border-ink font-sans text-xs text-ink">
-          ← 概览
-        </Link>
-      </div>
+      <AdminPageHeader
+        domain="CONTENT · 内容" title="常见问题"
+        description={`共 ${list.total} 条，可新建、排序、启用与删除。`}
+        actions={<Link href="/admin" className="ui-action">← 概览</Link>}
+      />
 
       <AdminHelp kind="faqs" />
 
@@ -131,7 +129,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
       </form>
 
       {list.items.length === 0 ? (
-        <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
+        <p role="status" className="admin-empty font-sans text-sm text-ink-soft">
           还没有常见问题。新建后默认禁用，启用后才在前台 /faq 展示。
         </p>
       ) : (

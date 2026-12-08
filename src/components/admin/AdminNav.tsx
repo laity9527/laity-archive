@@ -26,12 +26,15 @@
  * - 2026-12-04: V15 后台扩展——系统组新增「AI 模型接口」（settings:write）与「运行状态」两个入口。
  * - 2026-12-04: V16 导航瘦身——分组定义提升为共享源 admin-pages.ts，与面包屑/命令面板共用一份；
  *               新增「⌘K 搜索」入口；「查看前台」快捷项迁到顶栏统一承担。
+ * - 2026-12-07: V18 移动端导航抽屉——≤767px 由横滚条改为按需展开的抽屉（25 个入口不再靠横向滑
+ *               才能触达）；Esc / 遮罩关闭、打开锁正文滚动并聚焦首项、关闭回焦触发按钮。
+ *               桌面侧栏结构、分组折叠、隐藏偏好、鉴权与 aria-current 语义均未动。
  */
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore, useState } from "react";
 import { SignOutButton } from "@/components/admin/SignOutButton";
 import { ADMIN_GROUPS as GROUPS } from "@/lib/admin-pages";
 
@@ -100,6 +103,30 @@ export function AdminNav({
   const pathname = usePathname();
   const prefs = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [customOpen, setCustomOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+
+  // V18 移动端抽屉：Esc 关闭、锁正文滚动、打开聚焦首项；关闭后把焦点交还触发按钮
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    navRef.current?.querySelector<HTMLElement>("a")?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
+
+  const closeMobile = () => {
+    setMobileOpen(false);
+    mobileMenuRef.current?.focus();
+  };
 
   // V10：按会话权限过滤无权入口；VIEWER 看不到任何写操作页与设置页。
   const allowed = (item: object) => {
@@ -126,7 +153,7 @@ export function AdminNav({
   const hiddenCount = prefs.hidden.length;
 
   return (
-    <aside className="admin-sidebar relative flex flex-col md:sticky md:top-0 md:h-screen md:w-[224px] md:shrink-0">
+    <aside className={`admin-sidebar relative flex flex-col md:sticky md:top-0 md:h-screen md:w-[224px] md:shrink-0 ${mobileOpen ? "is-open" : ""}`}>
       <div className="admin-sidebar-divider flex items-center justify-between gap-4 border-b px-4 py-4 md:block md:px-5 md:py-6">
         <div>
           <p className="admin-muted font-mono text-xs tracking-[0.24em]">LAITY</p>
@@ -134,6 +161,19 @@ export function AdminNav({
           <p className="admin-muted mt-1 font-sans text-xs">档案工作台</p>
         </div>
         <div className="flex items-center gap-2 md:hidden">
+          <button
+            ref={mobileMenuRef}
+            type="button"
+            onClick={() => {
+              setCustomOpen(false);
+              setMobileOpen((v) => !v);
+            }}
+            aria-expanded={mobileOpen}
+            aria-controls="admin-nav-list"
+            className="admin-nav-mini"
+          >
+            {mobileOpen ? "收起" : "菜单"}
+          </button>
           <button
             type="button"
             onClick={() => setCustomOpen((v) => !v)}
@@ -147,6 +187,8 @@ export function AdminNav({
       </div>
 
       <nav
+        ref={navRef}
+        id="admin-nav-list"
         aria-label="后台导航"
         className="flex gap-1 overflow-x-auto px-2 py-2 md:mt-1 md:flex-1 md:flex-col md:gap-0 md:overflow-y-auto md:px-0 md:py-0"
       >
@@ -174,6 +216,7 @@ export function AdminNav({
                       key={item.href}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
+                      onClick={closeMobile}
                       className={`admin-nav-item shrink-0 md:py-2 ${
                         active ? "" : "border-b-2 border-b-transparent md:border-b-0"
                       }`}
@@ -201,13 +244,16 @@ export function AdminNav({
               <button
                 type="button"
                 className="admin-nav-item admin-nav-search shrink-0"
-                onClick={() => window.dispatchEvent(new Event("laity:open-command-palette"))}
+                onClick={() => {
+                  closeMobile();
+                  window.dispatchEvent(new Event("laity:open-command-palette"));
+                }}
               >
                 <span className="whitespace-nowrap">搜索功能</span>
                 <kbd aria-hidden className="ml-auto font-mono text-[10px] opacity-60">⌘K</kbd>
               </button>
               {SHORTCUTS.filter((item) => !prefs.hidden.includes(item.href)).map((item) => (
-                <Link key={item.href} href={item.href} className="admin-nav-item shrink-0">
+                <Link key={item.href} href={item.href} onClick={closeMobile} className="admin-nav-item shrink-0">
                   <span className="whitespace-nowrap">{item.label}</span>
                 </Link>
               ))}
@@ -288,6 +334,15 @@ export function AdminNav({
           <SignOutButton tone="dark" />
         </div>
       </div>
+
+      {mobileOpen && (
+        <button
+          type="button"
+          className="admin-nav-scrim"
+          aria-label="关闭后台菜单"
+          onClick={closeMobile}
+        />
+      )}
     </aside>
   );
 }

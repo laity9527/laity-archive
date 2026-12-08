@@ -6,11 +6,14 @@
  * 创建日期：2026-12-02
  * 修改记录：
  * - 2026-12-02: V10 账号密码登录——新增正式登录表单，与 GitHub 一键、测试一键入口并存。
+ * - 2026-12-07: V20 错误提示与校验——统一走 ERROR_TEXT 单源（区分停用与密码错），密码框空值前置校验，
+ *               错误挂 id/aria-describedby/aria-invalid；登录提交与回调判据未动。
  */
 "use client";
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { ERROR_TEXT } from "@/lib/error-text";
 
 export function AccountLoginForm({ callbackUrl }: { callbackUrl: string }) {
   const [pending, setPending] = useState(false);
@@ -24,6 +27,11 @@ export function AccountLoginForm({ callbackUrl }: { callbackUrl: string }) {
     const account = String(data.get("account") ?? "").trim();
     const password = String(data.get("password") ?? "");
 
+    if (!account || !password) {
+      setError(ERROR_TEXT.LOGIN_001);
+      return;
+    }
+
     setPending(true);
     setError(null);
 
@@ -36,13 +44,13 @@ export function AccountLoginForm({ callbackUrl }: { callbackUrl: string }) {
       });
 
       if (result?.error) {
-        setError("账号或密码不正确，或该账号已停用。");
+        setError(ERROR_TEXT[result.error] ?? ERROR_TEXT.LOGIN_002);
         return;
       }
 
       window.location.href = result?.url ?? callbackUrl;
     } catch {
-      setError("登录请求失败，请查看服务端日志。");
+      setError(ERROR_TEXT.LOGIN_002);
     } finally {
       setPending(false);
     }
@@ -56,6 +64,8 @@ export function AccountLoginForm({ callbackUrl }: { callbackUrl: string }) {
           name="account"
           autoComplete="username"
           required
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "account-login-error" : undefined}
           className="ui-input"
           placeholder="账号 handle 或邮箱"
         />
@@ -71,7 +81,7 @@ export function AccountLoginForm({ callbackUrl }: { callbackUrl: string }) {
         />
       </label>
       {error && (
-        <p role="alert" className="font-sans text-xs text-ink">
+        <p id="account-login-error" role="alert" className="ui-alert">
           {error}
         </p>
       )}

@@ -9,6 +9,7 @@
  * - 2026-11-04: 补 PRJ_003/PRJ_004、逐字段文案完整性，以及 Configuration 不得念出环境变量名（D26）
  * - 2026-11-10: I078：口令时代的 CredentialsSignin 已删，登录侧断言改为 OAuth 六个码 + Configuration/Default
  * - 2026-11-26: FORM-RISK-09：补 slug 文案与 SLUG_SOURCE 对齐的回归断言
+ * - 2026-12-07: V20：补 LOGIN_001/002 文案存在性断言（登录表单前置校验与未知失败共用）
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -107,4 +108,12 @@ test("field 不认识或缺失时回落到整句，绝不出现 undefined", () =
   assert.match(fallback, /标题必填/);
   assert.doesNotMatch(fallback, /undefined/);
   assert.doesNotMatch(errorTextOf("VAL_001", undefined, "title"), /undefined/);
+});
+
+test("登录表单文案走单源，且不出现让用户查服务端日志的话术", () => {
+  assert.match(ERROR_TEXT.LOGIN_001, /账号和密码/);
+  assert.match(ERROR_TEXT.LOGIN_002, /重试/);
+  for (const code of ["LOGIN_001", "LOGIN_002"]) {
+    assert.doesNotMatch(ERROR_TEXT[code], /服务端日志/);
+  }
 });

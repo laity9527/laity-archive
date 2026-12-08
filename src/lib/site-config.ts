@@ -8,6 +8,8 @@
  *               写侧由 settings-actions.ts 调 revalidateTag，形成完整失效闭环
  *               （AGENTS.md 缓存铁律：不允许只有 use cache 没有 tag 的假闭环）。
  *               DB 不可达时回退 DEFAULT_SITE_CONFIG，保证构建期与 CI 无库也能出页面。
+ * - 2026-12-07: V20 缓存一致性——把 DB 查询与兜底拆成两层：内层只缓存"真实查询结果"，
+ *               外层才在异常时回退默认；避免把临时的数据库故障固化进缓存。
  */
 import { cacheTag } from "next/cache";
 import { db } from "@/lib/db";
@@ -22,22 +24,30 @@ import {
 export const SITE_CONFIG_CACHE_TAG = "site-config";
 
 /**
- * 读取生效中的站点配置。带跨请求缓存，后台保存后由 revalidateTag 失效。
- * 注意：不要在客户端组件里调用——本模块 import 了服务端 db。
+ * 只缓存"真实查到的配置"：异常直接抛出，不进缓存。
+ * 缓存标签仍挂在这里，写侧的 revalidateTag 无需改动。
  */
-export async function getSiteConfig(): Promise<SiteConfigData> {
+async function loadSiteConfig(): Promise<SiteConfigData> {
   "use cache";
   cacheTag(SITE_CONFIG_CACHE_TAG);
 
-  try {
-    const row = await db.siteConfig.findUnique({
-      where: { id: SITE_CONFIG_ID },
-    });
+  const row = await db.siteConfig.findUnique({
+    where: { id: SITE_CONFIG_ID },
+  });
 
-    return mergeSiteConfig(row);
+  return mergeSiteConfig(row);
+}
+
+/**
+ * 读取生效中的站点配置。后台保存后由 revalidateTag 失效。
+ * 注意：不要在客户端组件里调用——本模块 import 了服务端 db。
+ */
+export async function getSiteConfig(): Promise<SiteConfigData> {
+  try {
+    return await loadSiteConfig();
   } catch {
-    // 构建期/CI 可能没有数据库，或临时连不上；此时用同步基线出页面，
-    // 不让站点配置把全站渲染拖垮。恢复后由缓存失效或重启重新读取。
+    // 构建期/CI 无库或临时故障：用同步基线出页面。关键是这里不缓存兜底值，
+    // 数据库恢复后下一次请求会重新查库，不会把一次故障固化成"永久默认配置"。
     return { ...DEFAULT_SITE_CONFIG };
   }
 }

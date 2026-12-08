@@ -5,6 +5,9 @@
  * 创建日期：2026-12-04
  * 修改记录：
  * - 2026-12-04: 初始创建——顶栏四区 + 命令面板，独立成文件避免挤占 globals.css 后窗口。
+ * - 2026-12-07: V18 两处可用性修复——设置页分区锚点偏移从 1.5rem 提到 4.75rem（sticky 顶栏
+ *               60px + 16px 呼吸位，原值让锚点标题被顶栏盖住）；新增移动端后台导航抽屉样式
+ *               （横滚改抽屉，解决 25 个入口必须横向滑才能触达的问题）。
  */
 
 /* ── 顶栏 ───────────────────────────────────────────── */
@@ -346,6 +349,7 @@
   .admin-breadcrumb { max-width: 100%; overflow-x: auto; }
   .admin-breadcrumb ol { flex-wrap: nowrap; }
   .admin-topbar-actions { width: 100%; }
+  .admin-front-link { display: none; }
   .acp-backdrop { padding-top: 1rem; }
 }
 
@@ -399,7 +403,8 @@
 }
 /* V17.1 设置分区折叠 + V17.2 危险操作降级 */
 /* 虚线+辅助灰，hover 强化，不新增色值；危险按钮均有确认机制 */
-.admin-cfg-section { margin-bottom:1.5rem; padding:1.25rem; border:1px solid var(--line); background:var(--surface-raised); scroll-margin-top:1.5rem; }
+.admin-cfg-section { margin-bottom:1.5rem; padding:1.25rem; border:1px solid var(--line); background:var(--surface-raised); scroll-margin-top:4.75rem; }
+#appearance { scroll-margin-top:4.75rem; }
 .admin-cfg-section > summary { cursor:pointer; list-style:none; }
 .admin-cfg-section > summary::-webkit-details-marker { display:none; }
 .admin-cfg-section > summary:hover .admin-section-title { color:var(--color-ink); }
@@ -411,3 +416,13 @@
 .ui-danger:hover { color:var(--color-ink); border-bottom-color:var(--color-ink); }
 .ui-btn--danger { color:var(--color-ink-soft); border-style:dashed; }
 .ui-btn--danger:hover { color:var(--color-ink); }
+/* V18 移动端导航抽屉：≤767px 由横滚条改为按需展开，入口一次可见不必横向滑 */
+@media (max-width:767px){
+  .admin-sidebar nav{display:none}
+  .admin-sidebar.is-open{position:fixed;inset:0 auto 0 0;z-index:45;width:224px;height:100dvh}
+  .admin-sidebar.is-open nav{display:flex;flex-direction:column;gap:0;overflow-x:hidden;overflow-y:auto;padding:.5rem 0}
+  .admin-sidebar.is-open nav>div{display:block}
+  .admin-sidebar.is-open>.admin-sidebar-divider:last-of-type{display:block}
+  .admin-nav-scrim{position:fixed;inset:0;z-index:44;width:100%;border:0;background:rgb(10 9 8 / .55)}
+  .admin-sidebar .admin-nav-mini{min-height:40px;padding:.4rem .65rem;font-size:12px}
+}

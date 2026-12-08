@@ -8,6 +8,7 @@
  * - 2026-12-01: 设置页改双栏工作台后新增 next/link「查看前台」入口，补 Link 替身保持纯逻辑测试可独立运行
  * - 2026-12-03: 修复 CI(Node 24.22+)栈溢出——require.resolve 移出 registerHooks 的 resolve 钩子，
  *               改为注册前解析并缓存；native 解析不再经自定义钩子，避免递归。断言口径未动
+ * - 2026-12-08: V21 设置页页头接入 AdminPageHeader，补对应模块替身保持纯 SSR 测试可独立运行；断言口径未动
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -40,6 +41,10 @@ const fakeAppearanceEditorUrl = `data:text/javascript,${encodeURIComponent(`
   const s = JSON.stringify;
   function AppearanceEditor() { return null; }
   export { AppearanceEditor };
+`)}`;
+const fakeAdminPageHeaderUrl = `data:text/javascript,${encodeURIComponent(`
+  function AdminPageHeader() { return null; }
+  export { AdminPageHeader };
 `)}`;
 const fakeSettingsActionsUrl = `data:text/javascript,${encodeURIComponent(`
   export async function updateDisplayNameAction() {}
@@ -116,6 +121,7 @@ registerHooks({
     if (specifier === "next/link") return { url: fakeNextLinkUrl, shortCircuit: true };
     if (specifier === "@/auth") return { url: fakeAuthUrl, shortCircuit: true };
     if (specifier === "@/components/admin/AppearanceEditor") return { url: fakeAppearanceEditorUrl, shortCircuit: true };
+    if (specifier === "@/components/admin/AdminPageHeader") return { url: fakeAdminPageHeaderUrl, shortCircuit: true };
     if (specifier === "@/app/admin/settings-actions") return { url: fakeSettingsActionsUrl, shortCircuit: true };
     if (specifier === "@/lib/db") return { url: fakeDbUrl, shortCircuit: true };
     if (specifier === "@/lib/site") return { url: fakeSiteUrl, shortCircuit: true };

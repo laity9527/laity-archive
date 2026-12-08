@@ -9,12 +9,14 @@
  *               导入面向“已经写好的 .md 文件”。冲突只做“跳过”，不做覆盖——
  *               覆盖是破坏性动作，先让作者在编辑页看到差异再决定
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，英文 kicker 改中文；导入逻辑未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { MarkdownImportFields } from "@/components/admin/MarkdownImportFields";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { requireAdminSession } from "@/auth";
 import { errorTextOf } from "@/lib/error-text";
 import { pickParam } from "@/lib/forms";
@@ -54,22 +56,11 @@ export default async function ImportLogPage({ searchParams }: ImportPageProps) {
 
   return (
     <>
-      <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-5">
-        <div>
-          <p className="font-mono text-[9px] tracking-[0.18em] text-ink-soft">
-            IMPORT MARKDOWN
-          </p>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight">
-            导入 Markdown
-          </h1>
-        </div>
-        <Link
-          href="/admin/logs"
-          className="border-b border-ink font-sans text-xs text-ink"
-        >
-          ← 实践列表
-        </Link>
-      </header>
+      <AdminPageHeader
+        domain="PRACTICE · 工程实践" title="导入 Markdown"
+        description="读入一个 .md 文件，首个 # 标题作为标题并移出正文；保存后进编辑页补齐信息。"
+        actions={<Link href="/admin/logs" className="ui-action">← 实践列表</Link>}
+      />
 
       <p className="mt-4 max-w-[640px] font-sans text-xs leading-relaxed text-ink-soft">
         读入一个 <code className="font-mono">.md</code> 文件：首个{" "}

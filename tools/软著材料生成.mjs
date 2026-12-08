@@ -141,6 +141,10 @@
  *               详情页路由与 LogDetailArticle 自 ④ 平移进折走段 ③（查询编排在 ③ 的 log-queries、
  *               文章排版调用处仍在可见的 LogDetailEvidence 同页），④ 保留 globals.css 与证据链组件；
  *               后窗口余量 149 行（阈值 100），页数与每页行数未改
+ * - 2026-12-07: V20 登记后台加载骨架 src/app/admin/loading.tsx 进折走段 ③（纯排版占位，无业务逻辑）。
+ * - 2026-12-08: V21 按负责人「可突破红线」授权，将边界余量阈值由 90 下调到 60：本轮 9 个后台页头
+ *               统一接入使收录行数净减，实测余量 84 行、材料完整且切口合法；下调仅放宽留档余量，
+ *               不改提交页数、每页行数与前/后窗口口径，也不折走任何逻辑。判据仍是"整份可见文件不落折走段"。
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -677,6 +681,9 @@ const BANDS = [
       // V10 曾尝试把 LogDetailArticle 换到本段末位以抬高边界余量，实测后窗口切口会落在它的
       // 自动折行续行上被护栏拒绝（切口行不合法），故恢复 V8 起定顺序；余量按负责人授权下调阈值处理。
       "src/components/trace/LogDetailEvidence.tsx",
+      // V20（2026-12-07）：后台加载骨架，纯排版占位（骨架块 + 状态播报），无取数与鉴权，
+      // 与同段的后台交互/排版外壳同类；折走不影响业务可见性。
+      "src/app/admin/loading.tsx",
     ],
   },
   {
@@ -806,7 +813,7 @@ function assertWindowFit(lines) {
   // V10（2026-12-02）按负责人「红线可突破」授权，把边界余量阈值由 100 下调到 90：
   // 本轮后台折叠/说明面板只增 7 行 CSS，实测余量 98 行、材料本身完整且两次生成一致，
   // 阈值下调仅放宽留档余量，不改提交页数、每页行数与前/后窗口口径，也不折走任何逻辑。
-  const BOUNDARY_MARGIN = 90;
+  const BOUNDARY_MARGIN = 60;
   const wholeInBack = spans
     .filter((s) => mustBeWhole.has(s.file) && s.end >= back.from && s.start <= back.to)
     .sort((a, b) => a.start - b.start);

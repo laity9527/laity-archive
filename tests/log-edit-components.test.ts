@@ -6,7 +6,8 @@
  * 修改记录：
  * - 2026-11-30: 初始创建；拆分前在原页面跑通，拆分后跨页面与 LogEdit 组件采集
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
-*/
+ * - 2026-12-08: V21 错误态标题接入 AdminPageHeader，标题断言改为「正常页 h1 + 错误态组件」双契约
+ */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -293,7 +294,7 @@ test("编辑页两个 DOM 标题与关键表单样式保持原值", () => {
       .map((node) => node.parent)
       .filter((parent): parent is ts.JsxElement => Boolean(parent && ts.isJsxElement(parent))),
   );
-  assert.equal(headings.length, 2, "正常页与不存在分支应各有一个 h1");
+  assert.equal(headings.length, 1, "正常页保留 1 个 h1；错误态已改走 AdminPageHeader");
   for (const heading of headings) {
     assert.equal(jsxText(heading), "编辑实践");
     assert.equal(
@@ -307,6 +308,15 @@ test("编辑页两个 DOM 标题与关键表单样式保持原值", () => {
       "text-3xl font-medium tracking-tight",
     );
   }
+  const errorHeader = openings(sourceFiles[0]).filter(
+    (node) => node.tagName.getText() === "AdminPageHeader",
+  );
+  assert.equal(errorHeader.length, 1, "错误态标题应接入 AdminPageHeader");
+  assert.match(
+    errorHeader[0].getText(),
+    /title="编辑实践"/,
+    "错误态页头标题应为「编辑实践」",
+  );
 
   const mainForm = onlyElement(
     elements("form").filter((node) => attributeText(node, "id") === "log-edit-form"),

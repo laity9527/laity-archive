@@ -297,11 +297,11 @@ mark {
     transform: scaleX(1);
   }
 }
-/* 锚点跳转让开进度条与呼吸位；ArticleToc 的 scrollspy 顶线（TOP_OFFSET=32）同口径 */
+/* 锚点跳转让开 sticky 双行头（约 121px）与呼吸位；ArticleToc 的 scrollspy 顶线（TOP_OFFSET=128）同口径 */
 .log-body h1,
 .log-body h2,
 .log-body h3 {
-  scroll-margin-top: 2rem;
+  scroll-margin-top: 8rem;
 }
 /* 桌面目录右栏：sticky 随行，超高自滚；滚动条按本站令牌画，不留浏览器默认灰 */
 .toc-rail {
@@ -1048,7 +1048,7 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .ui-faq summary{font-size:15px}.ui-empty{font-size:14px}
 /* 版心与节奏 */
 .site-shell{width:100%;max-width:1200px;margin-inline:auto;padding-inline:1.5rem}
-.site-main{padding-block:0 5rem}.site-section{margin-top:clamp(3rem,6vw,4.5rem)}
+.site-main{padding-block:0 5rem}
 /* Hero */
 .site-hero{padding-block:clamp(2.5rem,6vw,4.5rem) clamp(2rem,4vw,3rem)}
 .site-hero__grid{display:grid;gap:clamp(2rem,5vw,4rem);align-items:center}
@@ -1191,6 +1191,7 @@ html[data-theme=dark]{--ui-shadow:0 1px 2px rgb(0 0 0/.3),0 8px 24px rgb(0 0 0/.
 .faq-panel .ui-faq summary::-webkit-details-marker{display:none}
 .faq-panel .ui-faq p{line-height:1.9}
 /* 区块间距与标题：更紧凑的节奏 */
+/* 区块间距单一来源（V21 收敛：删除 1051 行处的重复定义，生效值不变） */
 .site-section{margin-top:clamp(2.75rem,5vw,4rem)}
 .ui-section-index:empty{display:none}
 /* 日志大厅：标题/摘要/筛选可读性提升（DOM 哈希基线锁定，仅 CSS） */

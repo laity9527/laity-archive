@@ -32,11 +32,13 @@
  * - 2026-11-30: Phase 3 按职责提取 LogEditHeader/LogEditForm/LogEditLifecycle；鉴权、查询、数据计算与 DOM 契约不变
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-08: V21 视觉一致性——错误态标题接入 AdminPageHeader；正常态 LogEditHeader 是含发布/快照/预览状态的专用富页头，保留不动。
 */
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { LogEditForm } from "@/components/admin/LogEditForm";
 import { LogEditHeader } from "@/components/admin/LogEditHeader";
 import { LogEditLifecycle } from "@/components/admin/LogEditLifecycle";
@@ -94,15 +96,11 @@ export default async function EditLogPage({
 
     return (
       <>
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h1 className="text-3xl font-medium tracking-tight">编辑实践</h1>
-          <Link
-            href="/admin"
-            className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
-          >
-            ← 概览
-          </Link>
-        </div>
+        <AdminPageHeader
+          domain="PRACTICE · 工程实践" title="编辑实践"
+          description="这条实践不存在，可能已被删除。"
+          actions={<Link href="/admin" className="ui-action">← 概览</Link>}
+        />
 
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-mono text-xs text-ink">
           LOG_002 · 这条实践不存在，可能已被删除。

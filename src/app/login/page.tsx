@@ -21,6 +21,7 @@
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——登录页改编辑部式双栏 + 操作面板；
  *               回调校验、会话判定、错误文案与登录 provider 一字未动。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-07: V20 登录流程——测试一键模式下隐藏 GitHub 区块与不一致文案；回调校验与 provider 未动。
 */
 import Link from "next/link";
 import { connection } from "next/server";
@@ -98,7 +99,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <section className="flex flex-col justify-center border-t border-line bg-surface-sunken p-8 md:border-l md:border-t-0">
           <p className="ui-panel-title">后台登录</p>
           <p className="mt-2 font-sans text-xs text-ink-soft">
-            支持账号密码与 GitHub 登录
+            {testLoginEnabled ? "测试模式：一键进入后台" : "支持账号密码与 GitHub 登录"}
           </p>
 
           {denied ? (
@@ -116,12 +117,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <AccountLoginForm callbackUrl={callbackUrl} />
           </div>
 
-          <div className="mt-6 border-t border-line pt-5">
+          {!testLoginEnabled && <div className="mt-6 border-t border-line pt-5">
             <SignInButton callbackUrl={callbackUrl} />
             <p className="mt-3 font-sans text-xs leading-relaxed text-ink-soft">
               已绑定 GitHub 的账号可一键登录；未绑定账号的 GitHub 登录仍受白名单限制。
             </p>
-          </div>
+          </div>}
 
           {testLoginEnabled && (
             <div className="mt-6 border-t border-line pt-5">

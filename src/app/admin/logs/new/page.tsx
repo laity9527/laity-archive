@@ -18,6 +18,7 @@
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：补页级 metadata 标题"新建日志"（此前只继承布局的"后台"）
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，编辑表单与校验未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,6 +27,7 @@ import { connection } from "next/server";
 import { saveLogAction } from "@/app/admin/log-actions";
 import { requireAdminSession } from "@/auth";
 import { Editor } from "@/components/admin/Editor";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { errorTextOf } from "@/lib/error-text";
 import { LIMITS, SLUG_SOURCE, pickParam } from "@/lib/forms";
@@ -68,15 +70,11 @@ export default async function NewLogPage({ searchParams }: NewLogPageProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="text-3xl font-medium tracking-tight">新建实践</h1>
-        <Link
-          href="/admin"
-          className="font-mono text-[11px] tracking-[0.2em] text-ink-soft hover:text-ink"
-        >
-          ← 概览
-        </Link>
-      </div>
+      <AdminPageHeader
+        domain="PRACTICE · 工程实践" title="新建实践"
+        description="撰写一篇可存证的工程复盘；发布后在前台按项目归档。"
+        actions={<Link href="/admin" className="ui-action">← 概览</Link>}
+      />
 
       {errorText && (
         <p

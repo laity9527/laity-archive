@@ -28,6 +28,10 @@
  *               默认含首页/作品/实践/服务/问答/归档/标签/关于；公告条接 appearance.announcement；
  *               activeKey 由路径匹配动态判定，快捷键与焦点交还语义未动。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-08: V21 导航收纳——前 4 项常驻，第 5 项起进「更多」原生 details；纯渲染层分组，
+ *               appearance.nav 数据与显隐/顺序语义未动，任意配置项数均成立。
+ * - 2026-12-08: V21 实测修复——生产构建 Playwright 390px 实测 5 主项+「更多」横向溢出 5px，
+ *               常驻数 5→4；导航数据与语义未动，六档视口复测零溢出。
 */
 "use client";
 
@@ -45,6 +49,9 @@ const CommandPalette = dynamic(
   () => import("@/components/site/CommandPalette").then((mod) => mod.CommandPalette),
   { ssr: false },
 );
+
+/** 常驻导航项数：其余进「更多」下拉，避免窄屏 9 项横滚（V21） */
+const NAV_PRIMARY_COUNT = 4;
 
 /** 当前项判定：精确匹配或按路径段前缀匹配（首页只精确匹配，避免所有页都高亮） */
 function isActiveHref(pathname: string, href: string): boolean {
@@ -153,9 +160,9 @@ export function SiteNav({ brandMark = "LAITY", items, announcement = "" }: SiteN
 
         <nav
           aria-label="站点导航"
-          className="site-nav flex gap-1 overflow-x-auto py-2 md:justify-end md:gap-1 md:py-2.5"
+          className="site-nav flex items-center gap-1 py-2 md:justify-end md:gap-1 md:py-2.5"
         >
-          {navItems.map((item) => {
+          {navItems.slice(0, NAV_PRIMARY_COUNT).map((item) => {
             const active = isActiveHref(pathname, item.href);
             return (
               <Link
@@ -172,6 +179,38 @@ export function SiteNav({ brandMark = "LAITY", items, announcement = "" }: SiteN
               </Link>
             );
           })}
+          {navItems.length > NAV_PRIMARY_COUNT && (
+            <details className="site-nav-more group relative shrink-0">
+              <summary
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1 border-b-2 px-3 font-sans text-[13px] [list-style:none] [&::-webkit-details-marker]:hidden ${
+                  navItems.slice(NAV_PRIMARY_COUNT).some((item) => isActiveHref(pathname, item.href))
+                    ? "border-brown text-brown"
+                    : "border-transparent text-ink-soft hover:border-ink hover:text-ink"
+                }`}
+              >
+                更多<span aria-hidden className="font-mono text-[10px]">▾</span>
+              </summary>
+              <div className="absolute right-0 top-full z-40 min-w-[120px] border border-ink bg-paper py-1">
+                {navItems.slice(NAV_PRIMARY_COUNT).map((item) => {
+                  const active = isActiveHref(pathname, item.href);
+                  return (
+                    <Link
+                      key={`${item.href}-${item.label}`}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`block px-3 py-2 font-sans text-[13px] ${
+                        active
+                          ? "border-l-2 border-brown pl-2 text-brown"
+                          : "text-ink-soft hover:text-ink"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </details>
+          )}
         </nav>
       </div>
 

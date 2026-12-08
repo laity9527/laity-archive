@@ -8,6 +8,7 @@
  * - 2026-11-20: a11y 二期 L3：确认复选框补 aria-label（带上线索名，满足 Label in Name）
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
   * - 2026-12-04: 页面头接入统一组件并补说明；筛选/分页/行内动作与取数逻辑未动。
+ * - 2026-12-08: V21 空态容器统一为 admin-empty + role=status；筛选与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -125,7 +126,7 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
       {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除（软删除，仍在回收站可见）。</p>}
 
       {items.length === 0 ? (
-        <p className="mt-8 border-t border-ink py-6 font-sans text-xs text-ink-soft">
+        <p role="status" className="admin-empty font-sans text-sm text-ink-soft">
           这个筛选下还没有线索。
         </p>
       ) : (

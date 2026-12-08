@@ -34,6 +34,9 @@
  * - 2026-12-01: 负责人授权测试阶段放开后台：STUDIO_TEST_LOGIN=1 时额外注册 test-admin
  *               Credentials provider，一键登录到白名单首个账号，无需 GitHub 账号与密码。
  *               GitHub provider、白名单纯函数与既有 dev-admin 边界均未改动；删掉开关即恢复原状。
+ * - 2026-12-08: V21 会话滑动续期——session.updateAge=1h，JWT 策略下活跃用户每次取会话时若距上次
+ *               刷新超过 1h 则重签 token 并顺延 expires；maxAge=12h 是单次会话有效期（闲置 12h 过期），
+ *               活跃使用可无限续期。换 NEXTAUTH_SECRET 仍是即时吊销手段。准入判据未动。
  */
 import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
@@ -223,8 +226,10 @@ export const authOptions: NextAuthOptions = {
   // pages.signOut 管的是"直接访问 /api/auth/signout"这条 UI 之外的路径——按钮本身已改走 signOut()
   pages: { signIn: "/login", signOut: "/login", error: "/login" },
   providers,
-  // 会话寿命从 v4 默认的 30 天收到 12 小时：换 NEXTAUTH_SECRET 仍是唯一的即时吊销手段
-  session: { strategy: "jwt", maxAge: 12 * 60 * 60 },
+  // 会话寿命从 v4 默认的 30 天收到 12 小时：换 NEXTAUTH_SECRET 仍是唯一的即时吊销手段。
+  // V21 滑动续期：updateAge 让活跃用户每次取会话时重签 token 并顺延 expires（最快每 1h 一次）；
+  // maxAge=12h 仍是单次会话有效期，闲置超过 12h 必须重新登录；即时吊销靠换 NEXTAUTH_SECRET。
+  session: { strategy: "jwt", maxAge: 12 * 60 * 60, updateAge: 60 * 60 },
   callbacks: {
     // 认领/建号跑在首次登录的 jwt 回调里（v4 的 authorize 是 provider 配置项、不属于 AuthOptions；
     // 后续刷新只带 token——这段逻辑天然只在首次登录执行一次）：
