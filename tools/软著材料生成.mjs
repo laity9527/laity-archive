@@ -147,6 +147,7 @@
  *               不改提交页数、每页行数与前/后窗口口径，也不折走任何逻辑。判据仍是"整份可见文件不落折走段"。
  * - 2026-12-08: 批次3 登记公共表单字段 AdminFormFields.tsx 进折走段 ③（五个后台页共用，无业务逻辑）。
  *               工具自身不在 src，不计材料行数；本轮净减行数由出件实测核对，不预调窗口。
+ * - 2026-12-09: T07 登记字段定位组件 FieldErrorFocus.tsx 进折走段 ③（零 DOM 客户端组件，后台表单交互层）。
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -501,6 +502,9 @@ const BANDS = [
       "src/components/admin/AdminPageHeader.tsx",
       // 批次3 公共表单字段：五个后台页共用的纯展示字段组件，登记 ③ 折走段，不动前后窗口
       "src/components/admin/AdminFormFields.tsx",
+      // T07 字段定位（2026-12-09）：提交失败后滚动聚焦出错字段的零 DOM 客户端组件，
+      // 与 AdminFormFields/Toast 同属后台表单交互层，登记 ③ 折走段，不动前后窗口
+      "src/components/admin/FieldErrorFocus.tsx",
       // V15 后台扩展（2026-12-04）：AI 接口配置 DAL/动作/页面 + 运行状态页，
       // 均属后台配置与运维排版层，调用方在 ③/④；登记折走段，不动前后窗口
       "src/lib/ai-settings.ts",

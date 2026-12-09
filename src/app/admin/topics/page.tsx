@@ -13,6 +13,8 @@
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；增删改未动。
  * - 2026-12-08: 批次3——内联字段改用公共 AdminField（必填标记/aria-invalid）；校验与动作未动。
  * - 2026-12-08: 批次5 步骤①——新建/保存表单与删除表单按 content:write 隐藏；列表与只读字段保留。
+ * - 2026-12-09: T07——横幅补 id="form-error"、字段错误标 aria-invalid、挂载 FieldErrorFocus
+ *               （提交失败带 ?field= 时滚动聚焦出错字段）；校验与动作未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,6 +22,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AdminField } from "@/components/admin/AdminFormFields";
+import { FieldErrorFocus } from "@/components/admin/FieldErrorFocus";
 import { getAdminTopic, listAdminTopics } from "@/lib/topic-admin";
 import { deleteTopicAction, saveTopicAction } from "@/app/admin/topic-actions";
 
@@ -37,6 +40,7 @@ type Props = {
   searchParams: Promise<{
     id?: string | string[];
     error?: string | string[];
+    field?: string | string[];
     saved?: string | string[];
     deleted?: string | string[];
   }>;
@@ -66,6 +70,8 @@ export default async function AdminTopicsPage({ searchParams }: Props) {
     id ? getAdminTopic(id) : Promise.resolve(null),
   ]);
   const error = pick(query.error);
+  const errorField = pick(query.field);
+  const bad = (field: string) => error === "TOPIC_002" && errorField === field;
   const saved = pick(query.saved);
   const deleted = pick(query.deleted);
 
@@ -80,18 +86,19 @@ export default async function AdminTopicsPage({ searchParams }: Props) {
       <AdminHelp kind="topics" />
 
       {error && (
-        <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">
+        <p id="form-error" role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">
           {ERROR_TEXT[error] ?? "操作没有完成。"}
         </p>
       )}
+      <FieldErrorFocus />
       {saved && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已保存。</p>}
       {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除。</p>}
 
       <form action={saveTopicAction} className="mt-8 grid gap-4 border-y border-hairline py-5 sm:grid-cols-[1fr_2fr_80px_auto]" hidden={!canWrite}>
         {editing && <input type="hidden" name="id" value={editing.id} />}
-        <AdminField label="名称" name="name" required maxLength={40} defaultValue={editing?.name ?? ""} />
-        <AdminField label="描述（可空，≤120 字）" name="description" maxLength={120} defaultValue={editing?.description ?? ""} />
-        <AdminField label="排序" name="sortOrder" type="number" defaultValue={editing?.sortOrder ?? 0} />
+        <AdminField label="名称" name="name" required maxLength={40} defaultValue={editing?.name ?? ""} invalid={bad("name")} />
+        <AdminField label="描述（可空，≤120 字）" name="description" maxLength={120} defaultValue={editing?.description ?? ""} invalid={bad("description")} />
+        <AdminField label="排序" name="sortOrder" type="number" defaultValue={editing?.sortOrder ?? 0} invalid={bad("sortOrder")} />
         <div className="flex items-end gap-3">
           <button type="submit" className="border border-ink px-4 py-2 font-sans text-xs text-ink hover:bg-ink hover:text-paper">
             {editing ? "保存修改" : "新建主题"}

@@ -19,6 +19,8 @@
  *               仍提交同一 appearanceJson 字段，action 与校验契约一字未动。
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，双表单与保存动作未动。
  * - 2026-12-08: T11 拒绝事件写审计——权限拒绝分支在 redirect 前写一条 permission.denied；判据与跳转未动。
+ * - 2026-12-09: T07——挂载 FieldErrorFocus 并传 resolveId（动作回传裸字段名，元素 id 为
+ *               display-name / cfg-<field> 两种形态）；表单与动作未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,6 +28,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AppearanceEditor } from "@/components/admin/AppearanceEditor";
+import { FieldErrorFocus } from "@/components/admin/FieldErrorFocus";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import {
   updateAppearanceAction,
@@ -206,6 +209,11 @@ export default async function AdminSettingsPage({
           外观配置已保存，导航、首页区块、页脚与主题色已在前台生效。
         </p>
       )}
+      <FieldErrorFocus
+        resolveId={(field) =>
+          field === "name" ? "display-name" : `cfg-${field}`
+        }
+      />
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0">

@@ -29,6 +29,7 @@
   * - 2026-12-04: 页面头接入统一组件并补说明，新建按钮收敛到 ui-btn--primary；表单与取数逻辑未动。
   * - 2026-12-08: 批次3——本地 Field/Select 抽为公共 AdminField/AdminSelect；必填标记与校验语义未动。
  * - 2026-12-08: 批次5 步骤①——新建/编辑/删除与整块表单按 content:write 隐藏；表单隐藏时栅格改单列，避免留空栏。
+ * - 2026-12-09: T07——挂载 FieldErrorFocus：提交失败带 ?field= 时滚动聚焦出错字段；表单与动作未动。
 */
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -36,6 +37,7 @@ import { connection } from "next/server";
 import { deleteProjectAction, saveProjectAction } from "@/app/admin/project-actions";
 import { requireAdminSession } from "@/auth";
 import { AdminField, AdminSelect } from "@/components/admin/AdminFormFields";
+import { FieldErrorFocus } from "@/components/admin/FieldErrorFocus";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { errorCodeChip, errorTextOf } from "@/lib/error-text";
@@ -106,6 +108,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
           {errorCodeChip(errorCode ?? "")} · {errorText}
         </p>
       )}
+      <FieldErrorFocus />
 
       {saved && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">

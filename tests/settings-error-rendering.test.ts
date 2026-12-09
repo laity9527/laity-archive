@@ -9,6 +9,7 @@
  * - 2026-12-03: 修复 CI(Node 24.22+)栈溢出——require.resolve 移出 registerHooks 的 resolve 钩子，
  *               改为注册前解析并缓存；native 解析不再经自定义钩子，避免递归。断言口径未动
  * - 2026-12-08: V21 设置页页头接入 AdminPageHeader，补对应模块替身保持纯 SSR 测试可独立运行；断言口径未动
+ * - 2026-12-09: T07 设置页挂载 FieldErrorFocus，补空替身（与 AppearanceEditor/AdminPageHeader 同口径）；断言口径未动
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -45,6 +46,12 @@ const fakeAppearanceEditorUrl = `data:text/javascript,${encodeURIComponent(`
 const fakeAdminPageHeaderUrl = `data:text/javascript,${encodeURIComponent(`
   function AdminPageHeader() { return null; }
   export { AdminPageHeader };
+`)}`;
+// T07（2026-12-09）：设置页挂载 FieldErrorFocus（客户端组件）；本测试只断言字段级错误契约，
+// 定位组件给空替身即可，与 AppearanceEditor/AdminPageHeader 同口径
+const fakeFieldErrorFocusUrl = `data:text/javascript,${encodeURIComponent(`
+  function FieldErrorFocus() { return null; }
+  export { FieldErrorFocus };
 `)}`;
 const fakeSettingsActionsUrl = `data:text/javascript,${encodeURIComponent(`
   export async function updateDisplayNameAction() {}
@@ -122,6 +129,7 @@ registerHooks({
     if (specifier === "@/auth") return { url: fakeAuthUrl, shortCircuit: true };
     if (specifier === "@/components/admin/AppearanceEditor") return { url: fakeAppearanceEditorUrl, shortCircuit: true };
     if (specifier === "@/components/admin/AdminPageHeader") return { url: fakeAdminPageHeaderUrl, shortCircuit: true };
+    if (specifier === "@/components/admin/FieldErrorFocus") return { url: fakeFieldErrorFocusUrl, shortCircuit: true };
     if (specifier === "@/app/admin/settings-actions") return { url: fakeSettingsActionsUrl, shortCircuit: true };
     if (specifier === "@/lib/db") return { url: fakeDbUrl, shortCircuit: true };
     if (specifier === "@/lib/site") return { url: fakeSiteUrl, shortCircuit: true };

@@ -17,6 +17,8 @@
  * - 2026-12-08: 批次4 收口——KPI 卡标签下钻链接 .ui-stat-link，颜色与 focus 沿用既有令牌。
  * - 2026-12-09: V35 表格行高统一——默认密度 tbody td 纵向 padding .7rem → .75rem（实测行高约 42 → 45px，
  *               落入 44–48px 区间）；紧凑密度与表头不动，audit 页 Tailwind 行同步另一 commit 语义。
+ * - 2026-12-09: T07 字段错误高亮——.ui-input[aria-invalid="true"] 边框转错色 #b4463a（与 globals.css
+ *               ae-op--danger 同一既有字面量，不新增色令牌）；只改边框色，不动圆角与阴影铁律。
  */
 
 /* ── 顶栏 ───────────────────────────────────────────── */
@@ -442,6 +444,9 @@ html[data-theme="dark"] { --status-published: #7fd1a2; --status-draft: #dfb46e; 
 .ui-danger:hover { color:var(--color-ink); border-bottom-color:var(--color-ink); }
 .ui-btn--danger { color:var(--color-ink-soft); border-style:dashed; }
 .ui-btn--danger:hover { color:var(--color-ink); }
+/* T07 字段错误高亮（2026-12-09）：动作层校验失败回传 ?field= 时，对应控件带 aria-invalid="true"，
+   边框转错色 #b4463a——与 globals.css 的 ae-op--danger 同一既有字面量，不新增色令牌；形状铁律不动 */
+.ui-input[aria-invalid="true"] { border-color:#b4463a; }
 /* V18 移动端导航抽屉：≤767px 由横滚条改为按需展开，入口一次可见不必横向滑 */
 @media (max-width:767px){
   .admin-sidebar nav{display:none}
