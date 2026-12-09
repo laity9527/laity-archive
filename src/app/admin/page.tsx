@@ -34,6 +34,8 @@
  * - 2026-12-09: V34 三角色走查修复——「编辑前台菜单 →」与模块导览「前台外观」的「后台管理 →」两处指向
  *               /admin/settings#appearance 的入口补按 settings:write 隐藏（ADMIN / EDITOR 实测为死路）；
  *               其余五个模块的入口指向只读列表页，不受影响。
+ * - 2026-12-09: V35 KPI 加新线索数——第 5 张卡，取数走 getAdminOverview 并入的 lead count
+ *               （status=NEW 含软删，与 ?status=NEW 下钻一致）；线索页四角色可达，下钻不成死路。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -105,6 +107,7 @@ export default async function AdminHomePage({
     publishedCount,
     draftCount,
     publishedThisWeek,
+    newLeadCount,
     recentDrafts,
     trendStarts,
     weeklyPublishes,
@@ -114,6 +117,7 @@ export default async function AdminHomePage({
     { label: "项目总数", value: projectCount, href: "/admin/projects" },
     { label: "已发布", value: publishedCount, href: "/admin/logs?status=published" },
     { label: "草稿", value: draftCount, href: "/admin/logs?status=draft" },
+    { label: "新线索", value: newLeadCount, href: "/admin/leads?status=NEW" },
     { label: "近 7 天发布", value: publishedThisWeek, href: "/admin/logs?status=published" },
   ];
 

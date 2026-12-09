@@ -14,6 +14,7 @@
  * - 2026-11-20: a11y 二期回归 F-2：正常分支页级标签 p 改 h1（补齐页面唯一 h1，className 不变、视觉零变化）
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-09: V35 页头字阶统一——页级标题与正文标题 text-3xl → font-sans text-xl text-ink，与 AdminPageHeader 同口径；数据与交互未动。
  * - 2026-12-08: 批次5 步骤①——重试锚定与「返回编辑」按 content:write 隐藏；版本列表/diff/快照只读入口保留。
 */
 import type { Metadata } from "next";
@@ -102,7 +103,7 @@ export default async function HistoryPage({ params, searchParams }: HistoryPageP
     return (
       <>
         <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h1 className="text-3xl font-medium tracking-tight">修订历史</h1>
+          <h1 className="font-sans text-xl font-medium tracking-tight text-ink">修订历史</h1>
           <Link href="/admin/logs" className="border-b border-ink font-sans text-xs text-ink">
             ← 实践列表
           </Link>
@@ -122,7 +123,7 @@ export default async function HistoryPage({ params, searchParams }: HistoryPageP
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 className="font-sans text-xs text-ink-soft">修订历史 · 共 {revisions.length} 版</h1>
-          <h2 className="mt-2 text-3xl font-medium tracking-tight">{log.title}</h2>
+          <h2 className="mt-2 font-sans text-xl font-medium tracking-tight text-ink">{log.title}</h2>
         </div>
         {pick(query.anchored) === "1" && (
           <span className="border border-ink px-3 py-1 font-sans text-[11px] text-ink">

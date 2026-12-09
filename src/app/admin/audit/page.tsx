@@ -9,6 +9,8 @@
   * - 2026-12-02: V10 后台可用性——标题区新增可折叠「这是什么 · 怎么用？」说明面板；业务逻辑与路由未动。
  * - 2026-12-07: V19 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；筛选与只读未动。
  * - 2026-12-08: V24 权限收口——审计页需 audit:read；列表与筛选未动。
+ * - 2026-12-09: V35 表格行高统一——tbody 行 py-3 → py-3.5（约 40 → 44px，与 admin-table 默认密度同区间）；
+ *               thead py-2 与筛选导航 py-3 不属于表格行高口径，未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -114,19 +116,19 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
             <tbody>
               {events.map((event) => (
                 <tr key={event.id} className="border-b border-hairline align-top font-sans text-xs">
-                  <td className="whitespace-nowrap py-3 pr-5 font-mono text-ink-soft">
+                  <td className="whitespace-nowrap py-3.5 pr-5 font-mono text-ink-soft">
                     {formatTime(event.createdAt)}
                   </td>
-                  <td className="whitespace-nowrap py-3 pr-5 text-ink">
+                  <td className="whitespace-nowrap py-3.5 pr-5 text-ink">
                     {AUDIT_ACTION_LABELS[event.action] ?? event.action}
                   </td>
-                  <td className="whitespace-nowrap py-3 pr-5 font-mono text-ink-soft">
+                  <td className="whitespace-nowrap py-3.5 pr-5 font-mono text-ink-soft">
                     {event.targetType} · {event.targetId.slice(0, 10)}…
                   </td>
-                  <td className="whitespace-nowrap py-3 pr-5 font-mono text-ink-soft">
+                  <td className="whitespace-nowrap py-3.5 pr-5 font-mono text-ink-soft">
                     {event.actorId.slice(0, 10)}…
                   </td>
-                  <td className="py-3 font-mono text-ink-soft">{metaText(event.meta)}</td>
+                  <td className="py-3.5 font-mono text-ink-soft">{metaText(event.meta)}</td>
                 </tr>
               ))}
             </tbody>

@@ -7,6 +7,7 @@
  * - 2026-11-30: 初始创建；拆分前在原页面跑通，拆分后跨页面与 LogEdit 组件采集
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-08: V21 错误态标题接入 AdminPageHeader，标题断言改为「正常页 h1 + 错误态组件」双契约
+ * - 2026-12-09: V35 页头全站统一（负责人点名）——h1 className 断言同步为 font-sans text-xl text-ink 新契约。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -287,7 +288,7 @@ test("hasReceipt 仍按四项回执条件计算并切换完整回执与普通发
   assert.match(fallback, /已发布，前台可见/);
 });
 
-test("编辑页两个 DOM 标题与关键表单样式保持原值", () => {
+test("编辑页两个 DOM 标题与关键表单样式保持同源口径", () => {
   const headings = sourceFiles.flatMap((source) =>
     openings(source)
       .filter((node) => node.tagName.getText() === "h1")
@@ -305,7 +306,7 @@ test("编辑页两个 DOM 标题与关键表单样式保持原值", () => {
         ),
         "className",
       ),
-      "text-3xl font-medium tracking-tight",
+      "font-sans text-xl font-medium tracking-tight text-ink",
     );
   }
   const errorHeader = openings(sourceFiles[0]).filter(

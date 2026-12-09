@@ -24,6 +24,8 @@
  * - 2026-11-16: 评审 G12：getAdminOverview 补近 12 周发布桶（多一次只取 publishedAt 的查询），
  *               分桶规则落在 src/lib/publish-trend.ts 的纯函数，页面只负责画柱
  * - 2026-11-16: 评审 A3：新增 listProjectOptions（后台筛选下拉只要 slug + 名称）
+ * - 2026-12-09: V35 概览聚合新线索数——getAdminOverview 并入第 5 次 count（status=NEW，含软删行，
+ *               与线索列表 ?status=NEW 下钻口径一致）；线索计数不按 userId 隔离（Lead 是全站共享资源）
  */
 import { Prisma } from "@prisma/client";
 import { cache } from "react";
@@ -269,6 +271,7 @@ export async function getAdminOverview(userId: string) {
     publishedCount,
     draftCount,
     publishedThisWeek,
+    newLeadCount,
     recentDrafts,
     trendRows,
   ] = await Promise.all([
@@ -278,6 +281,9 @@ export async function getAdminOverview(userId: string) {
     db.trace.count({
       where: { userId, isPublished: true, publishedAt: { gte: weekAgo } },
     }),
+    // 口径与线索列表 ?status=NEW 下钻完全一致（listLeads 不过滤 deletedAt，软删行也在列），
+    // 数字与点进去看到的列表行数才对得上
+    db.lead.count({ where: { status: "NEW" } }),
     db.trace.findMany({
       where: { userId, isPublished: false },
       orderBy: { updatedAt: "desc" },
@@ -312,6 +318,7 @@ export async function getAdminOverview(userId: string) {
     publishedCount,
     draftCount,
     publishedThisWeek,
+    newLeadCount,
     recentDrafts,
     trendStarts,
     weeklyPublishes,

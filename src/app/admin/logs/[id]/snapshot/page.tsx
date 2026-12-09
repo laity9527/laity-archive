@@ -10,6 +10,8 @@
  * - 2026-11-20: a11y 二期回归 F-2：正常分支页级标签 p 改 h1（补齐页面唯一 h1，className 不变、视觉零变化）
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-09: V35 页头字阶统一——空态页级标题 text-3xl → font-sans text-xl text-ink，与 AdminPageHeader 同口径；
+ *               正文镜像 h2（对齐前台 32px 文章标题）刻意保留，保快照保真度。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -51,7 +53,7 @@ export default async function SnapshotPage({ params }: SnapshotPageProps) {
   if (!log || !snapshot) {
     return (
       <>
-        <h1 className="text-3xl font-medium tracking-tight">上次发布快照</h1>
+        <h1 className="font-sans text-xl font-medium tracking-tight text-ink">上次发布快照</h1>
         <p className="mt-6 border-t border-ink py-6 font-sans text-xs text-ink-soft">
           {log
             ? "这条实践还没有发布过快照。发布一次后再回来。"

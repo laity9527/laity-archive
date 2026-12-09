@@ -6,6 +6,7 @@
  * 创建日期：2026-12-08
  * 修改记录：
  * - 2026-12-08: 初始创建（后台 IA 与外壳步骤②）。
+ * - 2026-12-09: V35 页头全站统一（负责人点名）——富页头契约由「保持 text-3xl」改「与统一页头同字阶 font-sans text-xl text-ink」。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -48,10 +49,10 @@ test("域标识、说明文字与动作区结构不变", () => {
   assert.equal((header.match(/<h1 /g) ?? []).length, 1);
 });
 
-test("只改统一页头一处，专用富页头字阶保持原值", () => {
+test("V35 全站统一后，专用富页头与统一页头同字阶", () => {
   assert.match(
     read("src/components/admin/LogEditHeader.tsx"),
-    /<h1 className="text-3xl font-medium tracking-tight">/,
+    /<h1 className="font-sans text-xl font-medium tracking-tight text-ink">/,
   );
 });
 

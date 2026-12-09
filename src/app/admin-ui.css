@@ -15,6 +15,8 @@
  * - 2026-12-08: 批次3——列表状态语义色点、已选条件 chip、表格密度切换样式。状态色只在本文件定义，
  *               明暗各一组且实算对比度≥4.5:1；仅用于色点，禁用于按钮边框。
  * - 2026-12-08: 批次4 收口——KPI 卡标签下钻链接 .ui-stat-link，颜色与 focus 沿用既有令牌。
+ * - 2026-12-09: V35 表格行高统一——默认密度 tbody td 纵向 padding .7rem → .75rem（实测行高约 42 → 45px，
+ *               落入 44–48px 区间）；紧凑密度与表头不动，audit 页 Tailwind 行同步另一 commit 语义。
  */
 
 /* ── 顶栏 ───────────────────────────────────────────── */
@@ -391,7 +393,7 @@
   border-bottom:1px solid var(--line-strong); background:var(--surface-raised);
   font-family:var(--font-sans); font-size:12px; font-weight:500; color:var(--color-ink-soft);
 }
-.admin-table tbody td { padding:.7rem .75rem; border-bottom:1px solid var(--line); font-size:13px; }
+.admin-table tbody td { padding:.75rem .75rem; border-bottom:1px solid var(--line); font-size:13px; }
 .admin-table tbody tr:hover td { background:var(--surface-sunken); }
 .admin-table .num-col { text-align:right; font-variant-numeric:tabular-nums; }
 .admin-table .op-col {
