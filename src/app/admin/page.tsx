@@ -31,6 +31,9 @@
  * - 2026-12-08: 批次4 收口——四个 KPI 标签加「查看明细」下钻链接（跳带筛选参数的列表页）；计数口径与取数未动。
  * - 2026-12-08: 批次5 步骤①——新建实践/草稿编辑/GitHub 同步按 content:write 隐藏；导出(audit:read)与站点设置(settings:write)入口留待步骤②。
  * - 2026-12-08: 批次5 步骤②——导出按 audit:read、站点设置按 settings:write 隐藏，与各自动作层判据同源；下钻与只读内容保留。
+ * - 2026-12-09: V34 三角色走查修复——「编辑前台菜单 →」与模块导览「前台外观」的「后台管理 →」两处指向
+ *               /admin/settings#appearance 的入口补按 settings:write 隐藏（ADMIN / EDITOR 实测为死路）；
+ *               其余五个模块的入口指向只读列表页，不受影响。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,6 +45,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { errorTextOf } from "@/lib/error-text";
 import { pickParam } from "@/lib/forms";
+import type { Permission } from "@/lib/permissions";
 import { getAdminOverview } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -51,14 +55,21 @@ export const metadata: Metadata = {
 export const instant = false;
 
 /** 后台模块导览：让每个配置项对应的前台位置一眼可见 */
-const MODULE_GUIDE = [
+const MODULE_GUIDE: ReadonlyArray<{
+  title: string;
+  admin: string;
+  front: string;
+  note: string;
+  /** admin 指向受限页时声明所需权限；无该权限的角色不渲染「后台管理」入口 */
+  permission?: Permission;
+}> = [
   { title: "工程实践", admin: "/admin/logs", front: "/logs", note: "Before/After 判断复盘；发布后写入 SHA-256 摘要，前台出现在实践大厅与首页最近更新。" },
   { title: "作品档案", admin: "/admin/projects", front: "/projects", note: "按项目聚合的档案，前台出现在项目页、首页精选与归档索引。" },
   { title: "服务", admin: "/admin/services", front: "/services", note: "只展示已启用条目，前台出现在服务页与首页服务卡片。" },
   { title: "常见问题", admin: "/admin/faqs", front: "/faq", note: "只展示已启用条目，前台出现在常见问题页与首页常见问题区。" },
   { title: "联系线索", admin: "/admin/leads", front: "/lead", note: "前台联系表单的提交收件箱，不对访客公开。" },
-  { title: "前台外观", admin: "/admin/settings#appearance", front: "/", note: "菜单、公告、首页区块、页脚与主题色统一在此配置。" },
-] as const;
+  { title: "前台外观", admin: "/admin/settings#appearance", front: "/", note: "菜单、公告、首页区块、页脚与主题色统一在此配置。", permission: "settings:write" },
+];
 
 type AdminHomePageProps = {
   searchParams: Promise<{
@@ -172,7 +183,7 @@ export default async function AdminHomePage({
       <section className="ui-section" aria-labelledby="module-guide-title">
         <div className="ui-section-head">
           <h2 id="module-guide-title" className="ui-section-title">内容模块导览</h2>
-          <Link href="/admin/settings#appearance" className="ui-action">编辑前台菜单 →</Link>
+          <Link href="/admin/settings#appearance" className="ui-action" hidden={!canSettingsWrite}>编辑前台菜单 →</Link>
         </div>
         <div className="ui-panel mt-5 p-5 module-guide">
           {MODULE_GUIDE.map((item) => (
@@ -180,7 +191,7 @@ export default async function AdminHomePage({
               <p className="module-guide__title">{item.title}</p>
               <p className="module-guide__note">{item.note}</p>
               <p className="module-guide__links">
-                <Link href={item.admin}>后台管理 →</Link>
+                <Link href={item.admin} hidden={item.permission ? !session.permissions.includes(item.permission) : undefined}>后台管理 →</Link>
                 <Link href={item.front}>前台查看 →</Link>
               </p>
             </div>

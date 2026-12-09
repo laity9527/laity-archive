@@ -10,6 +10,7 @@
  * - 2026-12-08: 初始创建（写操作权限显示收口）。
  * - 2026-12-08: 批次5 步骤①——追加 projects/series/topics/services/概览/history/preview 七处判据与隐藏断言。
  * - 2026-12-08: 批次5 步骤②——追加三判据不混用、只读入口保留、动作层守卫断言。
+ * - 2026-12-09: V34 三角色走查——补概览页两处指向 /admin/settings#appearance 的入口按 settings:write 隐藏的断言。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -183,6 +184,17 @@ test("批次5步骤②：概览导出按 audit:read、站点设置按 settings:w
   assert.match(overview, /href="\/admin\/settings" className="ui-action" hidden=\{!canSettingsWrite\}/);
   // 动作层 export route 判据确为 audit:read（显示判据与其同源，防并轨到 content:write）
   assert.match(exportRoute, /hasPermission\(session\.role, "audit:read"\)/);
+});
+
+test("概览：两处指向受限设置页的入口按 settings:write 隐藏（V34 三角色走查发现）", () => {
+  // 「编辑前台菜单 →」：ADMIN / EDITOR 实测可见且点击必被拒，属死路入口
+  assert.match(overview, /href="\/admin\/settings#appearance" className="ui-action" hidden=\{!canSettingsWrite\}/);
+  // 模块导览里「前台外观」卡片的「后台管理 →」：按条目声明的权限隐藏
+  assert.match(overview, /permission: "settings:write"/);
+  assert.match(overview, /href=\{item\.admin\}[^>]*hidden=\{item\.permission/);
+  assert.match(overview, /item\.permission \? !session\.permissions\.includes\(item\.permission\)/);
+  // 其余五个模块的「后台管理 →」指向只读列表页，不得被一并隐藏
+  assert.match(overview, /<Link href=\{item\.front\}>前台查看 →<\/Link>/);
 });
 
 test("批次5步骤②：health 配置 AI 接口隐藏，账号设置保留", () => {
