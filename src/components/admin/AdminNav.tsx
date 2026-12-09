@@ -200,7 +200,7 @@ export function AdminNav({
             aria-expanded={customOpen}
             className="admin-nav-mini"
           >
-            自定义{hiddenCount > 0 ? ` (${hiddenCount})` : ""}
+            常用布局{hiddenCount > 0 ? ` (${hiddenCount})` : ""}
           </button>
           <SignOutButton tone="dark" />
         </div>
@@ -309,7 +309,7 @@ export function AdminNav({
       </nav>
 
       {customOpen && (
-        <div className="admin-nav-custom" aria-label="自定义后台导航">
+        <div className="admin-nav-custom" aria-label="常用布局后台导航">
           <div className="flex items-center justify-between gap-2">
             <p className="admin-muted font-sans text-xs">常用布局</p>
             <div className="flex items-center gap-2">
@@ -373,7 +373,7 @@ export function AdminNav({
             aria-expanded={customOpen}
             className="admin-nav-full admin-nav-mini shrink-0"
           >
-            自定义{hiddenCount > 0 ? ` (${hiddenCount})` : ""}
+            常用布局{hiddenCount > 0 ? ` (${hiddenCount})` : ""}
           </button>
           <button
             type="button"
