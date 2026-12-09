@@ -1,5 +1,5 @@
 # 文件：.github/workflows/ci.yml
-# 描述：发版门禁的自动化执行：npm ci → prisma generate → lint → tsc → test → 迁移应用 → build → 软著材料完整性自检
+# 描述：发版门禁的自动化执行：npm ci → prisma generate → lint → tsc → test → 迁移应用 → 种子 → E2E → build → 软著材料完整性自检
 # 作者：张磊
 # 创建日期：2026-11-03
 # 修改记录：
@@ -11,6 +11,8 @@
 #               登录已改管理员口令（D20），这三枚占位值没有任何读取点；也**不**新增 ADMIN_PASSWORD 占位——
 #               口令只在 authorize 被调用时读，CI 的 lint/tsc/test/build 全程不触发登录，
 #               tests/admin-password.test.ts 自己设自己的哑值。留一个没人读的变量就是下一个 I045
+# - 2026-12-09: U05 E2E 纳入 CI——补 Playwright Chromium 安装、种子数据与 E2E 步骤；playwright.config.ts
+#               按 CI 环境切为内置浏览器，本机仍用 Edge，发版链路多一道真实用户路径门禁
 #
 # 说明：
 #   1. 这里的环境变量全是一次性占位值，不对应任何真实环境，也不含任何凭据——CI 用的一次性 Postgres
@@ -70,6 +72,9 @@ jobs:
       - name: 安装依赖（锁文件必须与本机一致，且不重新生成）
         run: npm ci
 
+      - name: 安装 E2E 浏览器（CI 用内置 Chromium，不依赖本机 Edge）
+        run: npx playwright install --with-deps chromium
+
       - name: 生成 Prisma 客户端
         run: npx prisma generate
 
@@ -90,6 +95,14 @@ jobs:
 
       - name: 在全新库上应用迁移
         run: npx prisma migrate deploy
+
+      - name: 灌入 E2E 种子数据
+        run: npx prisma db seed
+
+      - name: 端到端测试（Playwright + Chromium，dev-admin + 一次性库）
+        run: npm run test:e2e
+        env:
+          CI: "true"
 
       - name: 构建
         run: npm run build

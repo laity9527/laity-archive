@@ -9,9 +9,12 @@
  * - 2026-11-23: 质量加固 Phase：补 seedLead / seedFaq / seedService / seedLogWithHistory
  *               （后台 a11y 用例需要线索/问答/服务行与带修订历史、发布快照的已发布日志）；
  *               cleanupE2E 同步清理这三类行，保持串行用例可重复执行
+ * - 2026-12-09: U05 E2E 纳入 CI：抽公共 loginAsDevAdmin，按 username 所属表单取密码框，
+ *               消除账号密码表单与 dev-admin 表单同页时的 strict mode 命中两个密码框
  */
 import "dotenv/config";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { expect, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
@@ -23,6 +26,26 @@ if (!connectionString) {
 export const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString }),
 });
+
+/**
+ * 后台统一登录入口：账号密码登录表单与 dev-admin 表单同页共存，
+ * 必须按 `input[name="username"]` 所属表单取密码框，否则 strict mode 会命中两个密码框。
+ * 测试模式下登录页只有一键按钮，走 else 分支兼容。
+ */
+export async function loginAsDevAdmin(page: Page) {
+  await page.goto("/login");
+  const devUsername = page.locator('input[name="username"]');
+  if ((await devUsername.count()) > 0) {
+    await devUsername.fill("admin");
+    await page
+      .locator('form:has(input[name="username"]) input[name="password"]')
+      .fill("e2e-pass-2026");
+    await page.getByRole("button", { name: "本地登录" }).click();
+  } else {
+    await page.getByRole("button", { name: "一键进入后台" }).click();
+  }
+  await expect(page).toHaveURL(/\/admin/);
+}
 
 export type BaseIds = { userId: string; projectId: string; handle: string };
 

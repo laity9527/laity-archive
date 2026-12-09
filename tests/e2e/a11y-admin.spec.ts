@@ -10,10 +10,12 @@
  *               AI 侧不执行浏览器
  * - 2026-12-08: V23 顶栏用户菜单键盘导航用例——↑↓ 移动焦点、Esc 关闭并归还触发按钮；
  *               登录助手兼容 STUDIO_TEST_LOGIN=1 的一键模式（本机 .env 与该用例骨架的账号表单假设不一致）。
+ * - 2026-12-09: U05 E2E 纳入 CI：本地登录助手抽到 fixtures，按 username 所属表单取密码框
  */
 import { test, expect } from "@playwright/test";
 import {
   cleanupE2E,
+  loginAsDevAdmin,
   seedFaq,
   seedLead,
   seedLogWithHistory,
@@ -25,20 +27,6 @@ test.afterAll(async () => {
   await cleanupE2E();
 });
 
-async function login(page: import("@playwright/test").Page) {
-  await page.goto("/login");
-  // 本机 .env 置了 STUDIO_TEST_LOGIN=1，登录页只渲染一键入口；兼容两种模式避免用例绑定环境
-  const username = page.locator('input[name="username"]');
-  if ((await username.count()) > 0) {
-    await username.fill("admin");
-    await page.locator('input[name="password"]').fill("e2e-pass-2026");
-    await page.getByRole("button", { name: "本地登录" }).click();
-  } else {
-    await page.getByRole("button", { name: "一键进入后台" }).click();
-  }
-  await expect(page).toHaveURL(/\/admin/);
-}
-
 test("线索列表：确认删除复选框 aria-label 带线索名（Label in Name）", async ({ page }) => {
   const lead = await seedLead({
     name: "E2E 线索 a11y",
@@ -47,7 +35,7 @@ test("线索列表：确认删除复选框 aria-label 带线索名（Label in Na
     message: "a11y 骨架用例",
   });
 
-  await login(page);
+  await loginAsDevAdmin(page);
   await page.goto("/admin/leads");
 
   const checkbox = page.getByRole("checkbox", {
@@ -64,7 +52,7 @@ test("FAQ：启用/确认两个复选框 aria-label 带问题名（Label in Name
     answer: "a11y 骨架用例回答",
   });
 
-  await login(page);
+  await loginAsDevAdmin(page);
   await page.goto("/admin/faqs");
 
   await expect(
@@ -82,7 +70,7 @@ test("服务：启用/确认两个复选框 aria-label 带标题（Label in Name
     body: "a11y 骨架用例正文",
   });
 
-  await login(page);
+  await loginAsDevAdmin(page);
   await page.goto("/admin/services");
 
   await expect(
@@ -99,7 +87,7 @@ test("预览页：页级唯一 h1，文章标题为 h2（无跳级）", async ({
     before: "预览正文，用于校验标题层级。",
   });
 
-  await login(page);
+  await loginAsDevAdmin(page);
   await page.goto(`/admin/logs/${log.id}/preview`);
 
   // 正常分支：页面唯一 h1 为页级标签，文章标题降级为 h2（a11y 二期 L6 + F-2）
@@ -114,7 +102,7 @@ test("修订历史页：页级唯一 h1，日志标题为 h2（无跳级）", as
     before: "修订历史正文，用于校验标题层级。",
   });
 
-  await login(page);
+  await loginAsDevAdmin(page);
   await page.goto(`/admin/logs/${log.id}/history`);
 
   await expect(page.locator("h1")).toHaveCount(1);
@@ -128,7 +116,7 @@ test("上次发布快照页：页级唯一 h1，快照标题为 h2（无跳级�
     before: "快照正文，用于校验标题层级。",
   });
 
-  await login(page);
+  await loginAsDevAdmin(page);
   await page.goto(`/admin/logs/${log.id}/snapshot`);
 
   await expect(page.locator("h1")).toHaveCount(1);
@@ -142,7 +130,7 @@ test("Toast：关闭回执后焦点交还 #main", async ({ page }) => {
     before: "Toast 焦点交还用例正文。",
   });
 
-  await login(page);
+  await loginAsDevAdmin(page);
   // 操作回执经 URL 参数产生：访问带 saved 的编辑页触发成功类 Toast
   await page.goto(`/admin/logs/${log.id}/edit?saved=1`);
 
@@ -155,7 +143,7 @@ test("Toast：关闭回执后焦点交还 #main", async ({ page }) => {
 });
 
 test("顶栏用户菜单：方向键循环焦点，Esc 关闭并归还触发按钮", async ({ page }) => {
-  await login(page);
+  await loginAsDevAdmin(page);
   await page.goto("/admin");
 
   const trigger = page.locator(".admin-user-trigger");

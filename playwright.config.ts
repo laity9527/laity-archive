@@ -1,6 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
-// E2E 只在本地跑，不进 CI：用 dev-admin + 本机 Edge，避免下载 Chromium 与生产 secrets。
+// 本地默认用本机 Edge；CI（process.env.CI）改用内置的 Chromium，避免依赖 runner 未安装的 Edge。
+// 两次共用 dev-admin + 一次性 postgres，不触碰生产 secrets。
+const isCI = process.env.CI === "true";
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 60_000,
@@ -9,20 +13,22 @@ export default defineConfig({
   fullyParallel: false,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3100",
-    channel: "msedge",
+    baseURL,
+    channel: isCI ? undefined : "msedge",
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "npm run dev -- -p 3100",
-    url: "http://localhost:3100",
+    command: `npm run dev -- -p ${new URL(baseURL).port || "3100"}`,
+    url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
-      DEV_LOGIN_PASSWORD: "e2e-pass-2026",
-      DEV_LOGIN_USER: "admin",
-      DEV_LOGIN_HANDLE: "zhanglei",
-      NEXTAUTH_URL: "http://localhost:3100",
+      DEV_LOGIN_PASSWORD: process.env.DEV_LOGIN_PASSWORD ?? "e2e-pass-2026",
+      DEV_LOGIN_USER: process.env.DEV_LOGIN_USER ?? "admin",
+      DEV_LOGIN_HANDLE: process.env.DEV_LOGIN_HANDLE ?? "zhanglei",
+      // 固定走账号表单：flows.spec.ts 按用户名/密码登录，避免本机 .env 的测试一键开关改变页面形态
+      STUDIO_TEST_LOGIN: "",
+      NEXTAUTH_URL: baseURL,
     },
   },
 });

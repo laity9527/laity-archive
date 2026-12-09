@@ -6,12 +6,15 @@
  * 修改记录：
  * - 2026-11-18: 初始创建
  * - 2026-11-18: V5 Phase 1 模型改名：prisma.log→prisma.trace（Schema Log→Trace @@map，表名不变）
+ * - 2026-12-09: U05 E2E 纳入 CI：登录步骤改走 fixtures 的 loginAsDevAdmin，兼容双登录表单同页；
+ *               审计动作标签按 V9 术语由「发布日志」改「发布实践」
  */
 import { test, expect } from "@playwright/test";
 import {
   cleanupE2E,
   createPreviewToken,
   loadBaseIds,
+  loginAsDevAdmin,
   prisma,
   seedAudit,
   seedLog,
@@ -23,12 +26,7 @@ test.afterAll(async () => {
 });
 
 test("开发登录进入后台，侧栏含审计", async ({ page }) => {
-  await page.goto("/login");
-  await page.locator('input[name="username"]').fill("admin");
-  await page.locator('input[name="password"]').fill("e2e-pass-2026");
-  await page.getByRole("button", { name: "本地登录" }).click();
-
-  await expect(page).toHaveURL(/\/admin/);
+  await loginAsDevAdmin(page);
   await expect(page.locator('nav[aria-label="后台导航"]')).toContainText("审计");
 });
 
@@ -126,11 +124,7 @@ test("反链：目标详情页出现被引用与来源标题", async ({ page }) 
 });
 
 test("新建日志最小路径：保存草稿后进入编辑页", async ({ page }) => {
-  await page.goto("/login");
-  await page.locator('input[name="username"]').fill("admin");
-  await page.locator('input[name="password"]').fill("e2e-pass-2026");
-  await page.getByRole("button", { name: "本地登录" }).click();
-  await expect(page).toHaveURL(/\/admin/);
+  await loginAsDevAdmin(page);
 
   await page.goto("/admin/logs/new");
   await page.locator('input[name="title"]').fill("E2E 新建最小路径");
@@ -144,11 +138,7 @@ test("新建日志最小路径：保存草稿后进入编辑页", async ({ page 
 });
 
 test("新建日志：先填 BEFORE、切 AFTER 再填，保存成功", async ({ page }) => {
-  await page.goto("/login");
-  await page.locator('input[name="username"]').fill("admin");
-  await page.locator('input[name="password"]').fill("e2e-pass-2026");
-  await page.getByRole("button", { name: "本地登录" }).click();
-  await expect(page).toHaveURL(/\/admin/);
+  await loginAsDevAdmin(page);
 
   await page.goto("/admin/logs/new");
   await page.locator('input[name="title"]').fill("E2E 切页签保存");
@@ -166,26 +156,18 @@ test("审计页显示有数据行与动作标签", async ({ page }) => {
   const targetId = `e2e-audit-${Date.now()}`;
   await seedAudit(targetId, "feedface");
 
-  await page.goto("/login");
-  await page.locator('input[name="username"]').fill("admin");
-  await page.locator('input[name="password"]').fill("e2e-pass-2026");
-  await page.getByRole("button", { name: "本地登录" }).click();
-  await expect(page).toHaveURL(/\/admin/);
+  await loginAsDevAdmin(page);
 
   await page.goto("/admin/audit");
   const row = page.locator("tbody tr").filter({ hasText: "feedface" });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText("发布日志");
+  await expect(row).toContainText("发布实践");
 });
 
 test("后台系列 CRUD：新建后删除", async ({ page }) => {
   const name = `E2E 管理系列 ${Date.now()}`;
 
-  await page.goto("/login");
-  await page.locator('input[name="username"]').fill("admin");
-  await page.locator('input[name="password"]').fill("e2e-pass-2026");
-  await page.getByRole("button", { name: "本地登录" }).click();
-  await expect(page).toHaveURL(/\/admin/);
+  await loginAsDevAdmin(page);
 
   await page.goto("/admin/series");
   await page.locator('input[name="name"]').fill(name);

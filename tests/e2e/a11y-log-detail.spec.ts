@@ -1,12 +1,13 @@
 /**
  * 文件：tests/e2e/a11y-log-detail.spec.ts
- * 描述：前台日志阅读页无障碍回归用例骨架：标题层级、地标与跳转、键盘导航、代码块横滚可达、相邻日志地标
+ * 描述：前台日志阅读页无障碍回归用例骨架：标题层级、地标与跳转、键盘导航、代码块横滚可达、相邻实践地标
  * 作者：张磊
  * 创建日期：2026-11-23
  * 修改记录：
  * - 2026-11-23: 初始创建（质量加固 Phase A2）。覆盖日志详情页的页级唯一 h1、main 地标与跳到正文、
  *               相邻日志 nav 地标、CodeBlock 横滚键盘可达（a11y 二期 L2）、键盘 Tab 顺序可达主要交互元素。
  *               骨架由本机 `npm run test:e2e` 实跑，AI 侧不执行浏览器
+ * - 2026-12-09: U05 E2E 纳入 CI：地标名按 V9 术语统一由「相邻日志」改「相邻实践」，与组件一致
  */
 import { test, expect } from "@playwright/test";
 import { cleanupE2E, seedLog } from "./fixtures";
@@ -45,7 +46,7 @@ test("日志详情页：main 地标存在且可聚焦（跳到正文）", async 
   await expect(page.locator("#main")).toBeFocused();
 });
 
-test("日志详情页：相邻日志 nav 带地标标签", async ({ page }) => {
+test("日志详情页：相邻实践 nav 带地标标签", async ({ page }) => {
   const older = await seedLog({
     title: "E2E 相邻上篇",
     before: "上篇正文。",
@@ -67,7 +68,7 @@ test("日志详情页：相邻日志 nav 带地标标签", async ({ page }) => {
 
   await page.goto(`/u/zhanglei/logs/${current.slug}`);
 
-  const nav = page.getByRole("navigation", { name: "相邻日志" });
+  const nav = page.getByRole("navigation", { name: "相邻实践" });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole("link", { name: older.title })).toBeVisible();
   await expect(nav.getByRole("link", { name: newer.title })).toBeVisible();
