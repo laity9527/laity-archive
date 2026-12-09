@@ -15,6 +15,8 @@
  * - 2026-11-19: V5 Phase 2 任务 6：补 Service / Faq 示例种子（幂等，先查后建）；
  *               Prisma 7 适配修正——客户端注入 @prisma/adapter-pg 驱动适配器并载 dotenv（此前直跑报缺适配器）
  * - 2026-11-18: V5 Phase 1 任务 7：种子 8 个主题，按 src/lib/topics.ts 的 key/label 映射 upsert（幂等）
+ * - 2026-12-09: U05 E2E 入 CI 首跑修复——seed 建号显式 role OWNER，与本地存量账号的 V10 迁移口径对齐；
+ *               此前 CI 全新库建出默认 EDITOR（无 audit:read），审计入口被权限过滤，flows 用例失败
  */
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -480,6 +482,9 @@ async function main() {
       email: "zhanglei@example.com",
       name: "张磊",
       isAdmin: true,
+      // U05/CI：显式 OWNER，与本地存量账号（V10 迁移置 OWNER）同权限口径；
+      // 否则全新库建出默认 EDITOR（无 audit:read），后台审计入口被过滤、E2E 第一条即失败
+      role: "OWNER",
     },
     update: {},
   });
