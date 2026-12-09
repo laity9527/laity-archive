@@ -64,8 +64,11 @@ test("五页 searchParams 类型都声明了 field", () => {
   }
 });
 
-test("settings 页传 resolveId 映射裸字段名到真实元素 id", () => {
-  assert.match(pageSource.settings, /field === "name" \? "display-name" : `cfg-\$\{field\}`/);
+test("settings 页传可序列化的 idPrefix/fieldIdMap 映射裸字段名到真实元素 id", () => {
+  assert.match(pageSource.settings, /idPrefix="cfg-"/);
+  assert.match(pageSource.settings, /fieldIdMap=\{\{ name: "display-name" \}\}/);
+  // 函数 prop 不能跨 RSC 边界：组件 props 必须是可序列化数据
+  assert.doesNotMatch(component, /resolveId\?: \(field: string\) => string/);
 });
 
 test("错误高亮样式落位：aria-invalid 边框转错色，不新增色令牌", () => {
