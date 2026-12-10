@@ -21,6 +21,8 @@
  * - 2026-12-08: 批次3——状态改色点+文字双线索、已选条件 chip 可逐个清除、表格密度切换（URL 参数）。
  *               取数、分页大小、Server Action 与批量语义未动。
  * - 2026-12-08: V32 VIEWER 真机走查补漏——空态「新建第一条实践」漏加 hidden={!canWrite}（页头入口 V29 已挡、空态未挡），补齐。
+ * - 2026-12-10: V41 / D01 选中 N 项提示——批量条接入 BulkSelectionCount 实时计数；
+ *               保留批量条在表格之后（V17「紧邻作用对象」裁定仍有效，上移会让计数落在视线外），不改批量语义。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,6 +30,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { BulkSelectionCount } from "@/components/admin/BulkSelectionCount";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { pickParam } from "@/lib/forms";
 import {
@@ -481,6 +484,7 @@ export default async function AdminLogsPage({
             className="ui-btn"
             confirmMessage="确定下架选中的实践吗？下架后前台将不可见，但正文与版本记录仍保留，可重新发布。"
           />
+          <BulkSelectionCount formId="bulk-form" />
           <span className="font-sans text-xs text-ink-soft">
             勾选左侧方框后提交；下架不会删除数据，删除仍需逐条在编辑页确认
           </span>

@@ -8,6 +8,7 @@
  * - 2026-11-18: V5 Phase 1 模型改名：prisma.log→prisma.trace（Schema Log→Trace @@map，表名不变）
  * - 2026-12-09: U05 E2E 纳入 CI：登录步骤改走 fixtures 的 loginAsDevAdmin，兼容双登录表单同页；
  *               审计动作标签按 V9 术语由「发布日志」改「发布实践」
+ * - 2026-12-10: V41 / D01 批量条选中计数用例——勾选/取消后实时显示已选 N 项
  */
 import { test, expect } from "@playwright/test";
 import {
@@ -28,6 +29,26 @@ test.afterAll(async () => {
 test("开发登录进入后台，侧栏含审计", async ({ page }) => {
   await loginAsDevAdmin(page);
   await expect(page.locator('nav[aria-label="后台导航"]')).toContainText("审计");
+});
+
+test("批量条：勾选与取消后实时显示已选 N 项", async ({ page }) => {
+  const first = await seedLog({ title: "E2E 批量计数甲", before: "计数甲正文" });
+  const second = await seedLog({ title: "E2E 批量计数乙", before: "计数乙正文" });
+
+  await loginAsDevAdmin(page);
+  await page.goto("/admin/logs");
+
+  const count = page.getByTestId("bulk-selected-count");
+  await expect(count).toHaveText("已选 0 项");
+
+  const boxFor = (title: string) =>
+    page.getByRole("checkbox", { name: `选择「${title}」用于批量操作` });
+  await boxFor(first.title).check();
+  await expect(count).toHaveText("已选 1 项");
+  await boxFor(second.title).check();
+  await expect(count).toHaveText("已选 2 项");
+  await boxFor(first.title).uncheck();
+  await expect(count).toHaveText("已选 1 项");
 });
 
 test("已发布详情页只显示一个证据面板，含发布时间与摘要前缀", async ({ page }) => {

@@ -7,7 +7,9 @@
  * - 2026-11-03: 初始创建（合规方案 7.1 / 7.2 落地）。依赖许可值来自 node_modules 实测，字体许可标注为未联网复核
  * - 2026-11-04: 三处 text-[13px] 归到字号阶上的 14px（text-sm）——13 不在 10/11/12/14/18 里（D27）
  * - 2026-11-11: 负责人完成上游 LICENSE 复核（I040 结案），移除"本次未联网复核上游 LICENSE 原文"免责提示，
- *               改记已确认的许可（Inter / Noto Serif SC = OFL 1.1，JetBrains Mono = Apache 2.0）与免费商用结论
+ *               改记已确认的许可（Inter / Noto Serif SC = OFL 1.1，JetBrains Mono 当时记为 Apache 2.0）与免费商用结论
+ * - 2026-12-10: E10 联网原文复核纠正 JetBrains Mono 错标——JetBrains 官网与官方仓库 OFL.txt 均为 SIL OFL 1.1，
+ *               本页字体段说明随之更正；三款字体均 OFL 1.1、免费商用结论不变
  * - 2026-12-01: 返回首页链接按视觉铁律统一为 Inter（font-sans text-xs），移除中文标签专用宽字距，与 about/login 一致
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
@@ -82,9 +84,9 @@ export default async function LicensesPage() {
         <LicenseList items={FONT_LICENSES} />
         <p className="mt-4 text-sm leading-relaxed text-ink-soft">
           字体不随本仓库分发，由框架构建期从 Google Fonts 拉取后自托管产物。
-          上述许可已由负责人复核上游 LICENSE 原文确认：Inter 与 Noto Serif SC 采用
-          SIL Open Font License 1.1，JetBrains Mono 采用 Apache License 2.0，
-          均为宽松开源许可，允许免费商用。
+          上述许可经上游 LICENSE 原文复核确认：Inter、Noto Serif SC 与 JetBrains Mono
+          均采用 SIL Open Font License 1.1（JetBrains Mono 此前误记为 Apache 2.0，2026-12-10 据
+          JetBrains 官网与官方仓库 OFL.txt 更正），均为宽松开源许可，允许免费商用。
         </p>
       </section>
 

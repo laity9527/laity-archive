@@ -695,6 +695,9 @@ const BANDS = [
       // V20（2026-12-07）：后台加载骨架，纯排版占位（骨架块 + 状态播报），无取数与鉴权，
       // 与同段的后台交互/排版外壳同类；折走不影响业务可见性。
       "src/app/admin/loading.tsx",
+      // V41（2026-12-10）：批量条选中计数，纯交互外壳（监听 change 数字播报），
+      // 批量下架的业务逻辑与权限在 ③ 的 log-actions.ts 整份可见；折走不影响业务可见性。
+      "src/components/admin/BulkSelectionCount.tsx",
     ],
   },
   {

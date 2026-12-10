@@ -8,8 +8,10 @@
  *                不凭记忆填写；tests/licenses.test.ts 会核对"每个依赖都在表里"与"许可不落在禁用集合内"
  * - 2026-11-04: next-auth 的用途与商标声明随 D20 改为口令登录口径
  * - 2026-11-11: 负责人完成上游 LICENSE 复核（I040 结案）：Inter / Noto Serif SC 为 SIL Open Font License 1.1、
- *                JetBrains Mono 为 Apache License 2.0，均允许免费商用。FONT_LICENSES 的值本就与上游一致，
- *                本轮不改值，仅登记复核事实；/licenses 页同步移除"本次未联网复核"免责提示
+ *                JetBrains Mono 记为 Apache License 2.0，均允许免费商用；/licenses 页同步移除"本次未联网复核"免责提示
+ * - 2026-12-10: E10 联网原文复核纠正 JetBrains Mono 许可错标——官方仓库 OFL.txt 与 jetbrains.com/lp/mono
+ *               均明确为 SIL Open Font License 1.1（非 Apache-2.0），故 FONT_LICENSES 的值由 Apache-2.0 改为 OFL-1.1。
+ *               结论仍是宽松许可、允许免费商用，I040 的"允许商用"结论不变，仅许可证名称更正
  * - 2026-11-11: 修复 V1.0 旧口径（负责人点名）：next-auth 用途由"管理员口令与会话"改"GitHub OAuth 登录与会话（D33）"；
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *                TRADEMARK_NOTE 删"本项目不接入 GitHub 登录"，改记 OAuth 身份验证 + 拉取公开提交数据（Step 5）
@@ -46,14 +48,14 @@ export const DEPENDENCY_LICENSES: DependencyLicense[] = [
   { name: "@types/react", license: "MIT", purpose: "React 类型定义（开发期）" },
   { name: "@types/react-dom", license: "MIT", purpose: "React DOM 类型定义（开发期）" },
   { name: "@types/ali-oss", license: "MIT", purpose: "ali-oss 类型定义（开发期）" },
-  { name: "@playwright/test", license: "Apache-2.0", purpose: "本地 E2E（本机 Edge，不进 CI）" },
+  { name: "@playwright/test", license: "Apache-2.0", purpose: "E2E（V39 起 CI 用内置 Chromium，本机用 Edge）" },
 ];
 
 // 字体不随仓库分发，由 next/font 在构建期从 Google Fonts 拉取并自托管产物
 export const FONT_LICENSES: DependencyLicense[] = [
   { name: "Inter", license: "SIL Open Font License 1.1", purpose: "界面字体" },
   { name: "Noto Serif SC", license: "SIL Open Font License 1.1", purpose: "实践正文（思源宋体）" },
-  { name: "JetBrains Mono", license: "Apache License 2.0", purpose: "时间戳与标签（等宽）" },
+  { name: "JetBrains Mono", license: "SIL Open Font License 1.1", purpose: "时间戳与标签（等宽）" },
 ];
 
 export const TRADEMARK_NOTE =
