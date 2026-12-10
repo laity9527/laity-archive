@@ -37,6 +37,8 @@
  * - 2026-12-09: V35 KPI 加新线索数——第 5 张卡，取数走 getAdminOverview 并入的 lead count
  *               （status=NEW 含软删，与 ?status=NEW 下钻一致）；线索页四角色可达，下钻不成死路。
  * - 2026-12-10: P1-4 KPI 改 3+2 网格——第 5 张卡原在四列网格下独占一行，桌面改三列让两行都不落单；取数、下钻与计数口径未动。
+ * - 2026-12-10: 发布中心批次1 FR-05——新增「发布视角」三卡（待发布/本周发布/可见性快照），
+ *               同源复用 getPublishCenterData 与 getAdminOverview；原五卡与下钻契约未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -49,6 +51,7 @@ import { SubmitButton } from "@/components/admin/SubmitButton";
 import { errorTextOf } from "@/lib/error-text";
 import { pickParam } from "@/lib/forms";
 import type { Permission } from "@/lib/permissions";
+import { getPublishCenterData } from "@/lib/publish-center";
 import { getAdminOverview } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -103,16 +106,27 @@ export default async function AdminHomePage({
   const canAuditRead = session.permissions.includes("audit:read");
   const canSettingsWrite = session.permissions.includes("settings:write");
 
-  const {
-    projectCount,
-    publishedCount,
-    draftCount,
-    publishedThisWeek,
-    newLeadCount,
-    recentDrafts,
-    trendStarts,
-    weeklyPublishes,
-  } = await getAdminOverview(session.userId);
+  const [
+    {
+      projectCount,
+      publishedCount,
+      draftCount,
+      publishedThisWeek,
+      newLeadCount,
+      recentDrafts,
+      trendStarts,
+      weeklyPublishes,
+    },
+    publishData,
+  ] = await Promise.all([
+    getAdminOverview(session.userId),
+    getPublishCenterData(session.userId),
+  ]);
+
+  // 发布视角三卡：与 /admin/publish 顶部四卡同源——待发布=跨4类清单总数、
+  // 可见性=快照条目总数、本周发布=getAdminOverview.publishedThisWeek（不另起口径）。
+  const pendingTotal = publishData.pending.reduce((sum, group) => sum + group.count, 0);
+  const visibleTotal = publishData.visibility.reduce((sum, group) => sum + group.count, 0);
 
   const stats = [
     { label: "项目总数", value: projectCount, href: "/admin/projects" },
@@ -184,6 +198,30 @@ export default async function AdminHomePage({
           </div>
         ))}
       </div>
+
+      <section className="ui-section" aria-labelledby="publish-view-title">
+        <div className="ui-section-head">
+          <h2 id="publish-view-title" className="ui-section-title">发布视角</h2>
+          <Link href="/admin/publish" className="ui-action">进入发布中心 →</Link>
+        </div>
+        <div className="ui-stat-grid mt-5">
+          <div className="ui-stat">
+            <p className="ui-stat-label"><Link href="/admin/publish?tab=pending" className="ui-stat-link" aria-label="查看待发布明细">待发布 <span aria-hidden>↗</span></Link></p>
+            <p className="ui-stat-value">{pendingTotal}</p>
+            <p className="mt-2 font-sans text-xs text-ink-soft">草稿实践 {draftCount} 条，含零日志项目与禁用项</p>
+          </div>
+          <div className="ui-stat">
+            <p className="ui-stat-label"><Link href="/admin/logs?status=published" className="ui-stat-link" aria-label="查看本周发布明细">本周发布 <span aria-hidden>↗</span></Link></p>
+            <p className="ui-stat-value">{publishedThisWeek}</p>
+            <p className="mt-2 font-sans text-xs text-ink-soft">滚动 7 天，与总览已发布同源</p>
+          </div>
+          <div className="ui-stat">
+            <p className="ui-stat-label"><Link href="/admin/publish?tab=visibility" className="ui-stat-link" aria-label="查看可见性快照明细">可见性快照 <span aria-hidden>↗</span></Link></p>
+            <p className="ui-stat-value">{visibleTotal}</p>
+            <p className="mt-2 font-sans text-xs text-ink-soft">当前前台可见实体总数</p>
+          </div>
+        </div>
+      </section>
 
       <section className="ui-section" aria-labelledby="module-guide-title">
         <div className="ui-section-head">

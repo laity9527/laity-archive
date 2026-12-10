@@ -1,0 +1,285 @@
+/**
+ * 文件：src/app/admin/publish/page.tsx
+ * 描述：发布中心（批次1 只读骨架）——统一页头 + 4 张总览卡 + 实体类型筛选 + 待发布清单 +
+ *       前台可见性快照 + 精选只读规则说明。空/载/错三态；全员可读、本批次无写按钮。
+ *       计数口径复用 getAdminOverview.draftCount；落点沿用公开路由，不新造。
+ * 作者：张磊
+ * 创建日期：2026-12-10
+ * 修改记录：
+ * - 2026-12-10: 批次1 只读骨架创建——待发布清单/可见性快照/精选规则说明三块，
+ *               ?tab 服务端切换 + ?kind 实体筛选，均复用共享源；VIEWER 只读，无勾选框/写按钮。
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { requireAdminSession } from "@/auth";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import {
+  PENDING_KINDS,
+  PENDING_KIND_LABEL,
+  getPublishCenterData,
+  type PendingKind,
+  type PublishCenterData,
+} from "@/lib/publish-center";
+import { getAdminOverview } from "@/lib/projects";
+
+export const metadata: Metadata = {
+  title: "发布中心",
+  robots: { index: false, follow: false },
+};
+
+export const instant = false;
+
+type PublishPageProps = {
+  searchParams: Promise<{ tab?: string | string[]; kind?: string | string[] }>;
+};
+
+function pick(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function parseKind(value: string | undefined): PendingKind | "all" {
+  return value && (PENDING_KINDS as readonly string[]).includes(value)
+    ? (value as PendingKind)
+    : "all";
+}
+
+/**
+ * 服务端取数：会话校验后再查库（与总览页同构），DB 故障由上层 error.tsx 兜底，
+ * 不在这里渲染半成品数据。
+ */
+async function loadData(userId: string): Promise<{
+  data: PublishCenterData;
+  draftCount: number;
+  publishedThisWeek: number;
+}> {
+  const [data, overview] = await Promise.all([
+    getPublishCenterData(userId),
+    getAdminOverview(userId),
+  ]);
+  return {
+    data,
+    draftCount: overview.draftCount,
+    publishedThisWeek: overview.publishedThisWeek,
+  };
+}
+
+export default async function PublishCenterPage({ searchParams }: PublishPageProps) {
+  const query = await searchParams;
+  await connection();
+  const session = await requireAdminSession();
+
+  if (!session) {
+    redirect("/login?callbackUrl=%2Fadmin%2Fpublish");
+  }
+
+  const tab = pick(query.tab) === "visibility" ? "visibility" : "pending";
+  const kind = parseKind(pick(query.kind));
+  const { data, draftCount, publishedThisWeek } = await loadData(session.userId);
+
+  const pendingTotal = data.pending.reduce((sum, group) => sum + group.count, 0);
+  const visibleTotal = data.visibility.reduce((sum, group) => sum + group.count, 0);
+  const publishedCount = data.visibility.find((group) => group.kind === "trace")?.count ?? 0;
+
+  const stats = [
+    { label: "待发布", value: pendingTotal, hint: "草稿实践 / 零日志项目 / 禁用服务与问答" },
+    { label: "已发布实践", value: publishedCount, hint: "已上架的能力案例" },
+    { label: "前台可见", value: visibleTotal, hint: "快照条目总数" },
+    { label: "本周发布", value: publishedThisWeek, hint: "滚动 7 天" },
+  ];
+
+  const kindHref = (next: PendingKind | "all") =>
+    `/admin/publish?tab=${tab}${next === "all" ? "" : `&kind=${next}`}`;
+  const tabHref = (next: "pending" | "visibility") =>
+    `/admin/publish?tab=${next}${kind === "all" ? "" : `&kind=${kind}`}`;
+
+  return (
+    <>
+      <AdminPageHeader
+        domain="PUBLISH · 工作台"
+        title="发布中心"
+        description="一处看到所有待发布内容与前台可见性。本批次为只读视图，上架/下架将在下一批次开放。"
+        actions={<Link href="/admin" className="ui-action">← 概览</Link>}
+      />
+
+      <div className="ui-stat-grid mt-8" role="group" aria-label="发布总览">
+        {stats.map((item) => (
+          <div key={item.label} className="ui-stat">
+            <p className="ui-stat-label">{item.label}</p>
+            <p className="ui-stat-value">{item.value}</p>
+            <p className="mt-2 font-sans text-xs text-ink-soft">{item.hint}</p>
+          </div>
+        ))}
+      </div>
+
+      <nav aria-label="发布中心视图" className="mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-2 border-y border-hairline py-3 font-sans text-xs">
+        <Link href={tabHref("pending")} aria-current={tab === "pending" ? "page" : undefined}
+          className={tab === "pending" ? "border-b border-brown text-brown" : "border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"}>
+          待发布清单
+        </Link>
+        <Link href={tabHref("visibility")} aria-current={tab === "visibility" ? "page" : undefined}
+          className={tab === "visibility" ? "border-b border-brown text-brown" : "border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"}>
+          前台可见性快照
+        </Link>
+      </nav>
+
+      <nav aria-label="按实体类型筛选" className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-sans text-xs">
+        <Link href={kindHref("all")} aria-current={kind === "all" ? "true" : undefined}
+          className={kind === "all" ? "text-ink underline" : "text-ink-soft hover:text-ink"}>
+          全部
+        </Link>
+        {PENDING_KINDS.map((item) => (
+          <Link key={item} href={kindHref(item)} aria-current={kind === item ? "true" : undefined}
+            className={kind === item ? "text-ink underline" : "text-ink-soft hover:text-ink"}>
+            {PENDING_KIND_LABEL[item]}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "pending" ? (
+        <PendingView data={data} kind={kind} draftCount={draftCount} />
+      ) : (
+        <VisibilityView data={data} kind={kind} />
+      )}
+    </>
+  );
+}
+
+function PendingView({
+  data,
+  kind,
+  draftCount,
+}: {
+  data: PublishCenterData;
+  kind: PendingKind | "all";
+  draftCount: number;
+}) {
+  const groups = data.pending.filter((group) => kind === "all" || group.kind === kind);
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+
+  return (
+    <section className="ui-section" aria-labelledby="pending-title">
+      <div className="ui-section-head">
+        <h2 id="pending-title" className="ui-section-title">
+          待发布清单
+          <span className="ui-section-index">共 {total} 条</span>
+        </h2>
+        <span className="font-sans text-xs text-ink-soft">草稿实践 {draftCount} 条（与总览同源）</span>
+      </div>
+
+      {total === 0 ? (
+        <p className="ui-empty" role="status">
+          当前筛选下没有待发布内容。新建一条实践后，它会先出现在待发布清单里。
+        </p>
+      ) : (
+        <div className="mt-5 grid gap-5">
+          {groups.map((group) => (
+            <section key={group.kind} className="ui-panel" aria-labelledby={`pending-${group.kind}`}>
+              <div className="ui-panel-head">
+                <span id={`pending-${group.kind}`} className="ui-panel-title">
+                  {group.label}
+                </span>
+                <span className="font-mono text-xs text-ink-soft">{group.count} 条</span>
+              </div>
+              <div className="ui-panel-body">
+                {group.items.length === 0 ? (
+                  <p className="font-sans text-xs text-ink-soft">本类暂无待发布内容。</p>
+                ) : (
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item.id} className="ui-row">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-serif text-base text-ink">{item.title}</p>
+                          <p className="mt-1 font-mono text-xs text-ink-soft">
+                            更新于 {item.updatedAt.toISOString().slice(0, 10)}
+                          </p>
+                        </div>
+                        <Link href={item.editHref} className="ui-action">编辑入口 →</Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function VisibilityView({
+  data,
+  kind,
+}: {
+  data: PublishCenterData;
+  kind: PendingKind | "all";
+}) {
+  const groups = data.visibility.filter((group) => kind === "all" || group.kind === kind);
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+
+  return (
+    <section className="ui-section" aria-labelledby="visibility-title">
+      <div className="ui-section-head">
+        <h2 id="visibility-title" className="ui-section-title">
+          前台可见性快照
+          <span className="ui-section-index">共 {total} 条</span>
+        </h2>
+        <span className="font-sans text-xs text-ink-soft">只读 · 由 DAL 口径推导</span>
+      </div>
+
+      {total === 0 ? (
+        <p className="ui-empty" role="status">当前筛选下没有前台可见内容。</p>
+      ) : (
+        <div className="mt-5 grid gap-5">
+          {groups.map((group) => (
+            <section key={group.kind} className="ui-panel" aria-labelledby={`vis-${group.kind}`}>
+              <div className="ui-panel-head">
+                <span id={`vis-${group.kind}`} className="ui-panel-title">{group.label}</span>
+                <span className="font-mono text-xs text-ink-soft">{group.count} 条</span>
+              </div>
+              <div className="ui-panel-body">
+                <ul>
+                  {group.items.map((item) => (
+                    <li key={item.id} className="ui-row">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-serif text-base text-ink">{item.title}</p>
+                        <p className="mt-1 font-sans text-xs text-ink-soft">
+                          前台落点：{item.landing.join(" · ")}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <section className="ui-panel mt-6" aria-labelledby="featured-rule">
+        <div className="ui-panel-head">
+          <span id="featured-rule" className="ui-panel-title">精选项目 · 规则说明（只读）</span>
+        </div>
+        <div className="ui-panel-body">
+          <p className="font-sans text-xs leading-relaxed text-ink-soft">{data.featuredRule}</p>
+          {data.featured.length > 0 ? (
+            <ol className="mt-3 font-sans text-sm text-ink">
+              {data.featured.map((item, index) => (
+                <li key={item.slug} className="py-1">
+                  {index + 1}. {item.name}（{item.count} 条已发布日志）
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-3 font-sans text-xs text-ink-soft">当前没有符合精选条件的项目（需至少有 1 条已发布日志）。</p>
+          )}
+          <p className="mt-3 font-sans text-xs text-ink-soft">
+            精选由内容自然产生，本页不提供手动勾选入口。
+          </p>
+        </div>
+      </section>
+    </section>
+  );
+}

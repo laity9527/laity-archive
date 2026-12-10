@@ -15,6 +15,9 @@
  *               内容列表保持"全员可读、写动作按权限"，搜索函数支持按会话权限过滤。
  * - 2026-12-08: 批次2 步骤①——每项补 shortLabel（侧栏 64px 折叠态的两字缩写，可访问名仍用 label）。
  *               分组、组名、顺序与权限标注均未动。
+ * - 2026-12-10: 发布中心批次1——工作台组新增 /admin/publish 入口（全员可读、写动作留批次2
+ *               按 content:write 隐藏，与 /admin/logs 同口径），补 shortLabel/keywords；
+ *               面包屑与 ⌘K 命令面板共享本源，无需各改。
  */
 
 export type AdminNavItem = {
@@ -37,7 +40,12 @@ export const ADMIN_GROUPS: readonly AdminNavGroup[] = [
   {
     id: "workbench",
     label: "工作台",
-    items: [{ href: "/admin", label: "总览", shortLabel: "总览", exact: true, keywords: "概览 首页 dashboard" }],
+    items: [
+      { href: "/admin", label: "总览", shortLabel: "总览", exact: true, keywords: "概览 首页 dashboard" },
+      // 全员可读、写动作按 content:write（批次2 写按钮隐藏）——与 /admin/logs 同口径；
+      // FR-07/角色矩阵要求 VIEWER 可只读查看，故此处不标 permission（标了 VIEWER 连入口都看不到）
+      { href: "/admin/publish", label: "发布中心", shortLabel: "发布", exact: false, keywords: "上架 下架 待发布 可见性 快照 publish" },
+    ],
   },
   {
     id: "content",

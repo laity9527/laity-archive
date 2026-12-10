@@ -148,6 +148,9 @@
  * - 2026-12-08: 批次3 登记公共表单字段 AdminFormFields.tsx 进折走段 ③（五个后台页共用，无业务逻辑）。
  *               工具自身不在 src，不计材料行数；本轮净减行数由出件实测核对，不预调窗口。
  * - 2026-12-09: T07 登记字段定位组件 FieldErrorFocus.tsx 进折走段 ③（零 DOM 客户端组件，后台表单交互层）。
+ * - 2026-12-10: 发布中心批次1 登记三个新文件进折走段 ③——publish-center-core.ts（分组/落点/精选纯函数）、
+ *               publish-center.ts（只读聚合查询层）、admin/publish/page.tsx（只读发布中心页）；
+ *               均属 DAL + 后台排版层，调用方在 ③/④，不动 ①+② 零余量防线与 ④ 可见段。
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -327,6 +330,11 @@ const BANDS = [
       // published-snapshot.ts：上次发布快照的形状与解析（JSON 列无 schema，读取端先验类型）；
       // 发布写入在 publish.ts，读取方编辑页与快照页均在 ③（V3.1 G8）
       "src/lib/published-snapshot.ts",
+      // 发布中心批次1（2026-12-10）：core 是纯函数（分组/落点/精选），publish-center 是只读 DAL，
+      // publish 页是只读后台排版——三者均属「DAL + 后台页」同段，不动 ①+② 零余量与 ④ 可见段
+      "src/lib/publish-center-core.ts",
+      "src/lib/publish-center.ts",
+      "src/app/admin/publish/page.tsx",
       "src/app/admin/logs/[id]/snapshot/page.tsx",
       // 修订历史页（2026-11-17 V4 P3）：列 20 版 + 选中版本只读 diff；
       // 取数在 logs.ts 的 getLogRevisions，diff 在 text-diff.ts，页面只组装
