@@ -1,6 +1,6 @@
 /**
- * 文件：src/components/icons/index.tsx
- * 描述：自绘图标集（15 个，1.5px 线宽，currentColor），不引任何图标库
+ * 文件：src/components/ui/icons/index.tsx
+ * 描述：自绘图标集（16 个，1.5px 线宽，currentColor），不引任何图标库
  * 作者：张磊
  * 创建日期：2026-11-16
  * 修改记录：
@@ -9,6 +9,7 @@
  *               图标只做辅助识别，任何入口都必须另有文字或 aria-label
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/ui/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-12-10: V42 新增 IconBell（待办草稿铃铛），沿用同一 1.5px 线宽范式，无新增依赖
+ * - 2026-12-10: V44 收口——修正文件头两处事实漂移：计数 15→16、头行路径同步为 src/components/ui/icons/index.tsx
  */
 import type { ReactNode } from "react";
 
