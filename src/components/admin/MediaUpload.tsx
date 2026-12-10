@@ -9,6 +9,7 @@
  * - 2026-11-19: 收尾自检：直传 403 单独提示签名过期（300 秒有效），与网络失败区分
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/admin/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-11-19: V5 Phase 5 子任务4 a11y：上传进度与结果进常驻活区（此前签名/直传/登记/完成四段状态读屏无播报）
+ * - 2026-12-10: V44 收口——label 补「选择文件后自动上传」明示，上传流程与白名单未动
  */
 "use client";
 
@@ -83,7 +84,7 @@ export function MediaUpload() {
   return (
     <div className="border-y border-hairline py-5">
       <label className="flex flex-col gap-2 font-sans text-xs text-ink-soft">
-        上传媒体（图片/文档白名单，禁止可执行文件，≤20MB）
+        上传媒体（图片/文档白名单，禁止可执行文件，≤20MB，选择文件后自动上传）
         <input
           type="file"
           accept={ACCEPT}
