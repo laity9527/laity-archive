@@ -22,6 +22,8 @@
  * - 2026-12-04: V16 后台外壳样式拆分为独立 admin-ui.css（③ 折走段登记），避免挤占 globals.css 后窗口。
  * - 2026-12-08: V22 安全——JSON-LD 注入改 jsonForScript（尖括号转 \u003c），防后台可控字段里的
  *               </script> 闭合脚本形成存储型 XSS；结构化数据语义与元数据未动。
+ * - 2026-12-10: 品牌区可配置——从 appearance.brand 下传 SiteNav（logo 图片 + 自定义两行名称），
+ *               元数据、页脚、鉴权与强调色注入均未动。
  */
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
@@ -163,6 +165,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <style dangerouslySetInnerHTML={{ __html: accentCss }} />
         <SiteNav
           brandMark={config.brandMark}
+          brand={appearance.brand}
           items={appearance.nav.filter((item) => item.visible)}
           announcement={appearance.announcement}
         />

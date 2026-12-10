@@ -15,6 +15,8 @@
  * - 2026-12-02: V13 指标标签内部键 cases → practices（与「工程实践」术语一致）；旧 JSON 的 cases 仍可读取。
  * - 2026-12-03: 站点默认文案与新导入的 24 篇工程实践对齐——站点描述与首屏副标题改为
  *               「按日工程实践 / SHA-256 可核对」口径，去掉旧的"开发履历"措辞；与 SiteConfig 库内值同源。
+ * - 2026-12-10: 品牌区可配置——AppearanceData 新增 brand（logoUrl/name/subtitle），
+ *               支持后台上传 logo 图片并自定义两行名称；旧 JSON 无 brand 时回落默认字标，结构与缓存契约未动。
 */
 
 /** 单例配置行的固定主键 */
@@ -52,6 +54,11 @@ export type SectionToggle = { visible: boolean; title: string };
 export type FooterGroup = { title: string; links: NavItem[] };
 /** 索引页页头文案 */
 export type PageIntro = { eyebrow: string; title: string; lede: string };
+/**
+ * 导航品牌区：可上传的 logo 图片 URL + 可自定义的两行名称。
+ * logoUrl 留空时回落到首字母字标方块；name/subtitle 留空回落默认字标。
+ */
+export type BrandData = { logoUrl: string; name: string; subtitle: string };
 
 /** 外观配置结构版本；旧 JSON 读取时一次性升级到 2，不依赖手工迁移数据库 */
 export const APPEARANCE_VERSION = 3;
@@ -90,6 +97,8 @@ export type AppearanceData = {
   accentColor: string;
   /** 顶部公告条文案，留空不渲染 */
   announcement: string;
+  /** 品牌区：可上传 logo 图片 + 可自定义两行名称 */
+  brand: BrandData;
 };
 
 /** 未配置或解析失败时的外观基线——与当前前台硬编码值一致 */
@@ -156,6 +165,7 @@ export const DEFAULT_APPEARANCE: AppearanceData = {
   },
   accentColor: "#7a5a3a",
   announcement: "",
+  brand: { logoUrl: "", name: "LAITY", subtitle: "项目档案库" },
 };
 
 /** 旧库里残留的术语口语 → 现行展示名；只改可见文案，不改 href 或路由 */
@@ -249,6 +259,8 @@ function upgradeAppearance(data: AppearanceData): AppearanceData {
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const HREF_RE = /^\/(?:[A-Za-z0-9\-._~/?#[\]@!$&'()*+,;=%]|\/)*$/;
+// 品牌 logo 只收站内路径或 https 直链（OSS 公共读 URL），拒绝 javascript:/data:/http: 与 // 协议相对外链
+const LOGO_URL_RE = /^(?:https:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+|\/(?!\/)[A-Za-z0-9\-._~/?#[\]@!$&'()*+,;=%]*)$/;
 const MAX_ITEMS = 12;
 const MAX_LABEL = 24;
 const MAX_HREF = 120;
@@ -256,6 +268,9 @@ const MAX_NOTE = 60;
 const MAX_TITLE = 40;
 const MAX_ANNOUNCEMENT = 160;
 const MAX_METRIC_LABEL = 12;
+const MAX_LOGO_URL = 300;
+const MAX_BRAND_NAME = 24;
+const MAX_BRAND_SUBTITLE = 24;
 
 function str(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value.trim() : fallback;
@@ -289,6 +304,22 @@ function parseSection(raw: unknown, fallback: SectionToggle): SectionToggle {
   const item = raw as Record<string, unknown>;
   const title = str(item.title, fallback.title).slice(0, MAX_TITLE);
   return { title: title || fallback.title, visible: bool(item.visible, fallback.visible) };
+}
+
+/** 校验品牌区：logoUrl 只收站内路径/https 直链且限长，name/subtitle 限长、留空回落默认 */
+function parseBrand(raw: unknown): BrandData {
+  const fallback = DEFAULT_APPEARANCE.brand;
+  if (!raw || typeof raw !== "object") return { ...fallback };
+  const item = raw as Record<string, unknown>;
+  const logoUrl = str(item.logoUrl);
+  return {
+    logoUrl:
+      logoUrl.length > 0 && logoUrl.length <= MAX_LOGO_URL && LOGO_URL_RE.test(logoUrl)
+        ? logoUrl
+        : "",
+    name: str(item.name, fallback.name).slice(0, MAX_BRAND_NAME) || fallback.name,
+    subtitle: str(item.subtitle, fallback.subtitle).slice(0, MAX_BRAND_SUBTITLE) || fallback.subtitle,
+  };
 }
 
 /**
@@ -422,6 +453,7 @@ export function validateAppearance(raw: unknown): AppearanceData {
     },
     accentColor: HEX_COLOR_RE.test(color) ? color : DEFAULT_APPEARANCE.accentColor,
     announcement,
+    brand: parseBrand(input.brand),
   };
   return legacyComplete ? upgradeAppearance(result) : result;
 }

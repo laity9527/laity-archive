@@ -126,6 +126,42 @@ test("旧外观 JSON 的 cases 指标标签平滑升级为 practices", () => {
   assert.equal(newerWins.metricLabels.practices, "新值");
 });
 
+test("品牌区默认值：logoUrl 空、主名 LAITY、副标题项目档案库", () => {
+  assert.deepEqual(DEFAULT_APPEARANCE.brand, {
+    logoUrl: "",
+    name: "LAITY",
+    subtitle: "项目档案库",
+  });
+  // 旧外观 JSON 无 brand 时回落默认，不共享引用
+  const legacy = parseAppearance(JSON.stringify({ ...DEFAULT_APPEARANCE, brand: undefined }));
+  assert.deepEqual(legacy.brand, DEFAULT_APPEARANCE.brand);
+  legacy.brand.name = "改动";
+  assert.equal(parseAppearance(null).brand.name, "LAITY");
+});
+
+test("品牌 logoUrl 只收站内路径与 https 直链，危险协议/超长一律回落空", () => {
+  const base = { name: "LAITY", subtitle: "项目档案库" };
+  assert.equal(validateAppearance({ brand: { ...base, logoUrl: "/brand/logo.png" } }).brand.logoUrl, "/brand/logo.png");
+  assert.equal(
+    validateAppearance({ brand: { ...base, logoUrl: "https://bucket.oss-cn-hangzhou.aliyuncs.com/logs/a.png" } }).brand.logoUrl,
+    "https://bucket.oss-cn-hangzhou.aliyuncs.com/logs/a.png",
+  );
+  for (const bad of ["javascript:alert(1)", "data:image/png;base64,xx", "http://evil.test/x.png", "//evil.test/x", "x".repeat(301)]) {
+    assert.equal(validateAppearance({ brand: { ...base, logoUrl: bad } }).brand.logoUrl, "", bad);
+  }
+});
+
+test("品牌主名/副标题可自定义，超长截断、留空回落默认", () => {
+  const result = validateAppearance({
+    brand: { logoUrl: "", name: "张磊档案", subtitle: "x".repeat(40) },
+  });
+  assert.equal(result.brand.name, "张磊档案");
+  assert.equal(result.brand.subtitle.length, 24);
+  const blank = validateAppearance({ brand: { name: "", subtitle: "" } });
+  assert.equal(blank.brand.name, "LAITY");
+  assert.equal(blank.brand.subtitle, "项目档案库");
+});
+
 test("公告条截断到 160 字，页头文案留空回落默认", () => {
   const result = validateAppearance({
     announcement: "x".repeat(200),

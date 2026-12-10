@@ -12,10 +12,14 @@
  * - 2026-12-02: V13 指标键改 practices（兼容旧 cases）；补未保存改动提示、离开确认与一键还原。
  * - 2026-12-03: V14 工具栏吸顶并补同表单提交按钮——141 项长表单滚到任意位置都能保存，
  *               与站点配置卡片的吸顶保存条口径一致；draft/校验/隐藏字段契约未动。
+ * - 2026-12-10: 品牌区可配置——可视化表单新增「品牌区」组（logo 图片上传回填 + 主名/副标题），
+ *               复用 /api/media/sign 与 /api/media/complete 直传登记，不新增文件；
+ *               上传结果写进 draft.brand，随 appearanceJson 隐藏字段一起保存，后端契约未动。
  */
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { validateAppearance } from "@/lib/site-config-data";
 import type {
   AppearanceData,
   FooterGroup,
@@ -180,6 +184,107 @@ function LinkListEditor({
   );
 }
 
+/** 品牌 logo 上传：复用媒体签名直传登记三段式，成功后把 URL 回填给 draft.brand.logoUrl */
+function BrandLogoUpload({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const [message, setMessage] = useState("");
+
+  async function handleFile(file: File) {
+    setStatus("busy");
+    setMessage("申请签名中…");
+    const signRes = await fetch("/api/media/sign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileName: file.name, declaredSize: file.size }),
+    });
+    const sign = (await signRes.json().catch(() => null)) as
+      | { ok: boolean; data?: { ossKey: string; uploadUrl: string }; error?: { message?: string } }
+      | null;
+    if (!signRes.ok || !sign?.ok || !sign.data) {
+      setStatus("failed");
+      setMessage(sign?.error?.message ?? "签名失败，请重试。");
+      return;
+    }
+
+    setMessage("直传中…");
+    const putRes = await fetch(sign.data.uploadUrl, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+    });
+    if (!putRes.ok) {
+      setStatus("failed");
+      setMessage(putRes.status === 403 ? "签名已过期，请重新选择图片。" : "直传失败，请检查网络后重试。");
+      return;
+    }
+
+    setMessage("登记中…");
+    const doneRes = await fetch("/api/media/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ossKey: sign.data.ossKey, originalName: file.name }),
+    });
+    const done = (await doneRes.json().catch(() => null)) as
+      | { ok: boolean; data?: { ossUrl: string }; error?: { message?: string } }
+      | null;
+    if (!doneRes.ok || !done?.ok || !done.data?.ossUrl) {
+      setStatus("failed");
+      setMessage(done?.error?.message ?? "登记失败，请重试。");
+      return;
+    }
+
+    onChange(done.data.ossUrl);
+    setStatus("done");
+    setMessage("已上传，保存外观配置后在前台生效。");
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.gif,.webp"
+        tabIndex={-1}
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void handleFile(file);
+          e.target.value = "";
+        }}
+      />
+      {value ? (
+        <div className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="当前品牌 logo 预览" className="h-10 w-10 border border-hairline object-contain" />
+          <button
+            type="button"
+            className="ui-btn ui-btn--quiet"
+            onClick={() => { onChange(""); setStatus("idle"); setMessage(""); }}
+          >
+            移除图片
+          </button>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className="ui-btn ui-btn--quiet"
+        onClick={() => inputRef.current?.click()}
+      >
+        {value ? "更换图片" : "选择图片上传"}
+      </button>
+      <span className="ae-hint">图片白名单 jpg/png/gif/webp，选择后自动上传；留空则前台回落首字母字标。</span>
+      <div aria-live="polite">
+        {status !== "idle" && (
+          <p role={status === "failed" ? "alert" : undefined} className="ae-hint">
+            {message}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const SECTION_FIELDS = [
   { key: "latest", label: "最近更新" },
   { key: "services", label: "服务" },
@@ -247,7 +352,8 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         throw new Error("not an object");
       }
-      setDraft(parsed);
+      // 用与后端同一套校验收敛，补齐 brand 等新增字段，避免可视化编辑读到 undefined
+      setDraft(validateAppearance(parsed));
       setJsonError("");
       setMode("visual");
     } catch {
@@ -281,6 +387,41 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
 
       {mode === "visual" ? (
         <div className="ae-body">
+          <fieldset className="ae-group">
+            <legend className="ae-legend">品牌区</legend>
+            <p className="ae-hint mb-2">导航栏左侧的品牌展示：可上传 logo 图片，并自定义两行名称；保存后立即生效。</p>
+            <BrandLogoUpload
+              value={draft.brand.logoUrl}
+              onChange={(logoUrl) => setDraft((prev) => ({ ...prev, brand: { ...prev.brand, logoUrl } }))}
+            />
+            <div className="ae-row">
+              <label className="ae-cell ae-cell--grow">
+                <span>品牌主名称</span>
+                <input
+                  className="ui-input"
+                  value={draft.brand.name}
+                  maxLength={24}
+                  aria-label="品牌主名称"
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, brand: { ...prev.brand, name: e.target.value } }))
+                  }
+                />
+              </label>
+              <label className="ae-cell ae-cell--grow">
+                <span>品牌副标题</span>
+                <input
+                  className="ui-input"
+                  value={draft.brand.subtitle}
+                  maxLength={24}
+                  aria-label="品牌副标题"
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, brand: { ...prev.brand, subtitle: e.target.value } }))
+                  }
+                />
+              </label>
+            </div>
+          </fieldset>
+
           <fieldset className="ae-group">
             <legend className="ae-legend">基础设置</legend>
             <div className="ae-row">
@@ -561,7 +702,7 @@ export function AppearanceEditor({ initial }: { initial: AppearanceData }) {
             className="ui-input mt-2 font-mono text-xs leading-relaxed"
           />
           <p className="ae-hint mt-2">
-            字段：nav / heroActions / quickIndex / sections / metricLabels / pageIntros / footer / accentColor / announcement。
+            字段：brand / nav / heroActions / quickIndex / sections / metricLabels / pageIntros / footer / accentColor / announcement。
             非法链接（外链 / javascript:）会被自动过滤，留空的列表会回落到默认配置。
           </p>
         </div>

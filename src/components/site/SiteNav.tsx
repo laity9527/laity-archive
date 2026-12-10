@@ -32,6 +32,9 @@
  *               appearance.nav 数据与显隐/顺序语义未动，任意配置项数均成立。
  * - 2026-12-08: V21 实测修复——生产构建 Playwright 390px 实测 5 主项+「更多」横向溢出 5px，
  *               常驻数 5→4；导航数据与语义未动，六档视口复测零溢出。
+ * - 2026-12-10: 品牌区可配置——接 appearance.brand：有 logoUrl 时渲染上传图片，无图回落首字母方块；
+ *               主名/副标题由后台自定义（保留 brandMark 作回退）。双行结构与导航/快捷键语义未动，
+ *               仅调整品牌区与操作区间距、字号分级等细节。
 */
 "use client";
 
@@ -42,7 +45,7 @@ import { usePathname } from "next/navigation";
 import { IconSearch } from "@/components/ui/icons";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { isPublicRoute } from "@/lib/routes";
-import type { NavItem } from "@/lib/site-config-data";
+import type { BrandData, NavItem } from "@/lib/site-config-data";
 
 // 面板按需加载：未打开时不进首屏包（只多一个按钮上的图标）
 const CommandPalette = dynamic(
@@ -61,13 +64,15 @@ function isActiveHref(pathname: string, href: string): boolean {
 
 type SiteNavProps = {
   brandMark?: string;
+  /** 后台配置的品牌区：logo 图片 + 可自定义两行名称；无值或空 logoUrl 时回落字标方块 */
+  brand?: BrandData;
   /** 后台配置的导航项（已过滤 visible） */
   items?: NavItem[];
   /** 顶部公告文案，空则不渲染 */
   announcement?: string;
 };
 
-export function SiteNav({ brandMark = "LAITY", items, announcement = "" }: SiteNavProps) {
+export function SiteNav({ brandMark = "LAITY", brand, items, announcement = "" }: SiteNavProps) {
   const pathname = usePathname();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // a11y：面板关闭后把焦点交还触发按钮，键盘用户不丢焦点
@@ -100,7 +105,13 @@ export function SiteNav({ brandMark = "LAITY", items, announcement = "" }: SiteN
 
   const navItems = items ?? [];
   const homeActive = pathname === "/";
-  const brandInitial = (brandMark.trim()[0] ?? "L").toUpperCase();
+  // 品牌区优先取后台 appearance.brand；空值回落默认字标，保证旧配置/直接调用不返工
+  const brandName = (brand?.name ?? "").trim() || brandMark;
+  const brandSubtitle = (brand?.subtitle ?? "").trim() || "项目档案库";
+  const brandLogoUrl = (brand?.logoUrl ?? "").trim();
+  const brandInitial = brandName.trim()[0]?.toUpperCase() ?? "L";
+  // 中文名称走 Inter、去掉大写字母专用宽字距；英文标识保留等宽字标观感
+  const brandIsCjk = /[\u3400-\u9fff]/.test(brandName);
 
   return (
     <header className="sticky top-0 z-30 border-b border-hairline bg-paper/95 backdrop-blur">
@@ -118,18 +129,32 @@ export function SiteNav({ brandMark = "LAITY", items, announcement = "" }: SiteN
               homeActive ? "border-brown" : "border-transparent"
             }`}
           >
-            <span
-              aria-hidden
-              className="grid h-9 w-9 place-items-center border border-ink font-mono text-xs text-ink"
-            >
-              {brandInitial}
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="font-mono text-xs tracking-[0.24em] text-ink">
-                {brandMark}
+            {brandLogoUrl ? (
+              // 品牌 logo 来自后台校验过的站内路径或 https 直链；原生 img 与站内其它 OSS 图片一致
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={brandLogoUrl}
+                alt={brandName}
+                className="h-9 w-9 shrink-0 border border-hairline object-contain"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="grid h-9 w-9 place-items-center border border-ink font-mono text-xs text-ink"
+              >
+                {brandInitial}
               </span>
-              <span className="mt-1 font-sans text-[11px] text-ink-soft">
-                项目档案库
+            )}
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span
+                className={`truncate text-[13px] text-ink ${
+                  brandIsCjk ? "font-sans" : "font-mono tracking-[0.14em]"
+                }`}
+              >
+                {brandName}
+              </span>
+              <span className="mt-0.5 truncate font-sans text-xs text-ink-soft">
+                {brandSubtitle}
               </span>
             </span>
           </Link>
