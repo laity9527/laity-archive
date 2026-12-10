@@ -10,6 +10,7 @@
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，与其余后台页统一四段结构；增删改排序未动。
  * - 2026-12-08: 批次3——内联字段改用公共 AdminField（必填标记/aria-invalid）；校验与动作未动。
  * - 2026-12-08: V29 写操作权限显示——新建/编辑表单、启用与删除按 content:write 隐藏，列表可读。
+ * - 2026-12-10: P1-2 行操作按钮化——「保存状态/删除」改 .admin-op 轻量按钮（删除加 --danger）；表单、权限判据与动作未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -144,7 +145,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
                     />
                     启用
                   </label>
-                  <button type="submit" className="border-b border-ink text-ink">保存状态</button>
+                  <button type="submit" className="admin-op">保存状态</button>
                 </form>
                 <form action={deleteFaqAction} className="flex items-center gap-2" hidden={!canWrite}>
                   <input type="hidden" name="id" value={item.id} />
@@ -156,7 +157,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
                     />
                     确认
                   </label>
-                  <button type="submit" className="ui-danger">删除</button>
+                  <button type="submit" className="admin-op admin-op--danger">删除</button>
                 </form>
               </div>
             </li>

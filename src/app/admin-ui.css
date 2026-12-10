@@ -22,7 +22,18 @@
  * - 2026-12-10: P1-1 后台小字号提档——铃铛徽标、搜索 kbd、用户菜单箭头、命令面板分组与页脚、
  *               筛选 chip、密度切换、草稿徽标九处 10/11px 统一到 12px 下限；色值与版式不动，
  *               折叠态徽标行高随之 14 → 16px 防字形溢出。
+ * - 2026-12-10: P1-2 行操作按钮化——新增 .admin-op / .admin-op--danger 两个类（1px 边框、点击区 ≥28px、
+ *               hover 提底色、危险动作虚线 + 辅助灰），供八个后台列表页的行内操作复用。
  */
+
+/* ── P1-2 列表行操作：轻量按钮（2026-12-10）──
+   行内操作由 12px 无内边距纯文本链接改为 1px 边框轻量按钮：点击区 ≥28px、hover 提底色；
+   危险动作用虚线边框 + 辅助灰区分（--brown 按铁律不进按钮边框）。沿用既有令牌，不加圆角与阴影。 */
+.admin-op{display:inline-flex;align-items:center;min-height:28px;border:1px solid var(--line);padding:0 .5rem;font-family:var(--font-sans);font-size:12px;line-height:1.5;color:var(--foreground);background:var(--surface);cursor:pointer;text-decoration:none}
+.admin-op:hover{border-color:var(--line-strong);background:var(--surface-raised)}
+.admin-op:disabled{color:var(--color-ink-soft);cursor:not-allowed}
+.admin-op--danger{border-style:dashed;color:var(--color-ink-soft)}
+.admin-op--danger:hover{border-color:var(--foreground);color:var(--foreground)}
 
 /* ── 顶栏 ───────────────────────────────────────────── */
 .admin-topbar {

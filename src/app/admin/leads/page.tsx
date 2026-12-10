@@ -10,6 +10,7 @@
   * - 2026-12-04: 页面头接入统一组件并补说明；筛选/分页/行内动作与取数逻辑未动。
  * - 2026-12-08: V21 空态容器统一为 admin-empty + role=status；筛选与取数未动。
  * - 2026-12-08: V29 写操作权限显示——关闭/删除按 content:write 隐藏，详情入口保留。
+ * - 2026-12-10: P1-2 行操作按钮化——「详情/关闭/删除」改 .admin-op 轻量按钮（删除加 --danger）；权限判据、动作与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -152,14 +153,14 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 font-sans text-xs">
-                  <Link href={`/admin/leads/${lead.id}`} className="border-b border-ink text-ink">
+                  <Link href={`/admin/leads/${lead.id}`} className="admin-op">
                     详情
                   </Link>
                   {lead.status !== "REPLIED" && lead.status !== "ARCHIVED" && (
                     <form action={closeLeadAction} className="flex items-center gap-2" hidden={!canWrite}>
                       <input type="hidden" name="id" value={lead.id} />
                       <input type="hidden" name="backTo" value="/admin/leads" />
-                      <button type="submit" className="border-b border-ink text-ink">关闭</button>
+                      <button type="submit" className="admin-op">关闭</button>
                     </form>
                   )}
                   <form action={deleteLeadAction} className="flex items-center gap-2" hidden={!canWrite}>
@@ -173,7 +174,7 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
                       />
                       确认
                     </label>
-                    <button type="submit" className="ui-danger">删除</button>
+                    <button type="submit" className="admin-op admin-op--danger">删除</button>
                   </form>
                 </div>
               </div>

@@ -17,6 +17,7 @@
   * - 2026-12-04: 页面头接入统一组件并补说明；上传/筛选/绑定/删除逻辑未动。
  * - 2026-12-08: 批次5 步骤②——写操作按 media:write 隐藏（独立于 content:write）；只读列表/预览/筛选保留。
  *               顺手修复实测发现的既有 390px 溢出：筛选 select 长选项撑破栅格，label 加 min-w-0、select 加 w-full。
+ * - 2026-12-10: P1-2 行操作按钮化——「打开文件/解绑/绑定/保存标记/删除」改 .admin-op 轻量按钮（删除加 --danger）；media:write 判据与动作未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -184,7 +185,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
                         href={item.ossUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="border-b border-ink font-sans text-xs text-ink"
+                        className="admin-op"
                       >
                         打开文件
                         <span className="sr-only">（新窗口打开）</span>
@@ -197,7 +198,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
                     <form action={unbindMediaAction} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={item.id} />
                       <input type="hidden" name="backTo" value="/admin/media" />
-                      <button type="submit" className="border-b border-ink text-ink">解绑</button>
+                      <button type="submit" className="admin-op">解绑</button>
                     </form>
                   ) : (
                     <form action={bindMediaAction} className="flex items-center gap-2">
@@ -218,7 +219,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
                           </option>
                         ))}
                       </select>
-                      <button type="submit" className="border-b border-ink text-ink">绑定</button>
+                      <button type="submit" className="admin-op">绑定</button>
                     </form>
                   )}
                   <form action={setMediaEvidenceAction} className="flex items-center gap-2">
@@ -233,7 +234,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
                       />
                       证据
                     </label>
-                    <button type="submit" className="border-b border-ink text-ink">保存标记</button>
+                    <button type="submit" className="admin-op">保存标记</button>
                   </form>
                   <form action={deleteMediaAction} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={item.id} />
@@ -246,7 +247,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
                       />
                       确认
                     </label>
-                    <button type="submit" className="ui-danger">删除</button>
+                    <button type="submit" className="admin-op admin-op--danger">删除</button>
                   </form>
                 </div>
               </div>

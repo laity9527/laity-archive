@@ -30,6 +30,7 @@
   * - 2026-12-08: 批次3——本地 Field/Select 抽为公共 AdminField/AdminSelect；必填标记与校验语义未动。
  * - 2026-12-08: 批次5 步骤①——新建/编辑/删除与整块表单按 content:write 隐藏；表单隐藏时栅格改单列，避免留空栏。
  * - 2026-12-09: T07——挂载 FieldErrorFocus：提交失败带 ?field= 时滚动聚焦出错字段；表单与动作未动。
+ * - 2026-12-10: P1-2 行操作按钮化——行内「编辑/删除」改 .admin-op 轻量按钮（删除加 --danger），操作组改 items-center；权限判据与动作未动。
 */
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -171,10 +172,10 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                   <span className="font-sans text-[11px] text-ink-soft">
                     {logsCountLabel(project._count.logs)}
                   </span>
-                  <span className="ml-auto flex items-baseline gap-4 font-sans text-[11px]" hidden={!canWrite}>
+                  <span className="ml-auto flex items-center gap-4 font-sans text-[11px]" hidden={!canWrite}>
                     <Link
                       href={`/admin/projects?edit=${project.id}`}
-                      className="border-b border-ink text-ink"
+                      className="admin-op"
                     >
                       编辑
                     </Link>
@@ -184,7 +185,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                         label="删除"
                         pendingLabel="删除中…"
                         confirmMessage="确认要彻底删除吗？此操作不可恢复。"
-                        className="ui-danger disabled:text-ink-soft"
+                        className="admin-op admin-op--danger disabled:text-ink-soft"
                       />
                     </form>
                   </span>

@@ -15,6 +15,7 @@
  * - 2026-12-08: 批次5 步骤①——新建/保存表单与删除表单按 content:write 隐藏；列表与只读字段保留。
  * - 2026-12-09: T07——横幅补 id="form-error"、字段错误标 aria-invalid、挂载 FieldErrorFocus
  *               （提交失败带 ?field= 时滚动聚焦出错字段）；校验与动作未动。
+ * - 2026-12-10: P1-2 行操作按钮化——行内「删除」改 .admin-op 轻量按钮并加 --danger，删除表单改 items-center；确认复选框与动作未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -125,7 +126,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
                 <p className="mt-1 font-mono text-[11px] text-ink-soft">{item.slug} · {item.count} 条实践</p>
                 {item.summary && <p className="mt-1 font-sans text-xs text-ink-soft">{item.summary}</p>}
               </div>
-              <form action={deleteSeriesAction} className="flex items-baseline gap-3 font-sans text-xs" hidden={!canWrite}>
+              <form action={deleteSeriesAction} className="flex items-center gap-3 font-sans text-xs" hidden={!canWrite}>
                 <input type="hidden" name="id" value={item.id} />
                 <label className="flex items-center gap-1 text-ink-soft">
                   <input
@@ -135,7 +136,7 @@ export default async function AdminSeriesPage({ searchParams }: Props) {
                   />
                   确认
                 </label>
-                <button type="submit" className="ui-danger">删除</button>
+                <button type="submit" className="admin-op admin-op--danger">删除</button>
               </form>
             </li>
           ))}

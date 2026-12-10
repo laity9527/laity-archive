@@ -23,6 +23,7 @@
  * - 2026-12-08: V32 VIEWER 真机走查补漏——空态「新建第一条实践」漏加 hidden={!canWrite}（页头入口 V29 已挡、空态未挡），补齐。
  * - 2026-12-10: V41 / D01 选中 N 项提示——批量条接入 BulkSelectionCount 实时计数；
  *               保留批量条在表格之后（V17「紧邻作用对象」裁定仍有效，上移会让计数落在视线外），不改批量语义。
+ * - 2026-12-10: P1-2 行操作按钮化——下架/发布/编辑/预览/看前台改 .admin-op 轻量按钮，下架加 .admin-op--danger；确认文案、权限判据与动作未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -412,7 +413,7 @@ export default async function AdminLogsPage({
                   </td>
 
                   <td className="op-col">
-                    <span className="flex flex-wrap items-baseline justify-end gap-3 font-sans text-xs">
+                    <span className="flex flex-wrap items-center justify-end gap-3 font-sans text-xs">
                       <form
                         hidden={!canWrite}
                         action={
@@ -426,13 +427,13 @@ export default async function AdminLogsPage({
                           <SubmitButton
                             label="下架"
                             pendingLabel="下架中…"
-                            className="ui-danger"
+                            className="admin-op admin-op--danger"
                             confirmMessage={`确定下架「${log.title}」吗？下架后前台将不可见，数据仍保留，可重新发布。`}
                           />
                         ) : (
                           <button
                             type="submit"
-                            className="border-b border-ink text-ink"
+                            className="admin-op"
                           >
                             发布
                           </button>
@@ -440,21 +441,21 @@ export default async function AdminLogsPage({
                       </form>
                       <Link
                         href={`/admin/logs/${log.id}/edit`}
-                        className="border-b border-ink text-ink"
+                        className="admin-op"
                         hidden={!canWrite}
                       >
                         编辑
                       </Link>
                       <Link
                         href={`/admin/logs/${log.id}/preview`}
-                        className="border-b border-ink text-ink"
+                        className="admin-op"
                       >
                         预览
                       </Link>
                       {log.isPublished && log.user && (
                         <Link
                           href={`/u/${log.user.handle}/logs/${log.slug}`}
-                          className="border-b border-ink text-ink"
+                          className="admin-op"
                         >
                           看前台
                         </Link>

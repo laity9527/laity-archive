@@ -11,6 +11,8 @@
  * - 2026-12-08: 批次5 步骤①——追加 projects/series/topics/services/概览/history/preview 七处判据与隐藏断言。
  * - 2026-12-08: 批次5 步骤②——追加三判据不混用、只读入口保留、动作层守卫断言。
  * - 2026-12-09: V34 三角色走查——补概览页两处指向 /admin/settings#appearance 的入口按 settings:write 隐藏的断言。
+ * - 2026-12-10: P1-2 行操作按钮化——线索列表「详情」与项目列表操作组改用 .admin-op 类，
+ *               两处源码断言随类名同步；权限判据、hidden 位置与动作层守卫一字未动。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -54,7 +56,7 @@ test("实践列表：写入口隐藏，只读入口保留", () => {
 test("线索列表与详情：关闭/删除/回复隐藏，详情入口保留", () => {
   assert.match(leads, /action=\{closeLeadAction\} className="flex items-center gap-2" hidden=\{!canWrite\}/);
   assert.match(leads, /action=\{deleteLeadAction\} className="flex items-center gap-2" hidden=\{!canWrite\}/);
-  assert.match(leads, /href=\{`\/admin\/leads\/\$\{lead\.id\}`\} className="border-b border-ink text-ink">\s*详情/);
+  assert.match(leads, /href=\{`\/admin\/leads\/\$\{lead\.id\}`\} className="admin-op">\s*详情/);
   // 详情页叠加状态判据，且软删除包裹在 canWrite 条件中
   assert.match(leadDetail, /\{canWrite && canReply && \(/);
   assert.match(leadDetail, /\{canWrite && canClose && \(/);
@@ -97,7 +99,7 @@ test("批次5步骤①：七页均持有 content:write 判据", () => {
 
 test("projects：写入口隐藏、表单隐藏、栅格切单列、列表字段保留", () => {
   assert.match(projects, /href="#project-form" className="ui-btn ui-btn--primary" hidden=\{!canWrite\}/);
-  assert.match(projects, /ml-auto flex items-baseline gap-4 font-sans text-\[11px\]" hidden=\{!canWrite\}/);
+  assert.match(projects, /ml-auto flex items-center gap-4 font-sans text-\[11px\]" hidden=\{!canWrite\}/);
   assert.match(projects, /canWrite \? "lg:grid-cols-\[minmax\(0,1fr\)_360px\]" : "lg:grid-cols-1"/);
   assert.match(projects, /lg:self-start"[\s\S]{0,40}hidden=\{!canWrite\}/);
   // 只读：项目名、slug、状态灯仍在（未被条件包裹）
