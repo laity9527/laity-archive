@@ -25,6 +25,7 @@
  * - 2026-12-08: V24 权限收口——命令面板接收会话权限以过滤无权入口；布局鉴权与 Toast 未动。
  * - 2026-12-08: 批次2 步骤①——复用 getAdminOverview 的 draftCount 下传侧栏徽标；顶栏接收权限
  *               以过滤「新建」下拉；内容区 max 1200→1440。鉴权、Toast 与滚动模型未动。
+ * - 2026-12-10: V42 / D02——同一 draftCount 一并传顶栏铃铛（同一请求结果，零新增查询）；鉴权与 Toast 未动。
  */
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -69,7 +70,7 @@ export default async function AdminLayout({
     <div className="min-h-screen bg-surface md:flex">
       <AdminNav userName={userName} permissions={session.permissions} draftCount={draftCount} />
       <div className="min-w-0 flex-1">
-        <AdminTopbar userName={userName} permissions={session.permissions} />
+        <AdminTopbar userName={userName} permissions={session.permissions} draftCount={draftCount} />
         <main
           id="main"
           tabIndex={-1}

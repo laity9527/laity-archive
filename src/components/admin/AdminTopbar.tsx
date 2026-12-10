@@ -13,6 +13,8 @@
  *               Esc 关闭并归还触发按钮，Tab 直接关闭；退出按钮以 menuitem 角色接入同一焦点环。
  * - 2026-12-08: 批次2 步骤①——顶栏加「新建」下拉（新建实践/导入 Markdown，按 content:write
  *               过滤，独立 ARIA 菜单状态）与开发/生产纯文字弱标识。面包屑、搜索、主题与用户菜单未动。
+ * - 2026-12-10: V42 / D02 待办铃铛——草稿数复用 layout 下传的 draftCount（零新增查询），
+ *               铃铛为直达草稿列表的 Link（非菜单，无需焦点环）；数字 aria-hidden，读屏走 aria-label 全数。
  */
 "use client";
 
@@ -20,7 +22,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { IconSearch } from "@/components/ui/icons";
+import { IconBell, IconSearch } from "@/components/ui/icons";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { SignOutButton } from "@/components/admin/SignOutButton";
 import { buildBreadcrumb } from "@/lib/admin-pages";
@@ -38,9 +40,11 @@ const NEW_ITEMS = [
 export function AdminTopbar({
   userName,
   permissions,
+  draftCount = 0,
 }: {
   userName: string;
   permissions: readonly string[];
+  draftCount?: number;
 }) {
   const pathname = usePathname();
   const crumbs = buildBreadcrumb(pathname);
@@ -232,6 +236,21 @@ export function AdminTopbar({
             )}
           </div>
         ) : null}
+
+        <Link
+          href="/admin/logs?status=draft"
+          className="admin-bell-trigger"
+          aria-label={draftCount > 0 ? `待办：${draftCount} 条草稿，点击查看` : "待办：暂无草稿"}
+          data-testid="admin-bell"
+        >
+          <IconBell size={15} />
+          <span className="hidden sm:inline">待办</span>
+          {draftCount > 0 && (
+            <span aria-hidden className="admin-bell-badge">
+              {draftCount >= 100 ? "99+" : draftCount}
+            </span>
+          )}
+        </Link>
 
         <button
           type="button"

@@ -8,6 +8,7 @@
  *               无 title 时 aria-hidden（纯装饰），有 title 时 role="img" 并由 <title> 播报。
  *               图标只做辅助识别，任何入口都必须另有文字或 aria-label
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/ui/（纯结构调整，组件逻辑/样式/导出未变）
+ * - 2026-12-10: V42 新增 IconBell（待办草稿铃铛），沿用同一 1.5px 线宽范式，无新增依赖
  */
 import type { ReactNode } from "react";
 
@@ -49,6 +50,15 @@ export function IconSearch(props: IconProps) {
     <Icon {...props}>
       <circle cx="11" cy="11" r="7" />
       <path d="M16.5 16.5 21 21" />
+    </Icon>
+  );
+}
+
+export function IconBell(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10 21h4" />
     </Icon>
   );
 }

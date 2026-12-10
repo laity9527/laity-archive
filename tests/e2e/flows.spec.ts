@@ -9,6 +9,7 @@
  * - 2026-12-09: U05 E2E 纳入 CI：登录步骤改走 fixtures 的 loginAsDevAdmin，兼容双登录表单同页；
  *               审计动作标签按 V9 术语由「发布日志」改「发布实践」
  * - 2026-12-10: V41 / D01 批量条选中计数用例——勾选/取消后实时显示已选 N 项
+ * - 2026-12-10: V42 / D02 待办铃铛用例——草稿数播报与直达草稿列表
  */
 import { test, expect } from "@playwright/test";
 import {
@@ -49,6 +50,18 @@ test("批量条：勾选与取消后实时显示已选 N 项", async ({ page }) 
   await expect(count).toHaveText("已选 2 项");
   await boxFor(first.title).uncheck();
   await expect(count).toHaveText("已选 1 项");
+});
+
+test("待办铃铛：草稿数可访问且直达草稿列表", async ({ page }) => {
+  await seedLog({ title: "E2E 待办铃铛草稿", before: "铃铛计数正文" });
+  await loginAsDevAdmin(page);
+  const bell = page.getByTestId("admin-bell");
+  await expect(bell).toHaveAttribute(
+    "aria-label",
+    /待办：[1-9]\d* 条草稿，点击查看/,
+  );
+  await bell.click();
+  await expect(page).toHaveURL(/\/admin\/logs\?status=draft/);
 });
 
 test("已发布详情页只显示一个证据面板，含发布时间与摘要前缀", async ({ page }) => {
