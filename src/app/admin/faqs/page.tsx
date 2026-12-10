@@ -11,6 +11,7 @@
  * - 2026-12-08: 批次3——内联字段改用公共 AdminField（必填标记/aria-invalid）；校验与动作未动。
  * - 2026-12-08: V29 写操作权限显示——新建/编辑表单、启用与删除按 content:write 隐藏，列表可读。
  * - 2026-12-10: P1-2 行操作按钮化——「保存状态/删除」改 .admin-op 轻量按钮（删除加 --danger）；表单、权限判据与动作未动。
+ * - 2026-12-10: P1-3 未保存反馈——行内启用开关与保存按钮换用客户端组件 FaqEnabledToggle（勾选即标记未保存并突出保存按钮）；表单、动作与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -18,6 +19,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AdminField } from "@/components/admin/AdminFormFields";
+import { FaqEnabledToggle } from "@/components/admin/FaqEnabledToggle";
 import { getFaq, listFaqs } from "@/lib/faq-admin";
 import { deleteFaqAction, saveFaqAction, setFaqEnabledAction } from "@/lib/faq-actions";
 
@@ -136,16 +138,7 @@ export default async function AdminFaqsPage({ searchParams }: Props) {
               <div className="flex flex-wrap items-center gap-3 font-sans text-xs">
                 <form action={setFaqEnabledAction} className="flex items-center gap-2" hidden={!canWrite}>
                   <input type="hidden" name="id" value={item.id} />
-                  <label className="flex items-center gap-1 text-ink-soft">
-                    <input
-                      type="checkbox"
-                      name="enabled"
-                      defaultChecked={item.enabled}
-                      aria-label={`启用「${item.question}」`}
-                    />
-                    启用
-                  </label>
-                  <button type="submit" className="admin-op">保存状态</button>
+                  <FaqEnabledToggle question={item.question} enabled={item.enabled} />
                 </form>
                 <form action={deleteFaqAction} className="flex items-center gap-2" hidden={!canWrite}>
                   <input type="hidden" name="id" value={item.id} />
