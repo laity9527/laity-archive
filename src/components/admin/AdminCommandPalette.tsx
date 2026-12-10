@@ -9,6 +9,7 @@
  *               检索改为纯本地索引，空态给分组快捷入口。
  * - 2026-12-08: V24 权限收口——接收会话权限，搜索结果与快捷入口都按 allowedItems 过滤；
  *               ⌘K / 焦点约定与纯本地索引未动。
+ * - 2026-12-10: V44 收口——面板首行「QUICK ACCESS · 快捷前往」改为「快捷前往」，键帽 ESC 保留
  */
 "use client";
 
@@ -183,7 +184,7 @@ export function AdminCommandPalette({
 
             {!hasQuery && (
               <>
-                <p className="ui-kicker">QUICK ACCESS · 快捷前往</p>
+                <p className="ui-kicker">快捷前往</p>
                 <nav aria-label="快捷前往" className="acp-quick-grid">
                   {allowedItems(
                     ADMIN_QUICK_ACTIONS.filter((item) => item.href !== "/admin"),

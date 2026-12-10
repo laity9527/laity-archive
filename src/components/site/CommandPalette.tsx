@@ -20,6 +20,7 @@
  * - 2026-12-01: 授权重构前后台视觉/菜单/排版/操作——面板接入统一对话框/输入/结果行样式，
  *               快捷入口改带编号的操作卡；查询、键盘、焦点与错误文案一字未动。
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+  * - 2026-12-10: V44 收口——面板首行「QUICK ACCESS · 快捷前往」改为「快捷前往」，键帽 ESC 保留
 */
 "use client";
 
@@ -265,7 +266,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
 
             {!q.trim() && (
               <>
-                <p className="ui-kicker">QUICK ACCESS · 快捷前往</p>
+                <p className="ui-kicker">快捷前往</p>
                 <nav aria-label="快捷前往" className="mt-3 grid gap-2 sm:grid-cols-2">
                   {QUICK_LINKS.map((item) => (
                     <button
