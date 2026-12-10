@@ -23,7 +23,12 @@
  *               （gitSha 链接 / 待锚定），新增版本切换器（?v=N）与存证免责口径（常量单源）
  * - 2026-11-19: V5 Phase 5 子任务2：组件目录归组，迁至 src/components/trace/（纯结构调整，组件逻辑/样式/导出未变）
  * - 2026-11-20: a11y 二期 L1：EvidencePanel 两处外链 target=_blank 补 sr-only「新窗口打开」提示
+ * - 2026-12-10: V46 方案 D——内容摘要默认两行截断（rail 变体），加展开/收起切换（aria-expanded）；
+ *               复制按钮与 mobile 变体（16 位前缀）位置与口径未动；摘要算法与文案一字未改
  */
+"use client";
+
+import { useState } from "react";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { ShareButton } from "@/components/trace/ShareButton";
 import { EVIDENCE_DISCLAIMER, HASH_RECOMPUTE_NOTE } from "@/lib/evidence-constants";
@@ -80,6 +85,7 @@ export function EvidencePanel({
   verdict,
   versions,
 }: EvidencePanelProps) {
+  const [hashExpanded, setHashExpanded] = useState(false);
   const sha = sourceCommitSha?.trim() || null;
   const href = sha ? commitHref(repoUrl, sha) : null;
   const visibility = variant === "rail" ? "hidden lg:block print:block" : "lg:hidden print:hidden";
@@ -145,12 +151,39 @@ export function EvidencePanel({
         </div>
         <div>
           <dt className="font-sans text-xs text-ink-soft">内容摘要</dt>
-          <dd className="mt-1 break-all font-mono text-xs leading-relaxed text-ink">
-            {variant === "rail" ? groupHash(contentHash) : `${contentHash.slice(0, 16)}…`}
-          </dd>
-          <dd className="mt-2 no-print">
-            <CopyButton text={contentHash} label="复制完整摘要" />
-          </dd>
+          {variant === "rail" ? (
+            <>
+              <dd
+                id="evidence-hash"
+                className={`mt-1 break-all font-mono text-xs leading-relaxed text-ink ${
+                  hashExpanded ? "" : "line-clamp-2"
+                }`}
+              >
+                {groupHash(contentHash)}
+              </dd>
+              <dd className="mt-2 no-print">
+                <button
+                  type="button"
+                  onClick={() => setHashExpanded((v) => !v)}
+                  aria-expanded={hashExpanded}
+                  aria-controls="evidence-hash"
+                  className="border-b border-transparent font-sans text-xs text-ink-soft hover:border-ink hover:text-ink"
+                >
+                  {hashExpanded ? "收起" : "展开完整摘要"}
+                </button>
+                <CopyButton text={contentHash} label="复制完整摘要" />
+              </dd>
+            </>
+          ) : (
+            <>
+              <dd id="evidence-hash" className="mt-1 break-all font-mono text-xs leading-relaxed text-ink">
+                {`${contentHash.slice(0, 16)}…`}
+              </dd>
+              <dd className="mt-2 no-print">
+                <CopyButton text={contentHash} label="复制完整摘要" />
+              </dd>
+            </>
+          )}
         </div>
         <div>
           <dt className="font-sans text-xs text-ink-soft">提交来源</dt>
