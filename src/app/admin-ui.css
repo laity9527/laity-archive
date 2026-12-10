@@ -25,6 +25,7 @@
  * - 2026-12-10: P1-2 行操作按钮化——新增 .admin-op / .admin-op--danger 两个类（1px 边框、点击区 ≥28px、
  *               hover 提底色、危险动作虚线 + 辅助灰），供八个后台列表页的行内操作复用。
  * - 2026-12-10: P1-3 未保存反馈——新增 .admin-op--dirty（保存按钮有未保存更改时加重）与 .admin-op-note（提示文字）。
+ * - 2026-12-10: P1-4 KPI 孤行——新增 .ui-stat-grid--five（≥768px 改三列），仅概览页五张卡使用。
  */
 
 /* ── P1-2 列表行操作：轻量按钮（2026-12-10）──
@@ -37,6 +38,8 @@
 .admin-op--danger:hover{border-color:var(--foreground);color:var(--foreground)}
 .admin-op--dirty{border-color:var(--foreground);font-weight:600}
 .admin-op-note{font-family:var(--font-sans);font-size:12px;color:var(--foreground)}
+/* P1-4：概览页五张 KPI 走 3+2 网格，避免第五张卡独占一行；统计页四张卡仍用 .ui-stat-grid 四列 */
+@media (min-width:768px){.ui-stat-grid--five{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* ── 顶栏 ───────────────────────────────────────────── */
 .admin-topbar {

@@ -36,6 +36,7 @@
  *               其余五个模块的入口指向只读列表页，不受影响。
  * - 2026-12-09: V35 KPI 加新线索数——第 5 张卡，取数走 getAdminOverview 并入的 lead count
  *               （status=NEW 含软删，与 ?status=NEW 下钻一致）；线索页四角色可达，下钻不成死路。
+ * - 2026-12-10: P1-4 KPI 改 3+2 网格——第 5 张卡原在四列网格下独占一行，桌面改三列让两行都不落单；取数、下钻与计数口径未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -175,7 +176,7 @@ export default async function AdminHomePage({
         </p>
       )}
 
-      <div className="ui-stat-grid mt-8">
+      <div className="ui-stat-grid ui-stat-grid--five mt-8">
         {stats.map((item) => (
           <div key={item.label} className="ui-stat">
             <p className="ui-stat-label"><Link href={item.href} className="ui-stat-link" aria-label={`查看${item.label}明细`}>{item.label} <span aria-hidden>↗</span></Link></p>
