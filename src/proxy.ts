@@ -39,6 +39,7 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               同时命中 STUDIO_GITHUB_ALLOWLIST 才放行；匿名跳转保持原样
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-10: V43 字号补漏——404 内联页链接文字 11px → 12px（12px 下限铁律）；四组色值字面量与判定逻辑未动。
 */
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -121,7 +122,7 @@ main{max-width:720px;margin:0 auto;padding:112px 24px}
 .label{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:0.2em;color:#514c44}
 h1{margin:24px 0 0;font-size:30px;font-weight:500;letter-spacing:-0.01em}
 p{margin:16px 0 0;font-size:16px;line-height:1.85;color:#514c44}
-a{display:inline-block;margin-top:48px;padding-bottom:2px;border-bottom:1px solid #d9d2c5;color:#1a1a18;text-decoration:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:0.2em}
+a{display:inline-block;margin-top:48px;padding-bottom:2px;border-bottom:1px solid #d9d2c5;color:#1a1a18;text-decoration:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:0.2em}
 a:hover{border-bottom-color:#1a1a18}
 </style>
 </head>
