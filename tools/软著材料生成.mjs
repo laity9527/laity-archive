@@ -527,9 +527,9 @@ const BANDS = [
       // （它的调用方——各表单页——也都在这一段），本轮它整份落在省略段属于该口径的正常结果，
       // 不是漏登记：assertComplete() 已经核过它在清单里
       "src/components/admin/SubmitButton.tsx",
-      // FaqEnabledToggle 是 FAQ 行的启用开关客户端控件（未保存标记 + 离开确认），
-      // 与 SubmitButton 同属后台交互层；调用方 faqs/page.tsx 在本段，登记 ③
-      "src/components/admin/FaqEnabledToggle.tsx",
+      // EnabledToggle 是列表行的启用开关客户端控件（未保存标记 + 离开确认），
+      // 与 SubmitButton 同属后台交互层；调用方 faqs/services 两页在本段，登记 ③
+      "src/components/admin/EnabledToggle.tsx",
       // 印章组件在这里：它只是把 contentHash 与发布时间排版出来，存证的真逻辑在
       // publish.ts / content-hash.ts（前窗口）与详情页（后窗口，含 <Seal /> 的调用处）
       "src/components/trace/Seal.tsx",

@@ -13,6 +13,7 @@
  * - 2026-12-09: T07——横幅补 id="form-error"、正文字段补 id、字段错误标 aria-invalid、挂载 FieldErrorFocus
  *               （提交失败带 ?field= 时滚动聚焦出错字段）；校验与动作未动。
  * - 2026-12-10: P1-2 行操作按钮化——「保存状态/删除」改 .admin-op 轻量按钮（删除加 --danger）；表单、权限判据与动作未动。
+ * - 2026-12-10: V43 收尾——行内启用开关换用通用客户端组件 EnabledToggle（勾选即标记未保存并突出保存按钮）；表单 action、权限判据与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,6 +21,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AdminField } from "@/components/admin/AdminFormFields";
+import { EnabledToggle } from "@/components/admin/EnabledToggle";
 import { FieldErrorFocus } from "@/components/admin/FieldErrorFocus";
 import { getService, listServices } from "@/lib/service-admin";
 import {
@@ -152,16 +154,7 @@ export default async function AdminServicesPage({ searchParams }: Props) {
               <div className="flex flex-wrap items-center gap-3 font-sans text-xs" hidden={!canWrite}>
                 <form action={setServiceEnabledAction} className="flex items-center gap-2">
                   <input type="hidden" name="id" value={item.id} />
-                  <label className="flex items-center gap-1 text-ink-soft">
-                    <input
-                      type="checkbox"
-                      name="enabled"
-                      defaultChecked={item.enabled}
-                      aria-label={`启用「${item.title}」`}
-                    />
-                    启用
-                  </label>
-                  <button type="submit" className="admin-op">保存状态</button>
+                  <EnabledToggle label={item.title} enabled={item.enabled} />
                 </form>
                 <form action={deleteServiceAction} className="flex items-center gap-2">
                   <input type="hidden" name="id" value={item.id} />
