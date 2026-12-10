@@ -24,6 +24,7 @@
  * - 2026-12-10: V41 / D01 选中 N 项提示——批量条接入 BulkSelectionCount 实时计数；
  *               保留批量条在表格之后（V17「紧邻作用对象」裁定仍有效，上移会让计数落在视线外），不改批量语义。
  * - 2026-12-10: P1-2 行操作按钮化——下架/发布/编辑/预览/看前台改 .admin-op 轻量按钮，下架加 .admin-op--danger；确认文案、权限判据与动作未动。
+ * - 2026-12-10: P1-5 窄屏横滑提示——表格上方加一行仅 ≤767px 可见的提示；表结构、筛选与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -347,7 +348,9 @@ export default async function AdminLogsPage({
           )}
         </div>
       ) : (
-        <div className={`admin-table-wrap ${density === "compact" ? "admin-density-compact" : ""}`}>
+        <>
+          <p className="admin-table-hint">表格可左右滑动查看完整内容</p>
+          <div className={`admin-table-wrap ${density === "compact" ? "admin-density-compact" : ""}`}>
           <table className="admin-table">
             <thead>
               <tr>
@@ -466,7 +469,8 @@ export default async function AdminLogsPage({
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {/* 批量操作只做“下架”：发布需逐条确认摘要与敏感扫描，删除是破坏性动作。

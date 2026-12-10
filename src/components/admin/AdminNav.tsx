@@ -34,6 +34,7 @@
  * - 2026-12-08: 批次2 步骤①——桌面侧栏 224↔64px 折叠（偏好 key 不变、旧 JSON 兼容）；
  *               折叠态用 shortLabel 两字缩写、title/读屏仍为 label；「实践」项加草稿数徽标。
  *               V18 抽屉、分组折叠、隐藏偏好、鉴权与 aria-current 语义均未动。
+ * - 2026-12-10: P1-5 快捷键文案——搜索入口 kbd 由「⌘K」改「Ctrl/⌘K」（Windows 实测生效的是 Ctrl+K）；结构与鉴权未动。
  */
 "use client";
 
@@ -288,7 +289,7 @@ export function AdminNav({
               >
                 <span aria-hidden className="admin-nav-full whitespace-nowrap">搜索功能</span>
                 <span aria-hidden className="admin-nav-short whitespace-nowrap">搜索</span>
-                <kbd aria-hidden className="ml-auto font-mono text-[10px] opacity-60">⌘K</kbd>
+                <kbd aria-hidden className="ml-auto font-mono text-[10px] opacity-60">Ctrl/⌘K</kbd>
               </button>
               {canWrite && SHORTCUTS.filter((item) => !prefs.hidden.includes(item.href)).map((item) => (
                 <Link

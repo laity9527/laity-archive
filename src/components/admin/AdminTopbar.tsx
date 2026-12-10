@@ -15,6 +15,7 @@
  *               过滤，独立 ARIA 菜单状态）与开发/生产纯文字弱标识。面包屑、搜索、主题与用户菜单未动。
  * - 2026-12-10: V42 / D02 待办铃铛——草稿数复用 layout 下传的 draftCount（零新增查询），
  *               铃铛为直达草稿列表的 Link（非菜单，无需焦点环）；数字 aria-hidden，读屏走 aria-label 全数。
+ * - 2026-12-10: P1-5 快捷键文案——搜索触发 kbd 由「⌘K」改「Ctrl/⌘K」（Windows 实测生效的是 Ctrl+K）；其余未动。
  */
 "use client";
 
@@ -259,7 +260,7 @@ export function AdminTopbar({
         >
           <IconSearch size={14} />
           <span className="hidden sm:inline">搜索功能</span>
-          <kbd aria-hidden>⌘K</kbd>
+          <kbd aria-hidden>Ctrl/⌘K</kbd>
           <span className="sr-only">打开功能搜索</span>
         </button>
 

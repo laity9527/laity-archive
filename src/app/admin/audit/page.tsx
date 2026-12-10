@@ -11,6 +11,7 @@
  * - 2026-12-08: V24 权限收口——审计页需 audit:read；列表与筛选未动。
  * - 2026-12-09: V35 表格行高统一——tbody 行 py-3 → py-3.5（约 40 → 44px，与 admin-table 默认密度同区间）；
  *               thead py-2 与筛选导航 py-3 不属于表格行高口径，未动。
+ * - 2026-12-10: P1-5 窄屏横滑提示——表格上方加一行仅 ≤767px 可见的提示；表结构、筛选与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -102,7 +103,9 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
           还没有审计记录。发布、下架、删除或预览链接操作后会出现在这里。
         </p>
       ) : (
-        <div className="mt-6 overflow-x-auto">
+        <>
+          <p className="admin-table-hint">表格可左右滑动查看完整内容</p>
+          <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse text-left">
             <thead className="sticky top-0 z-10 bg-paper">
               <tr className="border-y border-hairline font-sans text-xs text-ink-soft">
@@ -133,7 +136,8 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
     </>
   );
