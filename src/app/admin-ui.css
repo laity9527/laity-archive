@@ -19,6 +19,9 @@
  *               落入 44–48px 区间）；紧凑密度与表头不动，audit 页 Tailwind 行同步另一 commit 语义。
  * - 2026-12-09: T07 字段错误高亮——.ui-input[aria-invalid="true"] 边框转错色 #b4463a（与 globals.css
  *               ae-op--danger 同一既有字面量，不新增色令牌）；只改边框色，不动圆角与阴影铁律。
+ * - 2026-12-10: P1-1 后台小字号提档——铃铛徽标、搜索 kbd、用户菜单箭头、命令面板分组与页脚、
+ *               筛选 chip、密度切换、草稿徽标九处 10/11px 统一到 12px 下限；色值与版式不动，
+ *               折叠态徽标行高随之 14 → 16px 防字形溢出。
  */
 
 /* ── 顶栏 ───────────────────────────────────────────── */
@@ -127,7 +130,7 @@
   background: var(--accent);
   color: var(--accent-contrast);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.3;
   text-align: center;
 }
@@ -137,7 +140,7 @@
   border-radius: 4px;
   padding: 0 0.3rem;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* ── 用户菜单 ───────────────────────────────────────── */
@@ -181,7 +184,7 @@
 
 .admin-user-caret {
   color: var(--color-ink-soft);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .admin-user-menu {
@@ -301,7 +304,7 @@
 
 .acp-group-label {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--color-ink-soft);
@@ -351,7 +354,7 @@
   border-top: 1px solid var(--line);
   padding: 0.6rem 1.1rem;
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-ink-soft);
 }
 
@@ -457,10 +460,10 @@ html[data-theme="dark"] { --status-published: #7fd1a2; --status-draft: #dfb46e; 
 .admin-filter-chip {
   display:inline-flex; align-items:center; gap:.3rem; padding:.15rem .5rem;
   border:1px solid var(--line); border-radius:999px;
-  font-family:var(--font-sans); font-size:11px; color:var(--color-ink);
+  font-family:var(--font-sans); font-size:12px; color:var(--color-ink);
 }
 .admin-filter-chip:hover { border-color:var(--line-strong); }
-.admin-density-toggle { font-family:var(--font-sans); font-size:11px; color:var(--color-ink-soft); border-bottom:1px solid var(--line-strong); }
+.admin-density-toggle { font-family:var(--font-sans); font-size:12px; color:var(--color-ink-soft); border-bottom:1px solid var(--line-strong); }
 .admin-density-compact .admin-table thead th { padding:.4rem .6rem; }
 .admin-density-compact .admin-table tbody td { padding:.35rem .6rem; font-size:12px; }
 /* V17.1 设置分区折叠 + V17.2 危险操作降级 */
@@ -519,7 +522,7 @@ html[data-theme="dark"] { --status-published: #7fd1a2; --status-draft: #dfb46e; 
   background: rgb(192 138 90 / 0.2);
   color: #e8e3da;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 18px;
 }
 .admin-sidebar.is-compact .admin-nav-badge {
@@ -528,8 +531,8 @@ html[data-theme="dark"] { --status-published: #7fd1a2; --status-draft: #dfb46e; 
   right: 3px;
   margin: 0;
   padding: 0 3px;
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 /* ── 批次2 步骤①：顶栏新建下拉与环境标识 ─────────────── */
