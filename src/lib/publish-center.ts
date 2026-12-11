@@ -13,6 +13,8 @@
  *               FAQ answer）供确认弹窗；re-export 批次键编解码/可写判定/错误码映射供动作与页面共享。
  * - 2026-12-11: 批次3 审计视图——re-export AUDIT_TAB_ACTIONS/mergeAuditEvents/AuditViewItem；
  *               审计取数仍走既有 listAuditEvents，本层不新增查询。
+ * - 2026-12-11: BG-02——草稿实践条目补 previewHref 指向同 id 的草稿预览页（其余三类保持只读编辑入口）；
+ *               预览页与上架闸门均未改，仅多一个后台自查入口。
  */
 import { db } from "@/lib/db";
 import { getAdminOverview, getArchiveBoard } from "@/lib/projects";
@@ -122,7 +124,7 @@ export async function getPublishCenterData(userId: string): Promise<PublishCente
   // 摘要来源：实践取 BEFORE 正文开头（草稿本就只有作者可见），项目/服务取 summary，FAQ 取 answer。
   // 只取前 8 字供确认弹窗辨认，全量内容不进页面、不进审计。
   const pendingItems: PendingItem[] = [
-    ...draftTraces.map((r) => ({ kind: "trace" as const, id: r.id, title: r.title, excerpt: excerptOf(r.beforeContent), updatedAt: r.updatedAt, editHref: `/admin/logs/${r.id}/edit` })),
+    ...draftTraces.map((r) => ({ kind: "trace" as const, id: r.id, title: r.title, excerpt: excerptOf(r.beforeContent), updatedAt: r.updatedAt, editHref: `/admin/logs/${r.id}/edit`, previewHref: `/admin/logs/${r.id}/preview` })),
     ...zeroLogProjects.map((r) => ({ kind: "project" as const, id: r.id, title: r.name, excerpt: excerptOf(r.summary) || "暂无摘要", updatedAt: r.updatedAt, editHref: `/admin/projects?edit=${r.id}` })),
     ...disabledServices.map((r) => ({ kind: "service" as const, id: r.id, title: r.title, excerpt: excerptOf(r.summary), updatedAt: r.updatedAt, editHref: `/admin/services?edit=${r.id}` })),
     ...disabledFaqs.map((r) => ({ kind: "faq" as const, id: r.id, title: r.question, excerpt: excerptOf(r.answer), updatedAt: r.updatedAt, editHref: `/admin/faqs?edit=${r.id}` })),

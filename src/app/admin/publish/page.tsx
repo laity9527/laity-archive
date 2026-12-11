@@ -15,6 +15,8 @@
  *               复用 listAuditEvents 取两类动作合并去重排序，只读四列不渲染 meta；kind 筛选与写控件不进审计区。
  * - 2026-12-11: 优化批 O1/O2——AuditView 动作标签按实体类型细化（publishActionLabel），服务/FAQ 不再误标"发布实践"；
  *               可见性快照项带摘要，下架确认弹窗可辨认（此前显示"（无）"）。
+ * - 2026-12-11: BG-02 预览直达——待发布清单草稿实践行加「预览 →」链接（指向条目 previewHref，
+ *               其余类型无预览页故不渲染）；编辑入口与批量动作条保持不动。
  * - 2026-12-11: OPT-02 口径统一——总览卡 hint"快照条目总数"改"可见实体数"，与概览同名卡措辞一致；
  *               可见性快照区补构成说明（实践+项目+服务+FAQ）；纯文案，计数口径未动。
  */
@@ -278,7 +280,10 @@ function PendingView({
                             更新于 {item.updatedAt.toISOString().slice(0, 10)}
                           </p>
                         </div>
-                        <Link href={item.editHref} className="ui-action">编辑入口 →</Link>
+                        <div className="flex flex-wrap gap-3">
+                          {item.previewHref && <Link href={item.previewHref} className="ui-action">预览 →</Link>}
+                          <Link href={item.editHref} className="ui-action">编辑入口 →</Link>
+                        </div>
                       </li>
                     ))}
                   </ul>

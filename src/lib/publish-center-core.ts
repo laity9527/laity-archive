@@ -15,6 +15,8 @@
  *               AuditViewItem 与 mergeAuditEvents（两路合并/去重/时间降序/截断）；DAL 不改。
  * - 2026-12-11: 优化批 O1/O2——VisibilityItem 加 excerpt（下架确认可辨认）；新增纯函数
  *               publishActionLabel 按实体类型细化审计动作标签（仅展示层，不改 action 值）。
+ * - 2026-12-11: BG-02——PendingItem 加可选 previewHref（仅草稿实践填），供清单直达已有草稿预览页；
+ *               类型与构造分离，纯函数层无新增查询、不新造路由。
  */
 import { pickFeatured, type FeaturedCandidate } from "./featured.ts";
 
@@ -29,7 +31,8 @@ export const PENDING_KIND_LABEL: Record<PendingKind, string> = {
   faq: "常见问题",
 };
 
-/** 每类待发布项：编辑入口指向既有后台页；excerpt 供逐条确认弹窗展示前 8 字摘要 */
+/** 每类待发布项：编辑入口指向既有后台页；excerpt 供逐条确认弹窗展示前 8 字摘要；
+ *  previewHref 仅草稿实践有（复用 /admin/logs/[id]/preview 草稿预览页，其余类型无对应预览页） */
 export type PendingItem = {
   kind: PendingKind;
   id: string;
@@ -37,6 +40,7 @@ export type PendingItem = {
   excerpt: string;
   updatedAt: Date;
   editHref: string;
+  previewHref?: string;
 };
 
 /** 批次动作条目：kind + id 的组合键，Action 入参只认这个结构，禁止客户端传正文 */
