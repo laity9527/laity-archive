@@ -23,6 +23,9 @@
  *               主标题不动；与 DB 存量同改，主标题/CTA/校验逻辑未动。
  * - 2026-12-11: 文案核对——去掉写死的"24 篇/24 天"（实测已 29 条，与首页指标条自相矛盾）；
  *               siteDescription 与 heroSubtitle 改为不依赖计数的表述，与 site.ts 默认值逐字同步，DB 同改。
+ * - 2026-12-11: 关于页后台可编辑——新增 aboutBody（简介段落 JSON 数组）独立列，不进 SITE_CONFIG_FIELDS
+ *               白名单；DEFAULT_ABOUT_PARAGRAPHS + parse/serialize 纯函数集中在此，含 {{authorName}} /
+ *               {{digestClause}} 占位符以保留单源；mergeSiteConfig 空值或坏 JSON 回落默认正文。
 */
 
 /** 单例配置行的固定主键 */
@@ -44,6 +47,8 @@ export type SiteConfigData = {
   authorLocation: string | null;
   githubUrl: string | null;
   repoUrl: string | null;
+  /** 关于页简介正文段落：DB 里没有或解析失败时回落 DEFAULT_ABOUT_PARAGRAPHS */
+  aboutBody: string[];
   /** V7 外观配置：DB 里没有或解析失败时回落 DEFAULT_APPEARANCE */
   appearance: AppearanceData;
 };
@@ -473,6 +478,68 @@ export function parseAppearance(json: string | null | undefined): AppearanceData
   }
 }
 
+/* ─────────────── 关于页简介正文（独立列，不进 SITE_CONFIG_FIELDS） ─────────────── */
+
+/**
+ * 关于页 4 段简介的默认正文，逐字取自 src/app/about/page.tsx 的已裁定版本。
+ * 两段含模板占位符，渲染时由前台注入当前单源值，保持"作者名/摘要口径"不因编辑正文而漂移：
+ * - {{authorName}} → config.authorName（后台"个人资料"可改）
+ * - {{digestClause}} → evidence-constants.ts 的 ABOUT_DIGEST_CLAUSE（可核对口径单源）
+ */
+export const DEFAULT_ABOUT_PARAGRAPHS: readonly string[] = [
+  "我是{{authorName}}，这个站的主人与唯一的作者：代码、文案、发布与运维都是我一个人。后台用 GitHub 账号登录，只有站主一个账号，没有第二位作者。",
+  "这里不是博客，也不放教程。它记的是判断过程——每个工程实践都成对写着 BEFORE（当时怎么判断、为什么这样做）与 AFTER（做完之后验证成什么、哪里不对），{{digestClause}}",
+  "档案里的第一条记录就是这个项目自己：laity-archive 连同它自己的实践都在库里，用同一套后台录入、同一个口径发布。之所以先把自己收进去，是因为一份讲不出真实过程的档案库，不值得别人引用。",
+  "工作方式写在仓库根目录的约定里：技术栈锁定不做漂移、四道门禁全 0 才算能发版、范围外的问题记账不顺手改、凭据不进仓库也不进对话。这个站是这个工作方式的产物，也是它的证据。",
+];
+
+const ABOUT_BODY_MAX_PARAGRAPHS = 12;
+const ABOUT_BODY_MAX_CHARS = 4000;
+
+/**
+ * 编辑框的纯文本（空行分段）→ 段落数组。null 表示非法：空正文、段数或总字数超限。
+ * 只收敛格式，不改写正文内容；trim 每段首尾空白，中间换行保留。
+ */
+export function parseAboutBodyText(text: string): string[] | null {
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  if (paragraphs.length === 0 || paragraphs.length > ABOUT_BODY_MAX_PARAGRAPHS) {
+    return null;
+  }
+  if (paragraphs.join("").length > ABOUT_BODY_MAX_CHARS) {
+    return null;
+  }
+  return paragraphs;
+}
+
+/** DB 里的 JSON 字符串 → 段落数组；空值/坏 JSON/非法结构回落默认正文 */
+export function parseAboutBody(json: string | null | undefined): string[] {
+  if (!json || !json.trim()) return [...DEFAULT_ABOUT_PARAGRAPHS];
+  try {
+    const value: unknown = JSON.parse(json);
+    if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
+      return [...DEFAULT_ABOUT_PARAGRAPHS];
+    }
+    const paragraphs = (value as string[]).map((item) => item.trim()).filter(Boolean);
+    if (paragraphs.length === 0 || paragraphs.length > ABOUT_BODY_MAX_PARAGRAPHS) {
+      return [...DEFAULT_ABOUT_PARAGRAPHS];
+    }
+    if (paragraphs.join("").length > ABOUT_BODY_MAX_CHARS) {
+      return [...DEFAULT_ABOUT_PARAGRAPHS];
+    }
+    return paragraphs;
+  } catch {
+    return [...DEFAULT_ABOUT_PARAGRAPHS];
+  }
+}
+
+/** 段落数组 → 编辑框纯文本（段间空行），供后台表单回填 */
+export function serializeAboutBody(paragraphs: readonly string[]): string {
+  return paragraphs.join("\n\n");
+}
+
 /** 可编辑字段集合（与后台表单 name 一一对应） */
 export const SITE_CONFIG_FIELDS = [
   "siteName",
@@ -516,6 +583,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   authorLocation: null,
   githubUrl: null,
   repoUrl: null,
+  aboutBody: [...DEFAULT_ABOUT_PARAGRAPHS],
   appearance: structuredClone(DEFAULT_APPEARANCE),
 };
 
@@ -637,6 +705,9 @@ export function mergeSiteConfig(row: SiteConfigRow | null): SiteConfigData {
           : text;
     }
   }
+
+  // 关于页正文独立解析：坏 JSON 不拖垮整站配置，空值回落默认正文
+  merged.aboutBody = parseAboutBody((row as SiteConfigRow & { aboutBody?: string | null }).aboutBody);
 
   // V7：外观配置独立解析，坏 JSON 不拖垮整站配置
   merged.appearance = parseAppearance((row as SiteConfigRow & { appearance?: string | null }).appearance);

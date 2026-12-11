@@ -12,6 +12,8 @@
  * - 2026-12-01: 按负责人授权突破原裁定——作者名/头衔/简介/所在地、邮箱、GitHub 主页与仓库地址
  *               全部改读后台站点配置；未配置的行不渲染，保留"不虚构联系方式"的口径
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+ * - 2026-12-11: 关于页后台可编辑——4 段简介正文改读 SiteConfig.aboutBody（空值回落默认、逐字同原文），
+ *               {{authorName}} / {{digestClause}} 占位符渲染时注入单源值；技术栈与字体仍为代码单源只读。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,15 +26,20 @@ export const metadata: Metadata = {
   description: "站主是谁、这个档案库记什么、用什么做，以及怎么联系。",
 };
 
-// 只写仓库里可核对的事实：不出年份、不出粉丝数、不出"多年经验"这类无法验证的说法。
-// 作者名来自后台配置，其余措辞保持已裁定版本。
-function getProfileParagraphs(authorName: string): string[] {
-  return [
-    `我是${authorName}，这个站的主人与唯一的作者：代码、文案、发布与运维都是我一个人。后台用 GitHub 账号登录，只有站主一个账号，没有第二位作者。`,
-    `这里不是博客，也不放教程。它记的是判断过程——每个工程实践都成对写着 BEFORE（当时怎么判断、为什么这样做）与 AFTER（做完之后验证成什么、哪里不对），${ABOUT_DIGEST_CLAUSE}`,
-    "档案里的第一条记录就是这个项目自己：laity-archive 连同它自己的实践都在库里，用同一套后台录入、同一个口径发布。之所以先把自己收进去，是因为一份讲不出真实过程的档案库，不值得别人引用。",
-    "工作方式写在仓库根目录的约定里：技术栈锁定不做漂移、四道门禁全 0 才算能发版、范围外的问题记账不顺手改、凭据不进仓库也不进对话。这个站是这个工作方式的产物，也是它的证据。",
-  ];
+// 正文段落来自后台配置（空值回落 DEFAULT_ABOUT_PARAGRAPHS，措辞与已裁定版本逐字一致）。
+// 只注入两个单源值：作者名走个人资料配置，摘要口径走 evidence-constants；其余措辞原样渲染，
+// 后台改正文不会改掉这两处可核对口径。占位符未出现时 split/join 不改变原文。
+function renderProfileParagraphs(
+  paragraphs: readonly string[],
+  authorName: string,
+): string[] {
+  return paragraphs.map((paragraph) =>
+    paragraph
+      .split("{{authorName}}")
+      .join(authorName)
+      .split("{{digestClause}}")
+      .join(ABOUT_DIGEST_CLAUSE),
+  );
 }
 
 // 按职责分组：只列名称与用途，不带版本号——版本是实测值，唯一口径在 AGENTS.md
@@ -90,7 +97,7 @@ function repoLabel(url: string): string {
 
 export default async function AboutPage() {
   const config = await getSiteConfig();
-  const profile = getProfileParagraphs(config.authorName);
+  const profile = renderProfileParagraphs(config.aboutBody, config.authorName);
 
   return (
     <main id="main" className="mx-auto max-w-[720px] px-6 py-16 max-md:py-10">

@@ -18,7 +18,9 @@
  * - 2026-12-10: 发布中心批次1——工作台组新增 /admin/publish 入口（全员可读、写动作留批次2
  *               按 content:write 隐藏，与 /admin/logs 同口径），补 shortLabel/keywords；
  *               面包屑与 ⌘K 命令面板共享本源，无需各改。
- */
+ * - 2026-12-11: 内容管理组新增 /admin/about「关于页」入口（settings:write，与设置页同权限），
+ *               正文/导语/个人资料编辑独立成页；导航/面包屑/⌘K 共享本源，无需各改。
+*/
 
 export type AdminNavItem = {
   href: string;
@@ -55,6 +57,7 @@ export const ADMIN_GROUPS: readonly AdminNavGroup[] = [
       { href: "/admin/projects", label: "项目", shortLabel: "项目", exact: false, keywords: "作品 档案 projects" },
       { href: "/admin/series", label: "系列", shortLabel: "系列", exact: false, keywords: "合集 series" },
       { href: "/admin/topics", label: "主题", shortLabel: "主题", exact: false, keywords: "标签 topics tags" },
+      { href: "/admin/about", label: "关于页", shortLabel: "关于", exact: false, permission: "settings:write", keywords: "简介 个人资料 技术栈 页头 about" },
     ],
   },
   {

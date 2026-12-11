@@ -506,6 +506,10 @@ const BANDS = [
       // 设置页（2026-11-16 P5-1）：站点标识只读展示 + 个人显示名可改；写动作单独一个文件
       "src/app/admin/settings/page.tsx",
       "src/app/admin/settings-actions.ts",
+      // 2026-12-11 关于页独立编辑入口：正文/导语/个人资料三表单页 + 对应写动作，
+      // 与设置页同属后台排版与动作层，登记 ③（折走段），不动前窗口与 ④ 可见段
+      "src/app/admin/about/page.tsx",
+      "src/app/admin/about-actions.ts",
       // V8 外观可视化编辑器（2026-12-02）：后台交互层，与设置页同段；纯前端状态把分组表单
       // 序列化进 appearanceJson，服务端校验与写库仍走 settings-actions，逻辑不折
       "src/components/admin/AppearanceEditor.tsx",

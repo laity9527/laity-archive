@@ -8,7 +8,9 @@
  * - 2026-12-08: 初始创建（后台 IA 与外壳步骤①）。
  * - 2026-12-10: 发布中心批次1——工作台组新增 /admin/publish，shortLabel 计数 16→17；
  *               新增其菜单注册与命令面板可命中的源码断言。
- */
+ * - 2026-12-11: 关于页编辑入口——内容管理组新增 /admin/about，shortLabel 计数 17→18；
+ *               新增其注册、settings:write 权限与命令面板关键词断言。
+*/
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +28,7 @@ const css = read("src/app/admin-ui.css");
 test("菜单项全部带 shortLabel，分组与顺序未变", () => {
   assert.match(pages, /shortLabel\?: string;/);
   const entries = pages.match(/shortLabel: "[^"]+"/g) ?? [];
-  assert.equal(entries.length, 17, "5 组 16 项（含新增发布中心）+ 快捷入口 1 项应各有 shortLabel");
+  assert.equal(entries.length, 18, "5 组 17 项（含发布中心与关于页）+ 快捷入口 1 项应各有 shortLabel");
   // 折叠态缩写都不超过两字（AI 两个字符），避免 64px 侧栏溢出
   for (const entry of entries) {
     const value = entry.match(/"([^"]+)"/)?.[1] ?? "";
@@ -44,6 +46,11 @@ test("发布中心入口注册在工作台组，全员可读且命令面板可�
   // FR-07 要求 VIEWER 可只读查看，故不标 permission（写动作由批次2 按钮层按 content:write 隐藏）
   assert.match(pages, /href: "\/admin\/publish", label: "发布中心", shortLabel: "发布", exact: false/);
   assert.match(pages, /keywords: "上架 下架 待发布 可见性 快照 publish"/);
+});
+
+test("关于页入口注册在内容管理组，settings:write 可读且命令面板可命中", () => {
+  assert.match(pages, /href: "\/admin\/about", label: "关于页", shortLabel: "关于", exact: false, permission: "settings:write"/);
+  assert.match(pages, /keywords: "简介 个人资料 技术栈 页头 about"/);
 });
 
 test("侧栏折叠偏好沿用 v1 key，旧 JSON 缺字段按展开态读取", () => {
