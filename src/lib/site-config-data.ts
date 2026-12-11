@@ -19,6 +19,8 @@
  *               支持后台上传 logo 图片并自定义两行名称；旧 JSON 无 brand 时回落默认字标，结构与缓存契约未动。
  * - 2026-12-11: OPT-06 Hero CTA 主次收敛——heroActions 默认 3 项收为 2 项（浏览实践主 + 联系我们次），
  *               作品档案已在 quickIndex 中故下沉首屏；只改默认配置，渲染层与校验逻辑未动。
+ * - 2026-12-11: 文案评测 C-03——heroSubtitle 末尾补受众一句「给需要可核对工程证据的独立开发者与团队」，
+ *               主标题不动；与 DB 存量同改，主标题/CTA/校验逻辑未动。
 */
 
 /** 单例配置行的固定主键 */
@@ -502,7 +504,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   brandMark: "LAITY",
   heroTitle: "数字档案，记录每一次工程决策。",
   heroSubtitle:
-    "从五层防线到多租户证据站——24 天、24 篇按日工程实践，记录每一次决策与验证。",
+    "从五层防线到多租户证据站——24 天、24 篇按日工程实践，记录每一次决策与验证。给需要可核对工程证据的独立开发者与团队。",
   contactEmail: null,
   icp: null,
   policeIcp: null,
