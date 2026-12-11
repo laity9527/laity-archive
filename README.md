@@ -14,10 +14,10 @@
 | 维度 | 状态 |
 |---|---|
 | 阶段进度 | **V2.2 多租户 + V3 界面/后台升级 + V3.1 写作闭环 + V4 P1–P3 + V5 分阶段实施 + V6/V8 官网视觉升级 + V7/V9 前台配置化**：多租户、GitHub 同步、AI 辅助、搜索/导出/标签/RSS 已上线；V5 已完成权限收口 P1–P5、Media 全链路归属、共享资源准入、FORM-RISK-01～10 与 ERR-RISK-01～04；Phase 5 CJK 首屏子集已入库（86,476B + 系统宋体回退）；V6/V8 完成首页卡片化、日志页层级增强与外观可视化编辑；V7/V9 实现前台菜单/区块/页脚/主题色后台可控，内容实体统一为「工程实践」、问答与联系为一级菜单；剩余为外部前置项与按触发条件启动的 backlog |
-| 回归测试 | `npm test` **474 条全绿**（Node 自带 test runner，只测纯逻辑；2026-12-02 实测对拍）；另本地 `npm run test:e2e` **32 条**（Playwright + 本机 Edge，不进 CI；公开页 12 条通过，后台用例依赖本地白名单配置） |
+| 回归测试 | `npm test` **585 条全绿**（Node 自带 test runner，2026-12-11 实测）；`npm run test:e2e` **38 通过 / 2 跳过**（Playwright + Chromium，已纳入 CI；本机同口径实测） |
 | 四道门禁 | `npm run lint` / `npx tsc --noEmit` / `npm run build` / `npm test` 全 0；CI 同序代跑 |
 | 数据实况 | 生产环境已接入 GitHub 登录与白名单准入，作者资源按 `userId` 隔离；共享实体仅白名单管理员可管理；第一条真实数据为本项目自身 |
-| 数据库迁移 | 本地已应用 **16 条迁移**，最近四条：`add_series_entity`、`v5_phase0_baseline`、`v5_phase1_trace_evidence`、`v5_phase2_lead_deleted_at`；服务器随部署执行 `prisma migrate deploy` |
+| 数据库迁移 | 本地已应用 **21 条迁移**（某次本地热更新曾使 `add_about_body` 缺记录，已按已应用标记修复），最近五条：`site_config`、`add_site_appearance`、`add_account_auth`、`add_ai_settings`、`add_about_body`；服务器随部署执行 `prisma migrate deploy` |
 | 依赖审计 | 2026-11-17 经批准升级 `next@16.4.6`、eslint 链与 **Prisma 7.10.1（含 `@prisma/adapter-pg`）** 后复查：**0 漏洞**（moderate/high 均清零） |
 | 自动化交付 | 已接入 **GitHub Actions 自动部署**：push 到 `main` 且门禁通过后，自动 SSH 至服务器备份、构建、迁移与健康校验 |
 | 文档体系 | 现行事实为 `docs/现状说明书.md`；V5 为当前实施方案；旧 SPEC / DESIGN / ISSUES 已封存到 `docs/archive/2026-11-16-旧编号体系/`（仅查历史，不作实现依据） |
@@ -59,8 +59,10 @@ npm run lint && npx tsc --noEmit && npm run build && npm test
 ```
 
 GitHub Actions 包含两条工作流：
-1. **`ci.yml`（发版门禁）**：每次 push 与 PR 时运行，含软著材料两步自检。
-2. **`deploy.yml`（生产部署）**：当 `ci.yml` 在 `main` 分支通过后自动触发。通过 SSH 连接服务器，执行 `pg_dump` 备份 → 构建镜像 → `migrate deploy` → 重启服务 → 轮询 `/api/health`。健康失败自动回滚上一版镜像。
+1. **`ci.yml`（发版门禁）**：每次 push 与 PR 时运行，含一次性 Postgres、E2E（Chromium）与软著材料两步自检。
+2. **`deploy.yml`（生产部署）**：当 `ci.yml` 在 `main` 分支通过后自动触发。通过 SSH 连接服务器，执行 `pg_dump` 备份 → 构建 app/migrate 两个镜像 → `migrate deploy` → 重启服务 → 轮询 `/api/health`。健康失败自动回滚上一版镜像。Docker 构建阶段不查库，数据库在切换前由迁移服务单独处理。
+
+**上线前置（服务器侧，由负责人确认）**：`.env.production` 按模板填满（数据库强口令、GitHub OAuth 两键、后台白名单、`ENCRYPTION_KEY`、`AI_API_KEY`、OSS 四键、`LEADS_IP_SALT`、`SITE_ICP`）；`deploy/certs/laity.crt` 与 `laity.key` 就位；生产容器不得注入 `STUDIO_TEST_LOGIN`；本地提交由负责人执行 `git push origin main` 后自动部署。
 
 `npm test` 覆盖纯逻辑：摘要口径、对象名断言、敏感信息扫描、开源许可、Token 加密、Prompt 解析、同步过滤、系列进度、快照解析、内链切分与归档分组等。
 

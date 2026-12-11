@@ -10,6 +10,7 @@
  *               DB 不可达时回退 DEFAULT_SITE_CONFIG，保证构建期与 CI 无库也能出页面。
  * - 2026-12-07: V20 缓存一致性——把 DB 查询与兜底拆成两层：内层只缓存"真实查询结果"，
  *               外层才在异常时回退默认；避免把临时的数据库故障固化进缓存。
+ * - 2026-12-11: 生产构建修复——NEXT_PHASE=phase-production-build 时不查库，直接回默认配置。
  */
 import { cacheTag } from "next/cache";
 import { db } from "@/lib/db";
@@ -43,6 +44,11 @@ async function loadSiteConfig(): Promise<SiteConfigData> {
  * 注意：不要在客户端组件里调用——本模块 import 了服务端 db。
  */
 export async function getSiteConfig(): Promise<SiteConfigData> {
+  // Docker builder 的 DATABASE_URL 是不可达占位串；构建期不查库，运行时首次请求再查（兜底不进缓存）。
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return { ...DEFAULT_SITE_CONFIG };
+  }
+
   try {
     return await loadSiteConfig();
   } catch {

@@ -7,6 +7,7 @@
  * - 2026-12-01: 初始创建。后台可编辑配置上线，锁住"必填不可空、可选留空不渲染、
  *               邮箱与 GitHub 链接格式、默认值与 site.ts 同步基线"四条边界
  * - 2026-12-07: V20 补缓存分层契约：缓存标签只挂在真实查询函数上，异常兜底不得进缓存。
+ * - 2026-12-11: 补生产构建门禁：构建阶段必须跳过 DB 查询，Docker builder 无库也能出件。
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -170,4 +171,13 @@ test("缓存只包裹真实查询，数据库故障时回退默认值不进缓�
   assert.match(outerBody, /try\s*\{/);
   assert.match(outerBody, /catch\s*\{/);
   assert.match(outerBody, /DEFAULT_SITE_CONFIG/);
+});
+
+test("生产构建阶段不查库，直接回退默认配置", () => {
+  const source = readFileSync(new URL("../src/lib/site-config.ts", import.meta.url), "utf8");
+  const entry = source.slice(source.indexOf("export async function getSiteConfig"));
+  const guard = entry.slice(0, entry.indexOf("  try {"));
+
+  assert.match(guard, /NEXT_PHASE === "phase-production-build"/);
+  assert.match(guard, /DEFAULT_SITE_CONFIG/);
 });
