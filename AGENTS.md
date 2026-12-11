@@ -277,6 +277,16 @@ OpenAPI、软著 HTML 或 V5 总验收归档，未重出材料、未推送。
 其余各节、历次修订留痕原文、技术选型与版本事实、视觉铁律其余各行、缓存铁律、软著材料铁律；本轮三笔
 独立本地 commit，不推送（推送已于同日由我本人执行后，本批为推送后新改动）。
 
+修订留痕续四十一：2026-12-11 由我点名"AGENTS.md 和现状说明书也按这个方案改"——**按点名授权修改本文件**，
+把 OPT-06（首页 Hero CTA 主次收敛）的两条可复用经验写进事实基座，**纯增量、未改任何既有事实行**：
+①「常见变更操作手册」新增「调整首页 Hero 按钮（配置驱动元素）」一节——落点是 `SiteConfig.appearance`
+JSON 列而非组件布局，默认配置与 DB 存量须同改，保留 `/lead`（`upgradeAppearance` 会自动补回），
+下沉入口须先在 `quickIndex` 中；②「已知坑速查」表末新增一行"配置驱动的页面元素只看默认配置"；
+③本节留痕。**未改**：技术选型与版本事实（Next 16.4.6 / Prisma 7.10.1 / Tailwind 4.3.3 口径）、
+视觉铁律、缓存铁律、数据结构、数据存证约定、合规红线、验证命令、软著材料铁律、环境变量总表、术语表、
+历次修订留痕原文。配套代码批已提交 `4f67839`（未推送）；AGENTS.md 不在软著收录清单，
+本轮未重出材料。
+
 ---
 
 ## 技术栈锁定（不可替换，不建议升级）
@@ -748,6 +758,19 @@ V4 原始方案保持不动；V4 中“性能预算六项全部达标”是历�
 3. 来自 URL 的 id 拼进回跳地址前必须过 `ID_PATTERN`；`projectId` 之类外键先校验存在性，别让 P2025 变 500（D26）。
 4. 新错误码写进 `src/lib/error-text.ts`，后台横幅经 `errorCodeChip()` 过滤——未知码不打成标签（D28）。
 
+### 调整首页 Hero 按钮（配置驱动元素，2026-12-11 OPT-06 实测）
+1. **落点是配置，不是组件**：CTA 读 `SiteConfig.appearance.heroActions` JSON 列（`site-config-data.ts:637`
+   从库解析、坏 JSON 回落 `DEFAULT_APPEARANCE`），前台 `src/app/page.tsx:73` 过滤 `visible`、`:90`
+   按 `primary` 渲染主/次按钮。硬编码按钮数会破坏 V7「前台全可控」架构，**不要改渲染层**。
+2. **两处都要改**：① `src/lib/site-config-data.ts` 的 `DEFAULT_APPEARANCE.heroActions`（新装/坏 JSON 的基线）；
+   ② DB 单例行的存量 `appearance`（现行显示值）——只改默认值不改 DB，线上毫无变化。
+   DB 更新前先把整列备份到仓库外，用参数化更新并按 `href` 置 `visible`，改完读回核对可见数与 `quickIndex`。
+3. **不能删 `/lead`**：`upgradeAppearance()` 在缺该 href 时会把默认「联系我们」插回索引 1
+   （`site-config-data.ts:225-228`），删了等于白改；收敛主次要靠 `visible=false` 而非删条目。
+4. **下沉入口必须已在 `quickIndex` 中**（作品档案、归档索引默认就在），否则是净丢入口。
+5. 收录文件改动后跑生成器确认窗口；浏览器复测两档主操作唯一、零溢出。实测：前置余量 89 → 改后 91，
+   `primaryCount=1`/`quietCount=1`、`overflowX=0`、零页面错误；commit `4f67839`。
+
 ### 新增一个环境变量
 1. 三处同步：应用读取点、`.env.example`、`.env.production.example`。
 2. 生产要能进容器：在 `docker-compose.prod.yml` 的 `app.environment` 里显式列出——`--env-file` 只参与插值、不注入容器（I024 踩过）。判断"未配置是否合法"：合法用 `${VAR:-}`，必须配置用 `${VAR:?}` 并进 preflight。
@@ -811,6 +834,7 @@ V4 原始方案保持不动；V4 中“性能预算六项全部达标”是历�
 | 摘方法丢 `this` | `const pad = " ".repeat; pad(4)` 抛 `TypeError: String.prototype.repeat called on null or undefined`——方法一离开接收者就废 | 包一层箭头函数 `const pad = (n) => " ".repeat(n)`；`arr.join`、`s.split` 同理，批量脚本里的短别名一律写成函数 | 2026-11-06 第三批去英文 |
 | 分页边界效应 | 改动收录清单内文件（尤其靠近分带边界的 forms.ts）会触发 meta 总行数变化 + 分页位移 + 边界行进出提交页；哪怕只改注释也会联动材料重出 | 材料必须重出，重出后须核对新增行合法性（无截断、无拼接、为合法源码行）与位移唯一性；验收标准为「无丢失、无重复、新增行合法」，而非「零增删」。**A1+B+C2 已实施（2026-11-13，commit `49b0ecc`）**：margin 随总行数在 115–163 之间波动，结构性最低 115（高于阈值 60），生成器阈值 `BOUNDARY_MARGIN=60`，余量低于阈值或切口行非法（空行 / ↳ 续行 / 文件分隔行）直接拒件；封面边界签名（前窗口第 1500 行止于 `error-text.ts`；后窗口起点与切口文件随总行数变化，以封面边界签名为准，不写死）变化即位移信号，重出后仍按上述三项核对 | Commit 7（I084 forms.ts 注释，2026-11-12）；Commit 10b（A1+B+C2，2026-11-13） |
 | SEARCH_001 未归单源 | `/api/search` 超长查询返回裸码 `{"error":"SEARCH_001"}`，无 message，与 openapi.yaml 头部「错误码单源、禁止路由私写」的铁律相抵 | 本轮只登记现状，未改代码；后续迭代归入 `src/lib/error-text.ts` 单源管理并补文案 | 2026-11-23 4xx/5xx 兜底实测 |
+| 配置驱动的页面元素只看默认配置 | `DEFAULT_APPEARANCE.heroActions` 是 3 项，DB 实值却是 4 项——只改默认值，线上首页毫无变化；清单初稿"仅改组件布局"若照做会硬编码按钮数、破坏前台可配置架构 | 先读 DB 实值再定落点：默认配置（新装基线）+ DB 存量（现行显示）两处同改；`heroActions` 缺 `/lead` 会被 `upgradeAppearance` 自动补回，不能用删条目做收敛 | 2026-12-11 OPT-06 |
 
 ## 术语表（统一叫法，避免同一件事三个名字）
 
