@@ -151,6 +151,9 @@
  * - 2026-12-10: 发布中心批次1 登记三个新文件进折走段 ③——publish-center-core.ts（分组/落点/精选纯函数）、
  *               publish-center.ts（只读聚合查询层）、admin/publish/page.tsx（只读发布中心页）；
  *               均属 DAL + 后台排版层，调用方在 ③/④，不动 ①+② 零余量防线与 ④ 可见段。
+ * - 2026-12-10: 发布中心批次2 登记两个新文件进折走段 ③——publish-actions.ts（逐条上架/下架 Server Action，
+ *               复用既有写路径 + 审计，无新业务逻辑）、PublishBatchBar.tsx（勾选/逐条确认/回执交互层）；
+ *               同为 ③ 段写动作与交互排版，零迁移、不动 ①+② 与 ④ 可见段。
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -335,6 +338,9 @@ const BANDS = [
       "src/lib/publish-center-core.ts",
       "src/lib/publish-center.ts",
       "src/app/admin/publish/page.tsx",
+      // 发布中心批次2（2026-12-10）：写动作层逐条复用 publishLog/unpublishLog 与 setXxxEnabled，
+      // 只做编排与审计来源标记，无新业务规则；与 DAL/页面同段
+      "src/app/admin/publish-actions.ts",
       "src/app/admin/logs/[id]/snapshot/page.tsx",
       // 修订历史页（2026-11-17 V4 P3）：列 20 版 + 选中版本只读 diff；
       // 取数在 logs.ts 的 getLogRevisions，diff 在 text-diff.ts，页面只组装
@@ -709,6 +715,9 @@ const BANDS = [
       // V41（2026-12-10）：批量条选中计数，纯交互外壳（监听 change 数字播报），
       // 批量下架的业务逻辑与权限在 ③ 的 log-actions.ts 整份可见；折走不影响业务可见性。
       "src/components/admin/BulkSelectionCount.tsx",
+      // 发布中心批次2（2026-12-10）：勾选/逐条确认/回执外壳，写逻辑与鉴权在 ③ 的
+      // publish-actions.ts 整份可见；只有交互与排版，折走不影响业务可见性。
+      "src/components/admin/PublishBatchBar.tsx",
     ],
   },
   {

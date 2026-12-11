@@ -1,13 +1,15 @@
 /**
  * 文件：src/app/admin/publish/page.tsx
- * 描述：发布中心（批次1 只读骨架）——统一页头 + 4 张总览卡 + 实体类型筛选 + 待发布清单 +
- *       前台可见性快照 + 精选只读规则说明。空/载/错三态；全员可读、本批次无写按钮。
- *       计数口径复用 getAdminOverview.draftCount；落点沿用公开路由，不新造。
+ * 描述：发布中心——统一页头 + 4 张总览卡 + 实体类型筛选 + 待发布清单 + 前台可见性快照 +
+ *       精选只读规则说明。批次2 起：有 content:write 者见勾选框与逐条上架/下架动作条，
+ *       VIEWER 只读无写控件；空/载/错三态。计数口径复用 getAdminOverview.draftCount；落点沿用公开路由。
  * 作者：张磊
  * 创建日期：2026-12-10
  * 修改记录：
  * - 2026-12-10: 批次1 只读骨架创建——待发布清单/可见性快照/精选规则说明三块，
  *               ?tab 服务端切换 + ?kind 实体筛选，均复用共享源；VIEWER 只读，无勾选框/写按钮。
+ * - 2026-12-10: 批次2 写入闭环——loadData 带 canWrite；待发布清单接入 PublishBatchBar 上架，
+ *               可见性快照的可写类型接入下架动作条；项目仍只读（由已发布日志派生，无独立发布动作）。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,13 +17,17 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdminSession } from "@/auth";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { PublishBatchBar, type PublishBatchItem } from "@/components/admin/PublishBatchBar";
 import {
   PENDING_KINDS,
   PENDING_KIND_LABEL,
+  buildBatchKey,
   getPublishCenterData,
+  isWritableKind,
   type PendingKind,
   type PublishCenterData,
 } from "@/lib/publish-center";
+import { hasPermission } from "@/lib/permissions";
 import { getAdminOverview } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -65,6 +71,26 @@ async function loadData(userId: string): Promise<{
   };
 }
 
+/** 写控件的显隐判据：与侧栏 allowedItems 同源（content:write），动作层仍二次鉴权 */
+function canWriteOf(role: string): boolean {
+  return hasPermission(role, "content:write");
+}
+
+/** 待发布项 → 批量动作条条目：仅可写类型进入勾选清单，项目不提供上架入口 */
+function toBatchItems(data: PublishCenterData, tab: "pending" | "visibility"): PublishBatchItem[] {
+  const source = tab === "pending" ? data.pending : data.visibility;
+  return source.flatMap((group) =>
+    group.items
+      .filter((item) => isWritableKind(item.kind))
+      .map((item) => ({
+        key: buildBatchKey(item.kind, item.id),
+        title: item.title,
+        excerpt: "excerpt" in item ? item.excerpt : "",
+        editHref: tab === "pending" && "editHref" in item ? item.editHref : undefined,
+      })),
+  );
+}
+
 export default async function PublishCenterPage({ searchParams }: PublishPageProps) {
   const query = await searchParams;
   await connection();
@@ -77,6 +103,8 @@ export default async function PublishCenterPage({ searchParams }: PublishPagePro
   const tab = pick(query.tab) === "visibility" ? "visibility" : "pending";
   const kind = parseKind(pick(query.kind));
   const { data, draftCount, publishedThisWeek } = await loadData(session.userId);
+  const canWrite = canWriteOf(session.role);
+  const batchItems = toBatchItems(data, tab);
 
   const pendingTotal = data.pending.reduce((sum, group) => sum + group.count, 0);
   const visibleTotal = data.visibility.reduce((sum, group) => sum + group.count, 0);
@@ -99,7 +127,11 @@ export default async function PublishCenterPage({ searchParams }: PublishPagePro
       <AdminPageHeader
         domain="PUBLISH · 工作台"
         title="发布中心"
-        description="一处看到所有待发布内容与前台可见性。本批次为只读视图，上架/下架将在下一批次开放。"
+        description={
+          canWrite
+            ? "一处看到所有待发布内容与前台可见性，勾选后逐条确认上架或下架。"
+            : "一处看到所有待发布内容与前台可见性。当前角色为只读视图，可查看但不可改动。"
+        }
         actions={<Link href="/admin" className="ui-action">← 概览</Link>}
       />
 
@@ -138,9 +170,9 @@ export default async function PublishCenterPage({ searchParams }: PublishPagePro
       </nav>
 
       {tab === "pending" ? (
-        <PendingView data={data} kind={kind} draftCount={draftCount} />
+        <PendingView data={data} kind={kind} draftCount={draftCount} canWrite={canWrite} batchItems={batchItems} />
       ) : (
-        <VisibilityView data={data} kind={kind} />
+        <VisibilityView data={data} kind={kind} canWrite={canWrite} batchItems={batchItems} />
       )}
     </>
   );
@@ -150,10 +182,14 @@ function PendingView({
   data,
   kind,
   draftCount,
+  canWrite,
+  batchItems,
 }: {
   data: PublishCenterData;
   kind: PendingKind | "all";
   draftCount: number;
+  canWrite: boolean;
+  batchItems: PublishBatchItem[];
 }) {
   const groups = data.pending.filter((group) => kind === "all" || group.kind === kind);
   const total = groups.reduce((sum, group) => sum + group.count, 0);
@@ -203,6 +239,9 @@ function PendingView({
               </div>
             </section>
           ))}
+          {canWrite && batchItems.length > 0 && (
+            <PublishBatchBar mode="publish" items={batchItems} />
+          )}
         </div>
       )}
     </section>
@@ -212,9 +251,13 @@ function PendingView({
 function VisibilityView({
   data,
   kind,
+  canWrite,
+  batchItems,
 }: {
   data: PublishCenterData;
   kind: PendingKind | "all";
+  canWrite: boolean;
+  batchItems: PublishBatchItem[];
 }) {
   const groups = data.visibility.filter((group) => kind === "all" || group.kind === kind);
   const total = groups.reduce((sum, group) => sum + group.count, 0);
@@ -255,6 +298,9 @@ function VisibilityView({
               </div>
             </section>
           ))}
+          {canWrite && batchItems.length > 0 && (
+            <PublishBatchBar mode="unpublish" items={batchItems} />
+          )}
         </div>
       )}
 

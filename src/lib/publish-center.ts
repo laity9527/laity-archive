@@ -9,12 +9,15 @@
  * - 2026-12-10: 批次1 只读骨架创建——待发布清单（草稿实践/零已发布日志项目/禁用服务与FAQ）、
  *               可见性快照落点（沿用现有公开路由，不新造）、精选规则说明（与 pickFeatured 同源）；
  *               计数口径复用 getAdminOverview.draftCount，不另起第二套。
+ * - 2026-12-10: 批次2 写入闭环——待发布查询补前 8 字摘要列（实践 beforeContent/项目·服务 summary/
+ *               FAQ answer）供确认弹窗；re-export 批次键编解码/可写判定/错误码映射供动作与页面共享。
  */
 import { db } from "@/lib/db";
 import { getAdminOverview, getArchiveBoard } from "@/lib/projects";
 import {
   FEATURED_RULE,
   LANDING_BY_KIND,
+  excerptOf,
   groupPending,
   mapVisibility,
   toFeatured,
@@ -31,17 +34,25 @@ export {
   LANDING_BY_KIND,
   PENDING_KINDS,
   PENDING_KIND_LABEL,
+  WRITABLE_KINDS,
+  buildBatchKey,
+  errorLabel,
+  excerptOf,
   groupPending,
+  isWritableKind,
   mapVisibility,
+  parseBatchKey,
   toFeatured,
 } from "@/lib/publish-center-core";
 export type {
+  BatchEntry,
   FeaturedItem,
   PendingGroup,
   PendingItem,
   PendingKind,
   VisibilityGroup,
   VisibilityItem,
+  WritableKind,
 } from "@/lib/publish-center-core";
 
 export type PublishCenterData = {
@@ -60,22 +71,22 @@ export async function getPublishCenterData(userId: string): Promise<PublishCente
     projectsWithLogs, enabledServices, enabledFaqs, board] = await Promise.all([
     db.trace.findMany({
       where: { userId, isPublished: false },
-      select: { id: true, title: true, updatedAt: true },
+      select: { id: true, title: true, updatedAt: true, beforeContent: true },
       orderBy: { updatedAt: "desc" },
     }),
     db.project.findMany({
       where: { userId, logs: { none: { isPublished: true } } },
-      select: { id: true, name: true, updatedAt: true },
+      select: { id: true, name: true, summary: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     }),
     db.service.findMany({
       where: { enabled: false, deletedAt: null },
-      select: { id: true, title: true, updatedAt: true },
+      select: { id: true, title: true, summary: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     }),
     db.faq.findMany({
       where: { enabled: false, deletedAt: null },
-      select: { id: true, question: true, updatedAt: true },
+      select: { id: true, question: true, answer: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     }),
     db.trace.findMany({
@@ -102,11 +113,13 @@ export async function getPublishCenterData(userId: string): Promise<PublishCente
     getArchiveBoard(userId),
   ]);
 
+  // 摘要来源：实践取 BEFORE 正文开头（草稿本就只有作者可见），项目/服务取 summary，FAQ 取 answer。
+  // 只取前 8 字供确认弹窗辨认，全量内容不进页面、不进审计。
   const pendingItems: PendingItem[] = [
-    ...draftTraces.map((r) => ({ kind: "trace" as const, id: r.id, title: r.title, updatedAt: r.updatedAt, editHref: `/admin/logs/${r.id}/edit` })),
-    ...zeroLogProjects.map((r) => ({ kind: "project" as const, id: r.id, title: r.name, updatedAt: r.updatedAt, editHref: `/admin/projects?edit=${r.id}` })),
-    ...disabledServices.map((r) => ({ kind: "service" as const, id: r.id, title: r.title, updatedAt: r.updatedAt, editHref: `/admin/services?edit=${r.id}` })),
-    ...disabledFaqs.map((r) => ({ kind: "faq" as const, id: r.id, title: r.question, updatedAt: r.updatedAt, editHref: `/admin/faqs?edit=${r.id}` })),
+    ...draftTraces.map((r) => ({ kind: "trace" as const, id: r.id, title: r.title, excerpt: excerptOf(r.beforeContent), updatedAt: r.updatedAt, editHref: `/admin/logs/${r.id}/edit` })),
+    ...zeroLogProjects.map((r) => ({ kind: "project" as const, id: r.id, title: r.name, excerpt: excerptOf(r.summary) || "暂无摘要", updatedAt: r.updatedAt, editHref: `/admin/projects?edit=${r.id}` })),
+    ...disabledServices.map((r) => ({ kind: "service" as const, id: r.id, title: r.title, excerpt: excerptOf(r.summary), updatedAt: r.updatedAt, editHref: `/admin/services?edit=${r.id}` })),
+    ...disabledFaqs.map((r) => ({ kind: "faq" as const, id: r.id, title: r.question, excerpt: excerptOf(r.answer), updatedAt: r.updatedAt, editHref: `/admin/faqs?edit=${r.id}` })),
   ];
 
   const visibilityItems: VisibilityItem[] = [

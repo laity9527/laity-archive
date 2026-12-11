@@ -8,6 +8,9 @@
  * 修改记录：
  * - 2026-12-10: 批次1 只读骨架创建——四类分组顺序固定、落点由 kind 推导不新造路由、
  *               精选复用 pickFeatured 口径；无副作用、不查库。
+ * - 2026-12-10: 批次2 写入闭环——PendingItem 加 excerpt（确认弹窗前 8 字摘要）；新增批次键
+ *               buildBatchKey/parseBatchKey、可写类型 isWritableKind、摘要 excerptOf、
+ *               错误码映射 errorLabel；项目仍只读（WRITABLE_KINDS 不含 project）。均为纯函数。
  */
 import { pickFeatured, type FeaturedCandidate } from "./featured.ts";
 
@@ -22,14 +25,71 @@ export const PENDING_KIND_LABEL: Record<PendingKind, string> = {
   faq: "常见问题",
 };
 
-/** 每类待发布项：编辑入口指向既有后台页；无写动作（批次1 只读） */
+/** 每类待发布项：编辑入口指向既有后台页；excerpt 供逐条确认弹窗展示前 8 字摘要 */
 export type PendingItem = {
   kind: PendingKind;
   id: string;
   title: string;
+  excerpt: string;
   updatedAt: Date;
   editHref: string;
 };
+
+/** 批次动作条目：kind + id 的组合键，Action 入参只认这个结构，禁止客户端传正文 */
+export type BatchEntry = { kind: PendingKind; id: string };
+
+/** 可批量上架/下架的类型：项目无独立发布动作（由日志派生），故只读 */
+export const WRITABLE_KINDS = ["trace", "service", "faq"] as const;
+export type WritableKind = (typeof WRITABLE_KINDS)[number];
+
+export function isWritableKind(kind: PendingKind): kind is WritableKind {
+  return (WRITABLE_KINDS as readonly string[]).includes(kind);
+}
+
+/**
+ * 逐条确认弹窗展示用的短摘要：折叠空白后取前 8 字，超出加省略号。
+ * 摘要只供管理员在后台确认"是不是这一条"，不写进审计（FR-06 只记元数据）；
+ * 服务端闸门判定仍读库中完整正文，与这里展示的截断文本无关。
+ */
+export function excerptOf(value: string | null | undefined, max = 8): string {
+  const clean = (value ?? "").replace(/\s+/g, " ").trim();
+  return clean.length <= max ? clean : `${clean.slice(0, max)}…`;
+}
+
+/** 批次键：`kind:id`，用于勾选框 value 与回执定位；id 不含冒号，解析无歧义 */
+export function buildBatchKey(kind: PendingKind, id: string): string {
+  return `${kind}:${id}`;
+}
+
+/** 解析批次键；非法 kind / 空 id / 多余分段一律返回 null，交给动作层计为失败项 */
+export function parseBatchKey(key: string): BatchEntry | null {
+  const firstColon = key.indexOf(":");
+  if (firstColon <= 0 || firstColon === key.length - 1) return null;
+  const kind = key.slice(0, firstColon);
+  const id = key.slice(firstColon + 1);
+  if (!(PENDING_KINDS as readonly string[]).includes(kind) || !id) return null;
+  // id 内不再含冒号（CUID 不含），多段 key 视为非法
+  if (id.includes(":")) return null;
+  return { kind: kind as PendingKind, id };
+}
+
+/** 错误码 → 回执可读原因；未知码原样显示，不隐藏失败细节 */
+const PUBLISH_ERROR_LABEL: Record<string, string> = {
+  LOG_002: "内容不存在或不属于当前账号",
+  LOG_003: "敏感信息扫描未通过（LOG_003）",
+  LOG_005: "裁决门未通过，需补裁决说明（LOG_005）",
+  SERVICE_003: "服务不存在",
+  SERVICE_004: "服务已删除",
+  FAQ_003: "问答不存在",
+  FAQ_004: "问答已删除",
+  UNSUPPORTED: "该类型不支持此操作（项目由已发布日志派生）",
+  INVALID_KEY: "条目标识无效",
+  REJECTED: "无写入权限",
+};
+
+export function errorLabel(code: string): string {
+  return PUBLISH_ERROR_LABEL[code] ?? `操作失败（${code}）`;
+}
 
 export type PendingGroup = {
   kind: PendingKind;

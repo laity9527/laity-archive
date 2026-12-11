@@ -6,6 +6,8 @@
  * 创建日期：2026-12-08
  * 修改记录：
  * - 2026-12-08: 初始创建（权限收口 P0）。
+ * - 2026-12-10: 批次2 写入闭环——publish-actions.ts 加入 content:write 写动作映射，
+ *               发布中心两个动作纳入统一权限门禁断言（服务端越权直调被拒）。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -24,6 +26,7 @@ const ACTION_PERMISSIONS: Record<string, string> = {
   "src/app/admin/sync-actions.ts": "content:write",
   "src/app/admin/topic-actions.ts": "content:write",
   "src/app/admin/ai-actions.ts": "content:write",
+  "src/app/admin/publish-actions.ts": "content:write",
   "src/lib/faq-actions.ts": "content:write",
   "src/lib/lead-actions.ts": "content:write",
   "src/lib/service-actions.ts": "content:write",
