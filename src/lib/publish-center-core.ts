@@ -11,6 +11,8 @@
  * - 2026-12-10: 批次2 写入闭环——PendingItem 加 excerpt（确认弹窗前 8 字摘要）；新增批次键
  *               buildBatchKey/parseBatchKey、可写类型 isWritableKind、摘要 excerptOf、
  *               错误码映射 errorLabel；项目仍只读（WRITABLE_KINDS 不含 project）。均为纯函数。
+ * - 2026-12-11: 批次3 审计视图——新增审计动作白名单 AUDIT_TAB_ACTIONS、仅含四个非敏感字段的
+ *               AuditViewItem 与 mergeAuditEvents（两路合并/去重/时间降序/截断）；DAL 不改。
  */
 import { pickFeatured, type FeaturedCandidate } from "./featured.ts";
 
@@ -89,6 +91,48 @@ const PUBLISH_ERROR_LABEL: Record<string, string> = {
 
 export function errorLabel(code: string): string {
   return PUBLISH_ERROR_LABEL[code] ?? `操作失败（${code}）`;
+}
+
+/**
+ * 发布中心审计视图只展示上架/下架两类动作（FR-06 命名），其它后台动作不进本视图；
+ * 白名单在纯函数层固化，页面按此取数，避免把全站审计误当发布记录。
+ */
+export const AUDIT_TAB_ACTIONS = ["log.publish", "log.unpublish"] as const;
+
+/**
+ * 审计视图表格行：只保留四个非敏感字段，meta（可能含密钥/正文摘要）一律不带入渲染层。
+ * 类型刻意不含 meta，页面拿到的完整 AuditEvent 经 mergeAuditEvents 收敛后才渲染。
+ */
+export type AuditViewItem = {
+  id: string;
+  createdAt: Date;
+  action: string;
+  targetType: string;
+  targetId: string;
+  actorId: string;
+};
+
+/**
+ * 合并两路审计查询（listAuditEvents 一次只认一个 action），按时间降序取前 limit 条。
+ * 去重按 id（同一事件不会因两路查询重复出现）；同时间按 id 倒序，与 DAL 排序口径一致。
+ * 纯函数、不查库；DAL 保持"最新 100 条"原样，合并与截断在此完成。
+ */
+export function mergeAuditEvents<T extends AuditViewItem>(
+  groups: readonly (readonly T[])[],
+  limit = 20,
+): T[] {
+  const seen = new Set<string>();
+  return groups
+    .flat()
+    .filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    })
+    .sort((a, b) =>
+      b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id),
+    )
+    .slice(0, limit);
 }
 
 export type PendingGroup = {

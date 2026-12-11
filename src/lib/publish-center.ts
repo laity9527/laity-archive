@@ -11,6 +11,8 @@
  *               计数口径复用 getAdminOverview.draftCount，不另起第二套。
  * - 2026-12-10: 批次2 写入闭环——待发布查询补前 8 字摘要列（实践 beforeContent/项目·服务 summary/
  *               FAQ answer）供确认弹窗；re-export 批次键编解码/可写判定/错误码映射供动作与页面共享。
+ * - 2026-12-11: 批次3 审计视图——re-export AUDIT_TAB_ACTIONS/mergeAuditEvents/AuditViewItem；
+ *               审计取数仍走既有 listAuditEvents，本层不新增查询。
  */
 import { db } from "@/lib/db";
 import { getAdminOverview, getArchiveBoard } from "@/lib/projects";
@@ -30,6 +32,7 @@ import {
 
 // 纯函数与常量对页面/测试单源可见
 export {
+  AUDIT_TAB_ACTIONS,
   FEATURED_RULE,
   LANDING_BY_KIND,
   PENDING_KINDS,
@@ -41,10 +44,12 @@ export {
   groupPending,
   isWritableKind,
   mapVisibility,
+  mergeAuditEvents,
   parseBatchKey,
   toFeatured,
 } from "@/lib/publish-center-core";
 export type {
+  AuditViewItem,
   BatchEntry,
   FeaturedItem,
   PendingGroup,

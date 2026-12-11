@@ -1,8 +1,9 @@
 /**
  * 文件：src/app/admin/publish/page.tsx
  * 描述：发布中心——统一页头 + 4 张总览卡 + 实体类型筛选 + 待发布清单 + 前台可见性快照 +
- *       精选只读规则说明。批次2 起：有 content:write 者见勾选框与逐条上架/下架动作条，
- *       VIEWER 只读无写控件；空/载/错三态。计数口径复用 getAdminOverview.draftCount；落点沿用公开路由。
+ *       精选只读规则说明 + 最近发布记录（审计）。批次2 起：有 content:write 者见勾选框与逐条
+ *       上架/下架动作条，VIEWER 只读无写控件；空/载/错三态。计数口径复用 getAdminOverview.draftCount；
+ *       落点沿用公开路由。审计区仅 audit:read 可见，复用 listAuditEvents，只展示四列元数据。
  * 作者：张磊
  * 创建日期：2026-12-10
  * 修改记录：
@@ -10,6 +11,8 @@
  *               ?tab 服务端切换 + ?kind 实体筛选，均复用共享源；VIEWER 只读，无勾选框/写按钮。
  * - 2026-12-10: 批次2 写入闭环——loadData 带 canWrite；待发布清单接入 PublishBatchBar 上架，
  *               可见性快照的可写类型接入下架动作条；项目仍只读（由已发布日志派生，无独立发布动作）。
+ * - 2026-12-11: 批次3 审计视图——第三 tab=audit 仅 audit:read 可见/可取数，直链无权限降级 pending；
+ *               复用 listAuditEvents 取两类动作合并去重排序，只读四列不渲染 meta；kind 筛选与写控件不进审计区。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,6 +32,15 @@ import {
 } from "@/lib/publish-center";
 import { hasPermission } from "@/lib/permissions";
 import { getAdminOverview } from "@/lib/projects";
+import {
+  AUDIT_ACTION_LABELS,
+  listAuditEvents,
+} from "@/lib/audit";
+import {
+  AUDIT_TAB_ACTIONS,
+  mergeAuditEvents,
+  type AuditViewItem,
+} from "@/lib/publish-center";
 
 export const metadata: Metadata = {
   title: "发布中心",
@@ -49,6 +61,22 @@ function parseKind(value: string | undefined): PendingKind | "all" {
   return value && (PENDING_KINDS as readonly string[]).includes(value)
     ? (value as PendingKind)
     : "all";
+}
+
+/** 审计视图时间格式与 /admin/audit 同口径（UTC，秒级） */
+function formatTime(value: Date) {
+  return value.toISOString().slice(0, 19).replace("T", " ");
+}
+
+/**
+ * 审计取数：复用既有 listAuditEvents（一次只认一个 action），两路取回后由纯函数合并去重排序；
+ * 只在 audit tab 且通过 audit:read 后调用，其它视图不触发审计查询。
+ */
+async function loadAuditEvents() {
+  const groups = await Promise.all(
+    AUDIT_TAB_ACTIONS.map((action) => listAuditEvents(action)),
+  );
+  return mergeAuditEvents(groups);
 }
 
 /**
@@ -100,11 +128,18 @@ export default async function PublishCenterPage({ searchParams }: PublishPagePro
     redirect("/login?callbackUrl=%2Fadmin%2Fpublish");
   }
 
-  const tab = pick(query.tab) === "visibility" ? "visibility" : "pending";
+  const canWrite = canWriteOf(session.role);
+  const canAudit = hasPermission(session.role, "audit:read");
+  const requestedTab = pick(query.tab);
+  // 审计直链无权限降级到待发布（不 redirect），与 /admin/audit 的整页拒绝策略不同但同源于同一判据
+  const tab: "pending" | "visibility" | "audit" =
+    requestedTab === "audit"
+      ? canAudit ? "audit" : "pending"
+      : requestedTab === "visibility" ? "visibility" : "pending";
   const kind = parseKind(pick(query.kind));
   const { data, draftCount, publishedThisWeek } = await loadData(session.userId);
-  const canWrite = canWriteOf(session.role);
-  const batchItems = toBatchItems(data, tab);
+  const batchItems = tab === "audit" ? [] : toBatchItems(data, tab);
+  const auditEvents = tab === "audit" ? await loadAuditEvents() : [];
 
   const pendingTotal = data.pending.reduce((sum, group) => sum + group.count, 0);
   const visibleTotal = data.visibility.reduce((sum, group) => sum + group.count, 0);
@@ -118,9 +153,9 @@ export default async function PublishCenterPage({ searchParams }: PublishPagePro
   ];
 
   const kindHref = (next: PendingKind | "all") =>
-    `/admin/publish?tab=${tab}${next === "all" ? "" : `&kind=${next}`}`;
-  const tabHref = (next: "pending" | "visibility") =>
-    `/admin/publish?tab=${next}${kind === "all" ? "" : `&kind=${kind}`}`;
+    `/admin/publish?tab=${tab === "audit" ? "pending" : tab}${next === "all" ? "" : `&kind=${next}`}`;
+  const tabHref = (next: "pending" | "visibility" | "audit") =>
+    `/admin/publish?tab=${next}${next === "audit" || kind === "all" ? "" : `&kind=${kind}`}`;
 
   return (
     <>
@@ -154,25 +189,35 @@ export default async function PublishCenterPage({ searchParams }: PublishPagePro
           className={tab === "visibility" ? "border-b border-brown text-brown" : "border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"}>
           前台可见性快照
         </Link>
+        {canAudit && (
+          <Link href={tabHref("audit")} aria-current={tab === "audit" ? "page" : undefined}
+            className={tab === "audit" ? "border-b border-brown text-brown" : "border-b border-transparent text-ink-soft hover:border-ink hover:text-ink"}>
+            最近发布记录
+          </Link>
+        )}
       </nav>
 
-      <nav aria-label="按实体类型筛选" className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-sans text-xs">
-        <Link href={kindHref("all")} aria-current={kind === "all" ? "true" : undefined}
-          className={kind === "all" ? "text-ink underline" : "text-ink-soft hover:text-ink"}>
-          全部
-        </Link>
-        {PENDING_KINDS.map((item) => (
-          <Link key={item} href={kindHref(item)} aria-current={kind === item ? "true" : undefined}
-            className={kind === item ? "text-ink underline" : "text-ink-soft hover:text-ink"}>
-            {PENDING_KIND_LABEL[item]}
+      {tab !== "audit" && (
+        <nav aria-label="按实体类型筛选" className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-sans text-xs">
+          <Link href={kindHref("all")} aria-current={kind === "all" ? "true" : undefined}
+            className={kind === "all" ? "text-ink underline" : "text-ink-soft hover:text-ink"}>
+            全部
           </Link>
-        ))}
-      </nav>
+          {PENDING_KINDS.map((item) => (
+            <Link key={item} href={kindHref(item)} aria-current={kind === item ? "true" : undefined}
+              className={kind === item ? "text-ink underline" : "text-ink-soft hover:text-ink"}>
+              {PENDING_KIND_LABEL[item]}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {tab === "pending" ? (
         <PendingView data={data} kind={kind} draftCount={draftCount} canWrite={canWrite} batchItems={batchItems} />
-      ) : (
+      ) : tab === "visibility" ? (
         <VisibilityView data={data} kind={kind} canWrite={canWrite} batchItems={batchItems} />
+      ) : (
+        <AuditView events={auditEvents} />
       )}
     </>
   );
@@ -326,6 +371,65 @@ function VisibilityView({
           </p>
         </div>
       </section>
+    </section>
+  );
+}
+
+/**
+ * 审计视图：最近发布记录（上架/下架）只读区。
+ * 只渲染时间/动作/对象/操作者四列元数据——AuditViewItem 类型刻意不含 meta，
+ * 不展示正文、token、密钥；表格形态与 /admin/audit 同构（窄屏横滑提示）。
+ */
+function AuditView({ events }: { events: AuditViewItem[] }) {
+  return (
+    <section className="ui-section" aria-labelledby="audit-title">
+      <div className="ui-section-head">
+        <h2 id="audit-title" className="ui-section-title">
+          最近发布记录
+          <span className="ui-section-index">共 {events.length} 条</span>
+        </h2>
+        <span className="font-sans text-xs text-ink-soft">只读 · 仅上架/下架 · 不含正文</span>
+      </div>
+
+      {events.length === 0 ? (
+        <p className="ui-empty" role="status">
+          还没有发布记录。上架或下架内容后会出现在这里。
+        </p>
+      ) : (
+        <>
+          <p className="admin-table-hint">表格可左右滑动查看完整内容</p>
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-left">
+              <thead className="sticky top-0 z-10 bg-paper">
+                <tr className="border-y border-hairline font-sans text-xs text-ink-soft">
+                  <th scope="col" className="py-2 font-normal">时间（UTC）</th>
+                  <th scope="col" className="py-2 font-normal">动作</th>
+                  <th scope="col" className="py-2 font-normal">对象</th>
+                  <th scope="col" className="py-2 font-normal">操作者</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event) => (
+                  <tr key={event.id} className="border-b border-hairline align-top font-sans text-xs">
+                    <td className="whitespace-nowrap py-3.5 pr-5 font-mono text-ink-soft">
+                      {formatTime(event.createdAt)}
+                    </td>
+                    <td className="whitespace-nowrap py-3.5 pr-5 text-ink">
+                      {AUDIT_ACTION_LABELS[event.action] ?? event.action}
+                    </td>
+                    <td className="whitespace-nowrap py-3.5 pr-5 font-mono text-ink-soft">
+                      {event.targetType} · {event.targetId.slice(0, 10)}…
+                    </td>
+                    <td className="whitespace-nowrap py-3.5 pr-5 font-mono text-ink-soft">
+                      {event.actorId.slice(0, 10)}…
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </section>
   );
 }

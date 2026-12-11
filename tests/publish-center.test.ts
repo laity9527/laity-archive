@@ -8,12 +8,15 @@
  *               落点由 kind 推导不新造路由、精选与 pickFeatured 同源、空清单恒返回四组零计数。
  * - 2026-12-10: 批次2 写入闭环——补摘要截断、批次键编解码往返/非法键、可写类型（项目只读）、
  *               错误码映射与 Server Action 服务端鉴权/审计元数据契约断言。
+ * - 2026-12-11: 批次3 审计视图——补审计动作白名单、两路合并去重排序截断纯函数断言，
+ *               以及 audit:read 权限显隐/直链降级/表格不渲染 meta 的源码契约断言。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import {
+  AUDIT_TAB_ACTIONS,
   FEATURED_RULE,
   LANDING_BY_KIND,
   buildBatchKey,
@@ -22,8 +25,10 @@ import {
   groupPending,
   isWritableKind,
   mapVisibility,
+  mergeAuditEvents,
   parseBatchKey,
   toFeatured,
+  type AuditViewItem,
   type PendingItem,
   type VisibilityItem,
 } from "../src/lib/publish-center-core.ts";
@@ -186,4 +191,51 @@ test("交互组件：VIEWER 无写控件由页面服务端控制，回执 role=s
   assert.match(component, /showModal\(\)/);
   assert.match(component, /逐条确认/);
   assert.match(component, /aria-label=\{`\$\{verb\}：\$\{item\.title\}`\}/);
+});
+
+test("审计视图：动作白名单只含上架/下架两类（FR-06 命名）", () => {
+  assert.deepEqual([...AUDIT_TAB_ACTIONS], ["log.publish", "log.unpublish"]);
+});
+
+test("审计合并：两路取数按 id 去重、时间倒序、默认取前 20 条", () => {
+  const ev = (id: string, iso: string): AuditViewItem => ({
+    id,
+    createdAt: new Date(iso),
+    action: "log.publish",
+    targetType: "trace",
+    targetId: `target-${id}`,
+    actorId: "actor-1",
+  });
+  const publish = [ev("a", "2026-12-01T10:00:00Z"), ev("c", "2026-12-03T10:00:00Z")];
+  const unpublish = [ev("a", "2026-12-01T10:00:00Z"), ev("b", "2026-12-02T10:00:00Z")];
+  const merged = mergeAuditEvents([publish, unpublish]);
+  assert.deepEqual(merged.map((item) => item.id), ["c", "b", "a"], "id=a 两路重复只保留一条，按时间倒序");
+  assert.equal(mergeAuditEvents([publish, unpublish], 2).length, 2, "limit 生效");
+  assert.deepEqual(mergeAuditEvents([[], []]), [], "两路皆空返回空数组");
+  // 同时间按 id 倒序，与 DAL 的 createdAt/id 双排序口径一致
+  const tie = mergeAuditEvents([[ev("z", "2026-12-05T00:00:00Z"), ev("y", "2026-12-05T00:00:00Z")]]);
+  assert.deepEqual(tie.map((item) => item.id), ["z", "y"]);
+});
+
+test("审计视图：audit:read 显隐、直链降级、不渲染 meta、不进写控件与筛选", () => {
+  const page = read("src/app/admin/publish/page.tsx");
+  // 权限判据与 /admin/audit 同源（hasPermission(role, audit:read)）
+  assert.match(page, /const canAudit = hasPermission\(session\.role, "audit:read"\)/);
+  assert.match(page, /requestedTab === "audit"[\s\S]{0,80}canAudit \? "audit" : "pending"/, "直链无权限降级 pending");
+  assert.match(page, /\{canAudit && \(\s*<Link href=\{tabHref\("audit"\)\}[\s\S]{0,300}最近发布记录/, "tab 仅 audit:read 可见");
+  // 审计取数只走既有 DAL，按白名单两路取
+  assert.match(page, /AUDIT_TAB_ACTIONS\.map\(\(action\) => listAuditEvents\(action\)\)/);
+  assert.match(page, /const auditEvents = tab === "audit" \? await loadAuditEvents\(\) : \[\]/, "非审计视图不查审计");
+  // 筛选与写控件在 audit tab 不渲染
+  assert.match(page, /\{tab !== "audit" && \([\s\S]{0,80}按实体类型筛选/);
+  assert.match(page, /const batchItems = tab === "audit" \? \[\] : toBatchItems/);
+  // 表格四列元数据，AuditViewItem 不含 meta；审计函数体内不出现 meta 渲染
+  const auditFn = page.slice(page.indexOf("function AuditView("));
+  assert.match(auditFn, /时间（UTC）/);
+  assert.match(auditFn, /操作者/);
+  assert.match(auditFn, /AUDIT_ACTION_LABELS\[event\.action\]/);
+  assert.doesNotMatch(auditFn, /event\.meta|metaText|JSON\.stringify/, "审计区不得渲染 meta/正文");
+  const core = read("src/lib/publish-center-core.ts");
+  const auditType = core.slice(core.indexOf("export type AuditViewItem"), core.indexOf("export function mergeAuditEvents"));
+  assert.doesNotMatch(auditType, /\bmeta\b/, "AuditViewItem 类型不含 meta 字段");
 });
