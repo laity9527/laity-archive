@@ -21,6 +21,8 @@
  *               作品档案已在 quickIndex 中故下沉首屏；只改默认配置，渲染层与校验逻辑未动。
  * - 2026-12-11: 文案评测 C-03——heroSubtitle 末尾补受众一句「给需要可核对工程证据的独立开发者与团队」，
  *               主标题不动；与 DB 存量同改，主标题/CTA/校验逻辑未动。
+ * - 2026-12-11: 文案核对——去掉写死的"24 篇/24 天"（实测已 29 条，与首页指标条自相矛盾）；
+ *               siteDescription 与 heroSubtitle 改为不依赖计数的表述，与 site.ts 默认值逐字同步，DB 同改。
 */
 
 /** 单例配置行的固定主键 */
@@ -500,11 +502,11 @@ export type SiteConfigRow = { id: string } & {
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   siteName: "Laity 项目档案库",
   siteDescription:
-    "厂牌官网与工程实践档案：24 篇按日复盘记录决策、踩坑与验证，每条带 SHA-256 摘要可核对是否被改动。",
+    "厂牌官网与工程实践档案：按日复盘记录决策、踩坑与验证，每条带 SHA-256 摘要可核对是否被改动。",
   brandMark: "LAITY",
   heroTitle: "数字档案，记录每一次工程决策。",
   heroSubtitle:
-    "从五层防线到多租户证据站——24 天、24 篇按日工程实践，记录每一次决策与验证。给需要可核对工程证据的独立开发者与团队。",
+    "从五层防线到多租户证据站——按日工程实践，记录每一次决策与验证。给需要可核对工程证据的独立开发者与团队。",
   contactEmail: null,
   icp: null,
   policeIcp: null,
