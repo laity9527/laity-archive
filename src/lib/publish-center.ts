@@ -46,6 +46,7 @@ export {
   mapVisibility,
   mergeAuditEvents,
   parseBatchKey,
+  publishActionLabel,
   toFeatured,
 } from "@/lib/publish-center-core";
 export type {
@@ -96,22 +97,22 @@ export async function getPublishCenterData(userId: string): Promise<PublishCente
     }),
     db.trace.findMany({
       where: { userId, isPublished: true },
-      select: { id: true, title: true },
+      select: { id: true, title: true, beforeContent: true },
       orderBy: { updatedAt: "desc" },
     }),
     db.project.findMany({
       where: { userId, logs: { some: { isPublished: true } } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, summary: true },
       orderBy: { updatedAt: "desc" },
     }),
     db.service.findMany({
       where: { enabled: true, deletedAt: null },
-      select: { id: true, title: true },
+      select: { id: true, title: true, summary: true },
       orderBy: [{ sort: "asc" }, { createdAt: "asc" }],
     }),
     db.faq.findMany({
       where: { enabled: true, deletedAt: null },
-      select: { id: true, question: true },
+      select: { id: true, question: true, answer: true },
       orderBy: [{ sort: "asc" }, { createdAt: "asc" }],
     }),
     // 精选看板与首页/归档同源；userId 过滤保持租户口径
@@ -127,11 +128,12 @@ export async function getPublishCenterData(userId: string): Promise<PublishCente
     ...disabledFaqs.map((r) => ({ kind: "faq" as const, id: r.id, title: r.question, excerpt: excerptOf(r.answer), updatedAt: r.updatedAt, editHref: `/admin/faqs?edit=${r.id}` })),
   ];
 
+  // 下架确认弹窗需要辨认条目，可见性项也补前 8 字摘要；与 pending 同源，全量内容不进页面/审计
   const visibilityItems: VisibilityItem[] = [
-    ...publishedTraces.map((r) => ({ kind: "trace" as const, id: r.id, title: r.title, landing: LANDING_BY_KIND.trace })),
-    ...projectsWithLogs.map((r) => ({ kind: "project" as const, id: r.id, title: r.name, landing: LANDING_BY_KIND.project })),
-    ...enabledServices.map((r) => ({ kind: "service" as const, id: r.id, title: r.title, landing: LANDING_BY_KIND.service })),
-    ...enabledFaqs.map((r) => ({ kind: "faq" as const, id: r.id, title: r.question, landing: LANDING_BY_KIND.faq })),
+    ...publishedTraces.map((r) => ({ kind: "trace" as const, id: r.id, title: r.title, excerpt: excerptOf(r.beforeContent), landing: LANDING_BY_KIND.trace })),
+    ...projectsWithLogs.map((r) => ({ kind: "project" as const, id: r.id, title: r.name, excerpt: excerptOf(r.summary) || "暂无摘要", landing: LANDING_BY_KIND.project })),
+    ...enabledServices.map((r) => ({ kind: "service" as const, id: r.id, title: r.title, excerpt: excerptOf(r.summary), landing: LANDING_BY_KIND.service })),
+    ...enabledFaqs.map((r) => ({ kind: "faq" as const, id: r.id, title: r.question, excerpt: excerptOf(r.answer), landing: LANDING_BY_KIND.faq })),
   ];
 
   return {

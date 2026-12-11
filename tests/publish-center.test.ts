@@ -10,6 +10,8 @@
  *               错误码映射与 Server Action 服务端鉴权/审计元数据契约断言。
  * - 2026-12-11: 批次3 审计视图——补审计动作白名单、两路合并去重排序截断纯函数断言，
  *               以及 audit:read 权限显隐/直链降级/表格不渲染 meta 的源码契约断言。
+ * - 2026-12-11: 优化批 O1/O2——补 publishActionLabel 按实体类型细化断言、VisibilityItem.excerpt
+ *               与 DAL 摘要列断言；审计源码断言改用 publishActionLabel。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -27,6 +29,7 @@ import {
   mapVisibility,
   mergeAuditEvents,
   parseBatchKey,
+  publishActionLabel,
   toFeatured,
   type AuditViewItem,
   type PendingItem,
@@ -63,10 +66,10 @@ test("分组按 kind 归类并各自按更新时间降序", () => {
 
 test("可见性落点由 kind 推导，四类都有既有公开路由，不新造路径", () => {
   const items: VisibilityItem[] = [
-    { kind: "trace", id: "t1", title: "实践", landing: [] },
-    { kind: "service", id: "s1", title: "服务", landing: [] },
-    { kind: "faq", id: "f1", title: "问答", landing: [] },
-    { kind: "project", id: "p1", title: "项目", landing: [] },
+    { kind: "trace", id: "t1", title: "实践", excerpt: "摘要", landing: [] },
+    { kind: "service", id: "s1", title: "服务", excerpt: "摘要", landing: [] },
+    { kind: "faq", id: "f1", title: "问答", excerpt: "摘要", landing: [] },
+    { kind: "project", id: "p1", title: "项目", excerpt: "摘要", landing: [] },
   ];
   const groups = mapVisibility(items);
   assert.deepEqual(groups.map((g) => g.count), [1, 1, 1, 1]);
@@ -233,9 +236,39 @@ test("审计视图：audit:read 显隐、直链降级、不渲染 meta、不进�
   const auditFn = page.slice(page.indexOf("function AuditView("));
   assert.match(auditFn, /时间（UTC）/);
   assert.match(auditFn, /操作者/);
-  assert.match(auditFn, /AUDIT_ACTION_LABELS\[event\.action\]/);
+  assert.match(auditFn, /publishActionLabel\(event\.action, event\.targetType\)/);
   assert.doesNotMatch(auditFn, /event\.meta|metaText|JSON\.stringify/, "审计区不得渲染 meta/正文");
   const core = read("src/lib/publish-center-core.ts");
   const auditType = core.slice(core.indexOf("export type AuditViewItem"), core.indexOf("export function mergeAuditEvents"));
   assert.doesNotMatch(auditType, /\bmeta\b/, "AuditViewItem 类型不含 meta 字段");
+});
+
+test("优化 O2：审计动作标签按实体类型细化，实践沿用日志命名、其它类型可读", () => {
+  assert.equal(publishActionLabel("log.publish", "trace"), "发布实践");
+  assert.equal(publishActionLabel("log.unpublish", "trace"), "下架实践");
+  assert.equal(publishActionLabel("log.publish", "service"), "上架服务");
+  assert.equal(publishActionLabel("log.unpublish", "service"), "下架服务");
+  assert.equal(publishActionLabel("log.publish", "faq"), "上架问答");
+  assert.equal(publishActionLabel("log.unpublish", "faq"), "下架问答");
+  assert.equal(publishActionLabel("log.publish", "project"), "上架项目");
+  // 未知动作原样返回，不隐藏细节
+  assert.equal(publishActionLabel("preview.create", "trace"), "preview.create");
+  // 未动全局标签表与 /admin/audit
+  const core = read("src/lib/publish-center-core.ts");
+  assert.match(core, /export function publishActionLabel/);
+  const auditPage = read("src/app/admin/audit/page.tsx");
+  assert.match(auditPage, /AUDIT_ACTION_LABELS\[event\.action\]/, "/admin/audit 全局标签表未改");
+});
+
+test("优化 O1：可见性项带摘要，DAL 为四类可见实体补了摘要列", () => {
+  const dal = read("src/lib/publish-center.ts");
+  // 取可见性查询区块（从已发布实践查询起，排除前半段 pending 查询），逐列断言摘要列已补
+  const visQuery = dal.slice(dal.indexOf("where: { userId, isPublished: true }"));
+  assert.match(visQuery, /select: \{ id: true, title: true, beforeContent: true \}/);
+  assert.match(visQuery, /where: \{ enabled: true, deletedAt: null \},\s*select: \{ id: true, title: true, summary: true \}/);
+  assert.match(visQuery, /where: \{ enabled: true, deletedAt: null \},\s*select: \{ id: true, question: true, answer: true \}/);
+  assert.match(visQuery, /excerpt: excerptOf\(r\.beforeContent\)/);
+  assert.match(visQuery, /excerpt: excerptOf\(r\.answer\)/);
+  const core = read("src/lib/publish-center-core.ts");
+  assert.match(core, /export type VisibilityItem = \{[\s\S]{0,200}excerpt: string/);
 });

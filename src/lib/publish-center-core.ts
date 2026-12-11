@@ -13,6 +13,8 @@
  *               错误码映射 errorLabel；项目仍只读（WRITABLE_KINDS 不含 project）。均为纯函数。
  * - 2026-12-11: 批次3 审计视图——新增审计动作白名单 AUDIT_TAB_ACTIONS、仅含四个非敏感字段的
  *               AuditViewItem 与 mergeAuditEvents（两路合并/去重/时间降序/截断）；DAL 不改。
+ * - 2026-12-11: 优化批 O1/O2——VisibilityItem 加 excerpt（下架确认可辨认）；新增纯函数
+ *               publishActionLabel 按实体类型细化审计动作标签（仅展示层，不改 action 值）。
  */
 import { pickFeatured, type FeaturedCandidate } from "./featured.ts";
 
@@ -142,13 +144,30 @@ export type PendingGroup = {
   items: PendingItem[];
 };
 
-/** 可见性快照条目：落点是既有公开路由的文字说明，不新造路径 */
+/** 可见性快照条目：落点是既有公开路由的文字说明，不新造路径；excerpt 供下架确认弹窗辨认 */
 export type VisibilityItem = {
   kind: PendingKind;
   id: string;
   title: string;
+  excerpt: string;
   landing: readonly string[];
 };
+
+/**
+ * 审计动作标签按实体类型细化：发布中心用 log.publish/log.unpublish 记四类实体，
+ * 全局 AUDIT_ACTION_LABELS 只能给出「发布实践/下架实践」（按日志命名），服务/FAQ 语义不准。
+ * 本函数只在发布中心审计视图的展示层使用——action 值、全局标签表、/admin/audit 均不动。
+ * 未知动作原样返回，不隐藏细节。
+ */
+export function publishActionLabel(action: string, targetType: string): string {
+  const subject = targetType === "service" ? "服务"
+    : targetType === "faq" ? "问答"
+    : targetType === "project" ? "项目"
+    : "实践";
+  if (action === "log.publish") return targetType === "trace" ? "发布实践" : `上架${subject}`;
+  if (action === "log.unpublish") return targetType === "trace" ? "下架实践" : `下架${subject}`;
+  return action;
+}
 
 export type VisibilityGroup = {
   kind: PendingKind;

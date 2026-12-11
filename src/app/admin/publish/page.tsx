@@ -13,6 +13,8 @@
  *               可见性快照的可写类型接入下架动作条；项目仍只读（由已发布日志派生，无独立发布动作）。
  * - 2026-12-11: 批次3 审计视图——第三 tab=audit 仅 audit:read 可见/可取数，直链无权限降级 pending；
  *               复用 listAuditEvents 取两类动作合并去重排序，只读四列不渲染 meta；kind 筛选与写控件不进审计区。
+ * - 2026-12-11: 优化批 O1/O2——AuditView 动作标签按实体类型细化（publishActionLabel），服务/FAQ 不再误标"发布实践"；
+ *               可见性快照项带摘要，下架确认弹窗可辨认（此前显示"（无）"）。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -32,13 +34,11 @@ import {
 } from "@/lib/publish-center";
 import { hasPermission } from "@/lib/permissions";
 import { getAdminOverview } from "@/lib/projects";
-import {
-  AUDIT_ACTION_LABELS,
-  listAuditEvents,
-} from "@/lib/audit";
+import { listAuditEvents } from "@/lib/audit";
 import {
   AUDIT_TAB_ACTIONS,
   mergeAuditEvents,
+  publishActionLabel,
   type AuditViewItem,
 } from "@/lib/publish-center";
 
@@ -415,7 +415,7 @@ function AuditView({ events }: { events: AuditViewItem[] }) {
                       {formatTime(event.createdAt)}
                     </td>
                     <td className="whitespace-nowrap py-3.5 pr-5 text-ink">
-                      {AUDIT_ACTION_LABELS[event.action] ?? event.action}
+                      {publishActionLabel(event.action, event.targetType)}
                     </td>
                     <td className="whitespace-nowrap py-3.5 pr-5 font-mono text-ink-soft">
                       {event.targetType} · {event.targetId.slice(0, 10)}…
