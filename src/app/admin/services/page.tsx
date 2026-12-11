@@ -14,6 +14,8 @@
  *               （提交失败带 ?field= 时滚动聚焦出错字段）；校验与动作未动。
  * - 2026-12-10: P1-2 行操作按钮化——「保存状态/删除」改 .admin-op 轻量按钮（删除加 --danger）；表单、权限判据与动作未动。
  * - 2026-12-10: V43 收尾——行内启用开关换用通用客户端组件 EnabledToggle（勾选即标记未保存并突出保存按钮）；表单 action、权限判据与取数未动。
+ * - 2026-12-11: BG-01 列表默认排除软删除项——searchParams 加 showDeleted，传 listServices.includeDeleted；
+ *               列表上方加「显示已删除项/只看在用」切换链接；表单、权限判据与 action 未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -50,6 +52,7 @@ type Props = {
     saved?: string | string[];
     enabled?: string | string[];
     deleted?: string | string[];
+    showDeleted?: string | string[];
   }>;
 };
 
@@ -72,8 +75,9 @@ export default async function AdminServicesPage({ searchParams }: Props) {
   const canWrite = session.permissions.includes("content:write");
 
   const id = pick(query.id);
+  const showDeleted = pick(query.showDeleted) === "1";
   const [list, editing] = await Promise.all([
-    listServices({ page: 1, pageSize: PAGE_SIZE }),
+    listServices({ page: 1, pageSize: PAGE_SIZE, includeDeleted: showDeleted }),
     id ? getService(id) : Promise.resolve(null),
   ]);
   const error = pick(query.error);
@@ -92,6 +96,13 @@ export default async function AdminServicesPage({ searchParams }: Props) {
       />
 
       <AdminHelp kind="services" />
+
+      <p className="mt-6 font-sans text-xs text-ink-soft">
+        {showDeleted ? "当前含已删除条目。" : "已隐藏软删除条目。"}
+        <Link href={showDeleted ? "/admin/services" : "/admin/services?showDeleted=1"} className="ml-2 border-b border-ink text-ink">
+          {showDeleted ? "只看在用" : "显示已删除项"}
+        </Link>
+      </p>
 
       {error && (
         <p id="form-error" role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">

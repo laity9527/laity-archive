@@ -18,6 +18,8 @@
  * - 2026-12-08: 批次5 步骤②——写操作按 media:write 隐藏（独立于 content:write）；只读列表/预览/筛选保留。
  *               顺手修复实测发现的既有 390px 溢出：筛选 select 长选项撑破栅格，label 加 min-w-0、select 加 w-full。
  * - 2026-12-10: P1-2 行操作按钮化——「打开文件/解绑/绑定/保存标记/删除」改 .admin-op 轻量按钮（删除加 --danger）；media:write 判据与动作未动。
+ * - 2026-12-11: BG-01 列表默认排除软删除项——searchParams 加 showDeleted，传 listMedia.includeDeleted；
+ *               切换链接与轨迹筛选/分页链接保留该参数；提示文案改为实际口径；上传/绑定/删除 action 未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -57,6 +59,7 @@ type Props = {
     unbound?: string | string[];
     evidence?: string | string[];
     deleted?: string | string[];
+    showDeleted?: string | string[];
   }>;
 };
 
@@ -79,9 +82,11 @@ export default async function AdminMediaPage({ searchParams }: Props) {
 
   const traceFilter = pick(query.traceId) ?? "";
   const page = Math.max(1, Number(pick(query.page) ?? "1") || 1);
+  const showDeleted = pick(query.showDeleted) === "1";
+  const withDeleted = (href: string) => (showDeleted ? `${href}&showDeleted=1` : href);
 
   const [media, traces] = await Promise.all([
-    listMedia({ userId: session.userId, traceId: traceFilter || undefined, page, pageSize: PAGE_SIZE }),
+    listMedia({ userId: session.userId, traceId: traceFilter || undefined, page, pageSize: PAGE_SIZE, includeDeleted: showDeleted }),
     listTraceOptions(session.userId),
   ]);
 
@@ -119,9 +124,20 @@ export default async function AdminMediaPage({ searchParams }: Props) {
       {bound && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已绑定轨迹。</p>}
       {unbound && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已解绑。</p>}
       {evidence && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">证据标记已更新。</p>}
-      {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除（软删除，仍在列表可见）。</p>}
+      {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除（软删除）；可点「显示已删除项」查看。</p>}
+
+      <p className="mt-6 font-sans text-xs text-ink-soft">
+        {showDeleted ? "当前含已删除条目。" : "已隐藏软删除条目。"}
+        <Link
+          href={`/admin/media?traceId=${traceFilter}${showDeleted ? "" : "&showDeleted=1"}`}
+          className="ml-2 border-b border-ink text-ink"
+        >
+          {showDeleted ? "只看在用" : "显示已删除项"}
+        </Link>
+      </p>
 
       <form method="get" action="/admin/media" className="mt-8 grid gap-3 border-y border-hairline py-4 sm:grid-cols-[200px_auto]">
+        {showDeleted && <input type="hidden" name="showDeleted" value="1" />}
         <label className="flex min-w-0 flex-col gap-1 font-sans text-xs text-ink-soft">
           按轨迹筛选
           <select
@@ -261,7 +277,7 @@ export default async function AdminMediaPage({ searchParams }: Props) {
           {pageLinks.map((n) => (
             <Link
               key={n}
-              href={`/admin/media?traceId=${traceFilter}&page=${n}`}
+              href={withDeleted(`/admin/media?traceId=${traceFilter}&page=${n}`)}
               aria-label={`第 ${n} 页`}
               aria-current={n === page ? "page" : undefined}
               className={`border px-3 py-1 ${n === page ? "border-brown text-brown" : "border-hairline text-ink-soft"}`}

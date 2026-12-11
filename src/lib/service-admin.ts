@@ -9,6 +9,8 @@
  * - 2026-11-23: 质量加固 Phase：SaveServiceResult 联合类型移除死成员 SERVICE_001
  *               （saveService 仅产 SERVICE_002/SERVICE_004，SERVICE_001 无产生路径，类型收窄到实际实现）
  * - 2026-11-26: FORM-RISK-06：SERVICE_002 返回具体校验字段，供 Action 回传
+ * - 2026-12-11: BG-01 列表默认排除软删除项——ListServicesQuery 加 includeDeleted（默认 false），
+ *               findMany 与 count 同步同一 where；前台 listEnabledServices 口径未动。
  */
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -56,7 +58,7 @@ function toAdminService(row: {
   return row;
 }
 
-export type ListServicesQuery = { page: number; pageSize: number };
+export type ListServicesQuery = { page: number; pageSize: number; includeDeleted?: boolean };
 
 export type ListServicesResult = {
   items: AdminService[];
@@ -66,14 +68,16 @@ export type ListServicesResult = {
 };
 
 export async function listServices(query: ListServicesQuery): Promise<ListServicesResult> {
+  const where = query.includeDeleted ? {} : { deletedAt: null };
   const [rows, total] = await Promise.all([
     db.service.findMany({
+      where,
       select: SERVICE_SELECT,
       orderBy: [{ sort: "asc" }, { createdAt: "asc" }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
     }),
-    db.service.count(),
+    db.service.count({ where }),
   ]);
 
   return { items: rows.map(toAdminService), total, page: query.page, pageSize: query.pageSize };

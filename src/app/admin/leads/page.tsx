@@ -11,6 +11,8 @@
  * - 2026-12-08: V21 空态容器统一为 admin-empty + role=status；筛选与取数未动。
  * - 2026-12-08: V29 写操作权限显示——关闭/删除按 content:write 隐藏，详情入口保留。
  * - 2026-12-10: P1-2 行操作按钮化——「详情/关闭/删除」改 .admin-op 轻量按钮（删除加 --danger）；权限判据、动作与取数未动。
+ * - 2026-12-11: BG-01 列表默认排除软删除项——searchParams 加 showDeleted，传 listLeads.includeDeleted；
+ *               切换链接与状态筛选/分页链接保留该参数；提示文案「仍在回收站可见」改为实际口径；action 未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -55,6 +57,7 @@ type Props = {
     replied?: string | string[];
     closed?: string | string[];
     deleted?: string | string[];
+    showDeleted?: string | string[];
   }>;
 };
 
@@ -80,8 +83,11 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
       ? (rawStatus as LeadStatusFilter)
       : "ALL";
   const page = Math.max(1, Number(pick(query.page) ?? "1") || 1);
+  const showDeleted = pick(query.showDeleted) === "1";
+  const leadsBase = `/admin/leads${status === "ALL" ? "" : `?status=${status}`}`;
+  const withDeleted = (href: string) => (showDeleted ? `${href}${href.includes("?") ? "&" : "?"}showDeleted=1` : href);
 
-  const { items, total } = await listLeads({ status, page, pageSize: PAGE_SIZE });
+  const { items, total } = await listLeads({ status, page, pageSize: PAGE_SIZE, includeDeleted: showDeleted });
   const error = pick(query.error);
   const replied = pick(query.replied);
   const closed = pick(query.closed);
@@ -109,7 +115,7 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
         {STATUS_FILTERS.map((filter) => (
           <Link
             key={filter.value}
-            href={`/admin/leads${filter.value === "ALL" ? "" : `?status=${filter.value}`}`}
+            href={withDeleted(`/admin/leads${filter.value === "ALL" ? "" : `?status=${filter.value}`}`)}
             className={`border px-3 py-1 ${
               status === filter.value ? "border-brown text-brown" : "border-hairline text-ink-soft"
             }`}
@@ -119,6 +125,13 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
         ))}
       </div>
 
+      <p className="mt-6 font-sans text-xs text-ink-soft">
+        {showDeleted ? "当前含已删除条目。" : "已隐藏软删除条目。"}
+        <Link href={showDeleted ? leadsBase : withDeleted(leadsBase)} className="ml-2 border-b border-ink text-ink">
+          {showDeleted ? "只看在用" : "显示已删除项"}
+        </Link>
+      </p>
+
       {error && (
         <p role="alert" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">
           {ERROR_TEXT[error] ?? "操作没有完成。"}
@@ -126,7 +139,7 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
       )}
       {replied && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已标记回复。</p>}
       {closed && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已关闭。</p>}
-      {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除（软删除，仍在回收站可见）。</p>}
+      {deleted && <p role="status" className="mt-6 border border-ink px-4 py-3 font-sans text-xs text-ink">已删除（软删除）；可点「显示已删除项」查看。</p>}
 
       {items.length === 0 ? (
         <p role="status" className="admin-empty font-sans text-sm text-ink-soft">
@@ -188,7 +201,7 @@ export default async function AdminLeadsPage({ searchParams }: Props) {
           {pageLinks.map((n) => (
             <Link
               key={n}
-              href={`/admin/leads?status=${status}&page=${n}`}
+              href={withDeleted(`/admin/leads?status=${status}&page=${n}`)}
               className={`border px-3 py-1 ${n === page ? "border-brown text-brown" : "border-hairline text-ink-soft"}`}
             >
               {n}

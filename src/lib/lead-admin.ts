@@ -8,6 +8,8 @@
  * - 2026-11-19: 初始创建（V5 Phase 2 任务 1）。状态流转 NEW/SPAM→REPLIED→ARCHIVED；
  *               软删除只翻 deletedAt 不动行；ip 只存 ipHash（sha256(ip + LEADS_IP_SALT)，不留明文）
  * - 2026-11-26: FORM-RISK-02：回复备注服务端补 500 字上限，超限不查库、不写审计
+ * - 2026-12-11: BG-01 列表默认排除软删除项——ListLeadsQuery 加 includeDeleted（默认 false），
+ *               where 合并进现有状态筛选（不覆盖），findMany 与 count 同步；软删除 action 未动。
  */
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
@@ -42,6 +44,7 @@ export type ListLeadsQuery = {
   status?: LeadStatusFilter;
   page: number;
   pageSize: number;
+  includeDeleted?: boolean;
 };
 
 export type ListLeadsResult = {
@@ -121,7 +124,10 @@ export async function createLead(input: {
 }
 
 export async function listLeads(query: ListLeadsQuery): Promise<ListLeadsResult> {
-  const where = query.status && query.status !== "ALL" ? { status: query.status } : {};
+  const where = {
+    ...(query.status && query.status !== "ALL" ? { status: query.status } : {}),
+    ...(query.includeDeleted ? {} : { deletedAt: null }),
+  };
   const [rows, total] = await Promise.all([
     db.lead.findMany({
       where,

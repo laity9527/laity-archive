@@ -9,6 +9,8 @@
  *               listEvidenceMediaHashes 供发布时把附属媒体哈希清单冻结进版本行
  * - 2026-11-24: 权限收口 P2：创建写入 userId，列表/详情/证据清单叠加 userId；
  *               绑定、解绑、证据标记、软删除同时校验媒体与目标轨迹归属
+ * - 2026-12-11: BG-01 列表默认排除软删除项——ListMediaQuery 加 includeDeleted（默认 false），
+ *               deletedAt 条件叠加进 mediaListWhere（租户与轨迹归属不变），findMany/count 同步。
  */
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -76,6 +78,7 @@ export type ListMediaQuery = {
   traceId?: string;
   page: number;
   pageSize: number;
+  includeDeleted?: boolean;
 };
 
 export type ListMediaResult = {
@@ -86,7 +89,10 @@ export type ListMediaResult = {
 };
 
 export async function listMedia(query: ListMediaQuery): Promise<ListMediaResult> {
-  const where = mediaListWhere(query.userId, query.traceId);
+  const where = {
+    ...mediaListWhere(query.userId, query.traceId),
+    ...(query.includeDeleted ? {} : { deletedAt: null }),
+  };
   const [rows, total] = await Promise.all([
     db.media.findMany({
       where,

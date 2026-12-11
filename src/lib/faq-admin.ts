@@ -9,6 +9,8 @@
  * - 2026-11-23: 质量加固 Phase：SaveFaqResult 联合类型移除死成员 FAQ_001
  *               （saveFaq 仅产 FAQ_002/FAQ_004，FAQ_001 无产生路径，类型收窄到实际实现）
  * - 2026-11-26: FORM-RISK-07：FAQ_002 返回具体校验字段，供 Action 回传
+ * - 2026-12-11: BG-01 列表默认排除软删除项——ListFaqsQuery 加 includeDeleted（默认 false），
+ *               findMany 与 count 同步同一 where；前台 listEnabledFaqs 口径未动。
  */
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -53,7 +55,7 @@ function toAdminFaq(row: {
   return row;
 }
 
-export type ListFaqsQuery = { page: number; pageSize: number };
+export type ListFaqsQuery = { page: number; pageSize: number; includeDeleted?: boolean };
 
 export type ListFaqsResult = {
   items: AdminFaq[];
@@ -63,14 +65,16 @@ export type ListFaqsResult = {
 };
 
 export async function listFaqs(query: ListFaqsQuery): Promise<ListFaqsResult> {
+  const where = query.includeDeleted ? {} : { deletedAt: null };
   const [rows, total] = await Promise.all([
     db.faq.findMany({
+      where,
       select: FAQ_SELECT,
       orderBy: [{ sort: "asc" }, { createdAt: "asc" }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
     }),
-    db.faq.count(),
+    db.faq.count({ where }),
   ]);
 
   return { items: rows.map(toAdminFaq), total, page: query.page, pageSize: query.pageSize };
