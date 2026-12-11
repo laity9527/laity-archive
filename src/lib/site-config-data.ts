@@ -17,6 +17,8 @@
  *               「按日工程实践 / SHA-256 可核对」口径，去掉旧的"开发履历"措辞；与 SiteConfig 库内值同源。
  * - 2026-12-10: 品牌区可配置——AppearanceData 新增 brand（logoUrl/name/subtitle），
  *               支持后台上传 logo 图片并自定义两行名称；旧 JSON 无 brand 时回落默认字标，结构与缓存契约未动。
+ * - 2026-12-11: OPT-06 Hero CTA 主次收敛——heroActions 默认 3 项收为 2 项（浏览实践主 + 联系我们次），
+ *               作品档案已在 quickIndex 中故下沉首屏；只改默认配置，渲染层与校验逻辑未动。
 */
 
 /** 单例配置行的固定主键 */
@@ -118,7 +120,6 @@ export const DEFAULT_APPEARANCE: AppearanceData = {
   heroActions: [
     { label: "浏览实践", href: "/logs", visible: true, primary: true },
     { label: "联系我们", href: "/lead", visible: true, primary: false },
-    { label: "作品档案", href: "/projects", visible: true, primary: false },
   ],
   quickIndex: [
     { label: "工程实践", note: "Before → After 的判断与验证", href: "/logs", visible: true },
