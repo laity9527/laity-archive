@@ -15,6 +15,8 @@
  *               复用 listAuditEvents 取两类动作合并去重排序，只读四列不渲染 meta；kind 筛选与写控件不进审计区。
  * - 2026-12-11: 优化批 O1/O2——AuditView 动作标签按实体类型细化（publishActionLabel），服务/FAQ 不再误标"发布实践"；
  *               可见性快照项带摘要，下架确认弹窗可辨认（此前显示"（无）"）。
+ * - 2026-12-11: OPT-02 口径统一——总览卡 hint"快照条目总数"改"可见实体数"，与概览同名卡措辞一致；
+ *               可见性快照区补构成说明（实践+项目+服务+FAQ）；纯文案，计数口径未动。
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -148,7 +150,7 @@ export default async function PublishCenterPage({ searchParams }: PublishPagePro
   const stats = [
     { label: "待发布", value: pendingTotal, hint: "草稿实践 / 零日志项目 / 禁用服务与问答" },
     { label: "已发布实践", value: publishedCount, hint: "已上架的能力案例" },
-    { label: "前台可见", value: visibleTotal, hint: "快照条目总数" },
+    { label: "前台可见", value: visibleTotal, hint: "可见实体数" },
     { label: "本周发布", value: publishedThisWeek, hint: "滚动 7 天" },
   ];
 
@@ -316,6 +318,9 @@ function VisibilityView({
         </h2>
         <span className="font-sans text-xs text-ink-soft">只读 · 由 DAL 口径推导</span>
       </div>
+      <p className="mt-3 font-sans text-xs text-ink-soft">
+        可见实体数 = 已发布实践 + 已上线项目 + 启用的服务与问答，按实体逐条计数（非前台落点次数）。
+      </p>
 
       {total === 0 ? (
         <p className="ui-empty" role="status">当前筛选下没有前台可见内容。</p>

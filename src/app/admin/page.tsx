@@ -39,6 +39,8 @@
  * - 2026-12-10: P1-4 KPI 改 3+2 网格——第 5 张卡原在四列网格下独占一行，桌面改三列让两行都不落单；取数、下钻与计数口径未动。
  * - 2026-12-10: 发布中心批次1 FR-05——新增「发布视角」三卡（待发布/本周发布/可见性快照），
  *               同源复用 getPublishCenterData 与 getAdminOverview；原五卡与下钻契约未动。
+ * - 2026-12-11: OPT-02 口径统一——可见性快照卡 hint 措辞与发布中心对齐（可见实体数），
+ *               计数口径与取数未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -218,7 +220,7 @@ export default async function AdminHomePage({
           <div className="ui-stat">
             <p className="ui-stat-label"><Link href="/admin/publish?tab=visibility" className="ui-stat-link" aria-label="查看可见性快照明细">可见性快照 <span aria-hidden>↗</span></Link></p>
             <p className="ui-stat-value">{visibleTotal}</p>
-            <p className="mt-2 font-sans text-xs text-ink-soft">当前前台可见实体总数</p>
+            <p className="mt-2 font-sans text-xs text-ink-soft">可见实体数</p>
           </div>
         </div>
       </section>

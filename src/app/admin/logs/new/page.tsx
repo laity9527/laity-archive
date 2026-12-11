@@ -20,6 +20,8 @@
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
  * - 2026-12-08: V21 视觉一致性——页头接入 AdminPageHeader，编辑表单与校验未动。
  * - 2026-12-08: V24 权限收口——新建页需 content:write；表单与校验未动。
+ * - 2026-12-11: OPT-05 系列占位符去内部批次代号——"如：D30 令牌迁移"改"如：令牌迁移"；
+ *               slug/标签占位符按 11-06 历史裁定（格式样例不译）保持不动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -155,7 +157,7 @@ export default async function NewLogPage({ searchParams }: NewLogPageProps) {
               name="series"
               maxLength={LIMITS.series}
               list="series-options"
-              placeholder="如：D30 令牌迁移"
+              placeholder="如：令牌迁移"
               aria-invalid={bad("series") || undefined}
               aria-describedby={bad("series") ? "form-error" : undefined}
               className="border border-hairline bg-transparent px-3 py-2 text-sm text-ink"

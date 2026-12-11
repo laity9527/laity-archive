@@ -18,6 +18,8 @@
  * - 2026-12-01: 展示文案口径由「开发日志」改为「工程实践」（含后台与空态/筛选/元数据），路由与数据模型未动
  *               读屏没有页面级标题；视觉呈现不变
   * - 2026-12-02: V9 术语统一——案例改称工程实践，问答与联系提升为一级菜单；路由与数据模型未动。
+  * - 2026-12-11: 修复桌面横向溢出 14px——最新实践条目 article 补 min-w-0（与精选条目 :110 同型），
+  *               长标题/内联 code 不再撑开 flex 子项；内容与数据未动。
 */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -171,7 +173,7 @@ async function ArchiveHall() {
                       beforeDate={log.beforeDate}
                       afterDate={log.afterDate}
                     />
-                    <article className="flex-1">
+                    <article className="min-w-0 flex-1">
                       <h3 className="text-xl font-medium">
                         <Link
                           href={`/u/${log.user.handle}/logs/${log.slug}`}
